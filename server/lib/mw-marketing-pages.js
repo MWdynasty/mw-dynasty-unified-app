@@ -6,7 +6,7 @@ const pages=new Map([
  ['athletes','athlete.html'],['athletes.html','athlete.html'],['athlete-system','athlete.html'],['athlete','athlete.html'],['athlete.html','athlete.html'],['athlete-experience','athlete.html'],
  ['coaches','coach.html'],['coaches.html','coach.html'],['coach-system','coach.html'],['coach','coach.html'],['coach.html','coach.html'],['coach-experience','coach.html']
 ]);
-const assets=new Set(['athlete.css','coach.css','athlete.js','coach.js','showcase.css','showcase.js','assets/athlete.jpg','assets/coach.jpg','assets/crest.png','assets/cin-track.webp','assets/cin-strength.webp','assets/cin-pacing.webp','assets/cin-progress.webp','assets/cin-mus.webp','fonts/barlow-condensed-700.ttf','fonts/manrope-400.ttf','fonts/manrope-500.ttf','fonts/manrope-600.ttf','fonts/manrope-700.ttf','fonts/manrope-800.ttf']);
+const assets=new Set(['athlete.css','coach.css','athlete.js','coach.js','showcase.css','showcase.js','assets/athlete.jpg','assets/coach.jpg','assets/crest.png','assets/crest-full.webp','assets/cin-track.webp','assets/cin-strength.webp','assets/cin-pacing.webp','assets/cin-progress.webp','assets/cin-mus.webp','fonts/barlow-condensed-700.ttf','fonts/manrope-400.ttf','fonts/manrope-500.ttf','fonts/manrope-600.ttf','fonts/manrope-700.ttf','fonts/manrope-800.ttf']);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf'};
 function serveMarketing(req,res,requestPath){
  const clean=String(requestPath||'').replace(/^\/+|\/+$/g,'');
