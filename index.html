@@ -26,6 +26,12 @@ if (window.location.hostname === 'founder.mwdynasty.com' && window.location.path
   window.location.replace('/founder/' + window.location.search + window.location.hash);
 }
 </script>
+<script>
+// Introduce the app once on this device before showing the existing role choices.
+try {
+  if (localStorage.getItem('mwWelcomeSeenV1') !== '1') document.documentElement.classList.add('mw-welcome-pending');
+} catch (e) { document.documentElement.classList.add('mw-welcome-pending'); }
+</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;max-width:100%;height:100%;background:#050403;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -191,9 +197,32 @@ html,body{margin:0;width:100%;max-width:100%;height:100%;background:#050403;over
 <link rel="stylesheet" href="/assets/mw-unified-theme.css">
 <link rel="stylesheet" href="/assets/mw-dynasty-luxe-v21.css">
 <link rel="stylesheet" href="/assets/mw-responsive-v25.css">
-<script src="/lib/mw-resilience.js?v=account-isolation-2"></script><script src="/assets/mw-web-analytics.js"></script>\n</head>
+<link rel="stylesheet" href="/assets/mw-welcome-v1.css">
+<script src="/lib/mw-resilience.js?v=account-isolation-2"></script><script src="/assets/mw-web-analytics.js"></script>
+</head>
 <body>
-<div class="role-wrap">
+<section id="mwWelcome" class="mw-welcome" aria-labelledby="mwWelcomeTitle">
+  <div class="mw-welcome__screen">
+    <div class="mw-welcome__hero" aria-hidden="true">
+      <img src="/assets/mw-stadium-athlete-coach-v22.jpg" alt="" fetchpriority="high">
+    </div>
+    <div class="mw-welcome__brand">
+      <img src="/mw-dynasty-app-icon-512.png" alt="MW Dynasty crest" width="88" height="88">
+      <div>MW DYNASTY</div>
+    </div>
+    <div class="mw-welcome__copy">
+      <p class="mw-welcome__eyebrow">Welcome to MW Dynasty</p>
+      <h1 id="mwWelcomeTitle">Train with purpose.<br><span>Build your dynasty.</span></h1>
+      <p class="mw-welcome__description">Sprint training, strength work, and progress tracking in one app.</p>
+      <p class="mw-welcome__audience">Built for athletes developing their performance and coaches leading their teams.</p>
+    </div>
+    <div class="mw-welcome__action">
+      <button id="mwWelcomeStart" type="button">Get Started</button>
+      <p>Next: choose Athlete or Coach</p>
+    </div>
+  </div>
+</section>
+<div id="mwRoleChoices" class="role-wrap">
   <main class="role-stage" aria-label="Choose how you use MW Dynasty">
     <img class="role-image" src="/assets/mw-role-entry-v21.jpg" alt="MW Dynasty role selection">
     <button id="athleteChoice" class="hotspot" aria-label="I'm an Athlete">I'm an Athlete</button>
@@ -220,6 +249,7 @@ html,body{margin:0;width:100%;max-width:100%;height:100%;background:#050403;over
     </section>
   </main>
 </div>
+<script src="/assets/mw-welcome-v1.js"></script>
 <script>
 const MW_NATIVE_APP=/MWDynasty-iOS\//i.test(navigator.userAgent||'');
 function enter(role,path){
