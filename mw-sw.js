@@ -1,4 +1,4 @@
-const CACHE='mw-dynasty-shell-v18-email-verification';
+const CACHE='mw-dynasty-shell-v19-welcome-intro';
 const CORE=[
   '/',
   '/athlete/',
@@ -20,7 +20,11 @@ const CORE=[
   '/assets/mw-email-verification.css?v=20261128',
   '/assets/mw-signin-v3.css',
   '/assets/mw-dynasty-luxe-v21.css',
-  '/assets/mw-responsive-v25.css'
+  '/assets/mw-responsive-v25.css',
+  '/assets/mw-welcome-v1.css',
+  '/assets/mw-welcome-v1.js',
+  '/assets/mw-stadium-athlete-coach-v22.jpg',
+  '/mw-dynasty-app-icon-512.png'
 ];
 
 self.addEventListener('install',event=>{

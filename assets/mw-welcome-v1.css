@@ -1,0 +1,92 @@
+/* A separate introduction. The original role selector keeps its own layout. */
+.mw-welcome { display: none; }
+.mw-welcome-pending .role-wrap { display: none; }
+html.mw-welcome-pending, .mw-welcome-pending body { touch-action: pan-y; }
+.mw-welcome-pending .mw-welcome {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: #030c16;
+  color: #f9fafc;
+}
+.mw-welcome .mw-welcome__screen {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 600px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(26px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  background: linear-gradient(180deg, transparent, #030c16 51%);
+}
+.mw-welcome .mw-welcome__hero {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(200px, 29dvh, 270px);
+  z-index: -1;
+  overflow: hidden;
+}
+.mw-welcome .mw-welcome__hero img {
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+}
+.mw-welcome .mw-welcome__hero::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(3,12,22,.2), transparent 45%, #030c16 100%);
+}
+.mw-welcome .mw-welcome__brand { margin: clamp(140px, 25dvh, 225px) 0 0; }
+.mw-welcome .mw-welcome__brand img {
+  display: block; width: 78px; height: 78px; margin: 0 auto 10px;
+  object-fit: contain; border-radius: 18px; box-shadow: 0 8px 32px #0008;
+}
+.mw-welcome .mw-welcome__brand div {
+  font-size: 1.4rem; font-weight: 800; letter-spacing: .15em; color: #edc76b;
+}
+.mw-welcome .mw-welcome__copy { margin-top: 26px; }
+.mw-welcome .mw-welcome__eyebrow {
+  margin: 0 0 16px; font-size: .875rem; line-height: 1.4;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .13em; color: #edc76b;
+}
+.mw-welcome h1 {
+  margin: 0; font-size: clamp(1.75rem, 7.3vw, 2.65rem); line-height: 1.12;
+  letter-spacing: -.04em; font-weight: 800; color: #fff;
+}
+.mw-welcome h1 span { color: #edc76b; }
+.mw-welcome .mw-welcome__description, .mw-welcome .mw-welcome__audience {
+  max-width: 440px; margin: 22px auto 0; font-size: 1.0625rem; line-height: 1.5; color: #ecf0f5;
+}
+.mw-welcome .mw-welcome__audience { margin-top: 16px; color: #bdc9d8; }
+.mw-welcome .mw-welcome__action { margin-top: auto; padding-top: 30px; }
+.mw-welcome .mw-welcome__action::before {
+  content: ""; display: block; height: 1px; width: 80%; margin: 0 auto 24px;
+  background: linear-gradient(90deg, transparent, #e9be5d, transparent);
+}
+.mw-welcome #mwWelcomeStart {
+  display: block; width: 100%; min-height: 60px; margin: 0; padding: 16px;
+  border: 1px solid #f5d887; border-radius: 18px;
+  background: linear-gradient(110deg, #b57c21, #f4d37d 50%, #c38d2a);
+  color: #06101b; font: inherit; font-size: 1.25rem; font-weight: 800;
+  box-shadow: inset 0 1px 0 #fff8, 0 6px 26px #d6a33d18;
+  cursor: pointer; touch-action: manipulation;
+}
+.mw-welcome #mwWelcomeStart:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+.mw-welcome #mwWelcomeStart:active { filter: brightness(.9); }
+.mw-welcome .mw-welcome__action p { margin: 13px 0 0; font-size: .875rem; line-height: 1.5; color: #bdc9d8; }
+@media (max-height: 740px) {
+  .mw-welcome .mw-welcome__brand { margin-top: 110px; }
+  .mw-welcome .mw-welcome__brand img { width: 64px; height: 64px; }
+  .mw-welcome .mw-welcome__copy { margin-top: 20px; }
+  .mw-welcome .mw-welcome__description { margin-top: 16px; }
+  .mw-welcome .mw-welcome__action { padding-top: 24px; }
+}
+@media (min-width: 900px) {
+  .mw-welcome-pending .mw-welcome { background: radial-gradient(ellipse at 50% 0, #14283e, #030910 75%); }
+  .mw-welcome .mw-welcome__screen { border-left: 1px solid #d9b36025; border-right: 1px solid #d9b36025; padding-left: 44px; padding-right: 44px; }
+}
