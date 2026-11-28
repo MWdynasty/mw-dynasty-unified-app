@@ -353,22 +353,66 @@ function localAnswer(q){
  if(l.includes('intensity')&&currentPlan)return `${Math.round(currentPlan.intensity*100)}% means the calculator applies the prescribed training intensity to your recorded or estimated reference time for ${currentPlan.distance}m. The goal is execution—not turning every rep into a race.`;
  return null;
 }
-function addBubble(text,cls,html=false){const d=document.createElement('div');d.className='bubble '+cls;if(html)d.innerHTML=text;else d.textContent=text;$('#chat').appendChild(d);$('#chat').scrollTop=$('#chat').scrollHeight}
+function addBubble(text,cls,html=false){
+ const d=document.createElement('div');d.className='bubble '+cls;
+ if(html)d.innerHTML=text;else d.textContent=text;
+ if(cls==='ai'){
+   const button=document.createElement('button');button.type='button';button.textContent='🔊 Listen';
+   button.onclick=()=>speakFast(html?stripHtml(text):text,button);d.appendChild(button);
+ }
+ $('#chat').appendChild(d);$('#chat').scrollTop=$('#chat').scrollHeight;
+}
 function stripHtml(s){const d=document.createElement('div');d.innerHTML=s;return d.textContent||d.innerText||''}
-function voiceChunks(text){const parts=String(text).match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text],out=[];let cur='';for(const x of parts){if((cur+x).length>320&&cur){out.push(cur.trim());cur=''}cur+=x}if(cur.trim())out.push(cur.trim());return out.slice(0,6)}
-async function voiceBlob(text){const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(window.MW_SESSION?.access_token||'')},body:JSON.stringify({text,coachType:'male'})});if(!r.ok)throw new Error('Voice unavailable');return r.blob()}
-async function playBlob(blob){return new Promise(async(resolve,reject)=>{const u=URL.createObjectURL(blob);mwAudio=new Audio(u);mwAudio.playbackRate=+$('#voiceSpeed').value||1;mwAudio.onended=()=>{URL.revokeObjectURL(u);resolve()};mwAudio.onerror=reject;try{await mwAudio.play()}catch(e){reject(e)}})}
-async function speakFast(text){try{$('#voiceState').textContent='Speaking…';const chunks=voiceChunks(text),requests=chunks.map(voiceBlob);for(const req of requests){await playBlob(await req)}$('#voiceState').textContent='Tap mic to speak'}catch(e){$('#voiceState').textContent='Voice is temporarily unavailable'}}
+function voiceChunks(text){
+ const words=String(text).trim().split(/\s+/),out=[];let chunk='';
+ for(const word of words){
+   if(chunk&&chunk.length+word.length+1>320){out.push(chunk);chunk=''}
+   // Bound unusually long words without omitting any text.
+   let rest=word;while(rest.length>320){if(chunk){out.push(chunk);chunk=''}out.push(rest.slice(0,320));rest=rest.slice(320)}
+   if(rest)chunk+=(chunk?' ':'')+rest;
+ }
+ if(chunk)out.push(chunk);return out;
+}
+let paceVoiceRun=0,paceVoiceAbort=null,paceVoiceButton=null,paceVoiceFinish=null;
+function stopPaceVoice(){
+ paceVoiceRun++;paceVoiceAbort?.abort();paceVoiceAbort=null;
+ if(mwAudio)mwAudio.pause();
+ if(paceVoiceFinish){paceVoiceFinish();paceVoiceFinish=null}mwAudio=null
+ if(paceVoiceButton){paceVoiceButton.textContent='🔊 Listen';paceVoiceButton=null}
+ $('#voiceState').textContent='Tap mic to speak';
+}
+async function voiceBlob(text,signal){const r=await fetch('/api/speak',{method:'POST',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+(window.MW_SESSION?.access_token||'')},body:JSON.stringify({text,coachType:'male'})});if(!r.ok)throw new Error('Voice unavailable');return r.blob()}
+function playBlob(blob){return new Promise((resolve,reject)=>{
+ const u=URL.createObjectURL(blob),audio=new Audio(u);let settled=false;mwAudio=audio;
+ audio.playbackRate=+$('#voiceSpeed').value||1;
+ const finish=error=>{if(settled)return;settled=true;audio.onended=null;audio.onerror=null;URL.revokeObjectURL(u);if(mwAudio===audio)mwAudio=null;if(paceVoiceFinish===finish)paceVoiceFinish=null;error?reject(error):resolve()};
+ paceVoiceFinish=finish;audio.onended=()=>finish();audio.onerror=()=>finish(new Error('Voice playback error'));audio.play().catch(finish);
+})}
+async function speakFast(text,button){
+ if(!text||!button)return;
+ if(paceVoiceButton===button){stopPaceVoice();return}
+ stopPaceVoice();const run=++paceVoiceRun,controller=new AbortController();paceVoiceAbort=controller;paceVoiceButton=button;
+ try{
+   button.textContent='■ Stop';$('#voiceState').textContent='Preparing voice…';
+   for(const chunk of voiceChunks(text)){
+     if(run!==paceVoiceRun)return;
+     const blob=await voiceBlob(chunk,controller.signal);if(run!==paceVoiceRun)return;
+     $('#voiceState').textContent='Speaking…';await playBlob(blob);if(run!==paceVoiceRun)return;
+   }
+   if(run===paceVoiceRun)stopPaceVoice();
+ }catch(e){if(run===paceVoiceRun){stopPaceVoice();if(e.name!=='AbortError')$('#voiceState').textContent='Voice is temporarily unavailable'}}
+}
+window.addEventListener('pagehide',stopPaceVoice);
 async function askAI(q){
- q=(q||'').trim();if(!q)return;$('#ask').value='';addBubble(q,'me');
+ q=(q||'').trim();if(!q)return;stopPaceVoice();$('#ask').value='';addBubble(q,'me');
  $('#aiStatus').textContent='● THINKING';
  const fast=localAnswer(q);
- if(fast){addBubble(fast,'ai',true);$('#aiStatus').textContent='● READY';speakFast(stripHtml(fast));return}
+ if(fast){addBubble(fast,'ai',true);$('#aiStatus').textContent='● READY';return}
  try{
    const p=profile(),ctx={week:p.week,day:p.day,prs:syncedMarks||p,session:currentSession,pace:currentPlan};
    const r=await fetch('/api/pace-chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(window.MW_SESSION?.access_token||'')},body:JSON.stringify({question:q,context:ctx})});
    const d=await r.json();if(!r.ok)throw new Error(d.error||'Pace AI unavailable');
-   addBubble(d.text,'ai');speakFast(d.text);
+   addBubble(d.text,'ai');
  }catch(e){addBubble('I can still calculate your pace here, but open-ended Pace AI is temporarily unavailable.','ai')}
  $('#aiStatus').textContent='● READY';
 }
@@ -399,7 +443,7 @@ $('#sendPacer').onclick=()=>{
    window.location.href=url.toString();
  }catch(e){alert('MW Distance Pacer handoff could not open.')}
 };
-$$('.nav button').forEach(b=>b.onclick=()=>{$$('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');$$('.view').forEach(v=>v.classList.remove('active'));$('#'+b.dataset.view).classList.add('active')});
+$$('.nav button').forEach(b=>b.onclick=()=>{stopPaceVoice();$$('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');$$('.view').forEach(v=>v.classList.remove('active'));$('#'+b.dataset.view).classList.add('active')});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){const r=new SR();r.lang='en-US';r.onstart=()=>$('#voiceState').textContent='Listening…';r.onresult=e=>{const t=e.results[0][0].transcript;$('#ask').value=t;askAI(t)};r.onend=()=>{if($('#voiceState').textContent==='Listening…')$('#voiceState').textContent='Tap mic to speak'};$('#mic').onclick=async()=>{try{await window.mwNativePermission?.('voice')}catch{}r.start()}}else $('#mic').onclick=()=>$('#voiceState').textContent='Mic input is not supported in this browser';
 init();
 </script>

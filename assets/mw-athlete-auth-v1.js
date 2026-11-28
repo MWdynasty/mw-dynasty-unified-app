@@ -415,7 +415,7 @@
     const r=await fetch(SUPABASE_URL+'/rest/v1/athlete_settings?athlete_id=eq.'+encodeURIComponent(mwRemoteProfile.athleteId)+'&select=*',{headers:strengthHeaders({'Accept':'application/json'}),cache:'no-store'});
     const rows=await r.json().catch(()=>[]);if(!r.ok)throw new Error(rows?.message||'Could not load athlete settings.');const x=Array.isArray(rows)?rows[0]:null;if(!x)return;
     const cv='male';mwRemoteProfile.coachType=cv;['coachType','settingsCoachType'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=cv});applyCoachVisual(cv);
-    const speed=['0.9','1','1.1','1.2'].includes(String(x.voice_speed))?String(x.voice_speed):'1';const mode=['fast','standard'].includes(String(x.voice_mode))?String(x.voice_mode):(String(x.voice_mode)==='natural'?'standard':'fast');const map={voiceSpeed:speed,voiceMode:mode,autoVoice:x.auto_voice?'on':'off',workoutReminders:x.workout_reminders?'on':'off',meetReminders:x.meet_reminders?'on':'off',messageAlerts:x.message_alerts?'on':'off'};
+    const speed=['0.9','1','1.1','1.2'].includes(String(x.voice_speed))?String(x.voice_speed):'1';const mode=['fast','standard'].includes(String(x.voice_mode))?String(x.voice_mode):(String(x.voice_mode)==='natural'?'standard':'fast');const map={voiceSpeed:speed,voiceMode:mode,autoVoice:'off',workoutReminders:x.workout_reminders?'on':'off',meetReminders:x.meet_reminders?'on':'off',messageAlerts:x.message_alerts?'on':'off'};
     for(const [id,val] of Object.entries(map)){const el=document.getElementById(id);if(el&&val!=null)el.value=val}localStorage.setItem('mwPrefs',JSON.stringify(map))
   }
   async function saveAthleteSettings(){
@@ -718,7 +718,7 @@
 
   // Replace Coach MW network calls so browser-supplied profile/week can never be authoritative.
   try{
-    voiceBlob=async function(text,coachType){const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify({text,coachType})});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Natural voice unavailable')}return r.blob()};
+    voiceBlob=async function(text,coachType,signal){const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},signal,body:JSON.stringify({text,coachType})});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Natural voice unavailable')}return r.blob()};
     send=async function(t){
       t=(t||document.querySelector('#q').value).trim();if(!t)return;const input=document.querySelector('#q');if(window.MWAISharing?.ensure){try{if(!await window.MWAISharing.ensure(token())){if(input&&!input.value.trim())input.value=t;const notice=document.querySelector('#connectionNotice');if(notice){notice.textContent='Coach MW stays off until you choose Allow & Continue. Your message is still here.';notice.classList.add('show')}return}}catch(e){if(input&&!input.value.trim())input.value=t;const notice=document.querySelector('#connectionNotice');if(notice){notice.textContent='Sharing choices could not be checked. Your message is still here. Please try again.';notice.classList.add('show')}return}}add(t,'me');if(input)input.value='';conversation.push({role:'user',content:t});saveConversation();add('Coach MW is thinking…','coach');const bubble=document.querySelector('#chat').lastElementChild;
       try{
@@ -732,7 +732,7 @@
         const data=await r.json().catch(()=>({}));
         if(!r.ok){const e=new Error(data.error||'Coach MW request failed');e.status=r.status;e.code=data.code||'';throw e}
         const a=(data.text||'').trim();if(!a)throw new Error('Empty AI response');
-        conversation.push({role:'assistant',content:a});saveConversation();bubble.remove();add(a,'coach');const n=document.querySelector('#connectionNotice');if(n){n.textContent='';n.classList.remove('show')}if(getPrefs().autoVoice==='on'){stopCoachVoice();speak(a,null)}
+        conversation.push({role:'assistant',content:a});saveConversation();bubble.remove();add(a,'coach');const n=document.querySelector('#connectionNotice');if(n){n.textContent='';n.classList.remove('show')}
       }catch(err){
         bubble.remove();
         const accessIssue=Number(err.status)===403;
