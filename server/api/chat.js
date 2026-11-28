@@ -4,6 +4,7 @@ const {PROGRAM,compactTrack,compactStrength,normalizeTier,normalizeEventGroup,PR
 const SUPPORTING_KNOWLEDGE=require('../knowledge/coach-mw-book-knowledge.json');
 const {resolveAuthoritativeState}=require('../lib/mw-authoritative-state');
 const {loadPerformanceContext,evaluatePerformance}=require('../lib/mw-performance-intelligence');
+const {replyInstructions,incompleteResponse}=require('../lib/mw-coach-reply-policy');
 const STRENGTH=PROGRAM.STRENGTH;
 const APPROVED_WARMUPS={
   competition:{
@@ -129,13 +130,18 @@ ${sharedSafety()}`;
 - Treat the reason as an environmental modification so it is not described as a failed or skipped original session.\n\nSCHEDULE_CONTEXT:\n${JSON.stringify(schedule)}`;
 
     const input=messages.map(m=>{const assistant=m.role==='assistant';const content=[{type:assistant?'output_text':'input_text',text:String(m.content||'').slice(0,12000)}];if(!assistant&&typeof m.imageDataUrl==='string'&&/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(m.imageDataUrl)&&m.imageDataUrl.length<8000000)content.push({type:'input_image',image_url:m.imageDataUrl});return {role:assistant?'assistant':'user',content}});
+    instructions+='\n\n'+replyInstructions('athlete');
     const model=process.env.OPENAI_MODEL||'gpt-5.6-luna';
     const upstreamStarted=Date.now();
-    const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${process.env.OPENAI_API_KEY}`},body:JSON.stringify({model,instructions,input,reasoning:{effort:process.env.OPENAI_REASONING_EFFORT||'low'},max_output_tokens:1800})});
+    const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${process.env.OPENAI_API_KEY}`},body:JSON.stringify({model,instructions,input,text:{verbosity:'low'},reasoning:{effort:process.env.OPENAI_REASONING_EFFORT||'low'},max_output_tokens:1800})});
     const data=await r.json();
     if(!r.ok){
       console.warn('MW_ATHLETE_AI_UPSTREAM_FAILED',{status:r.status,durationMs:Date.now()-upstreamStarted,model});
       return res.status(r.status).json({error:data?.error?.message||'Coach MW AI request failed.'});
+    }
+    if(incompleteResponse(data)){
+      console.warn('MW_ATHLETE_AI_INCOMPLETE_RESPONSE',{durationMs:Date.now()-upstreamStarted,model,responseId:data?.id||null,reason:data?.incomplete_details?.reason||data?.status||'incomplete'});
+      return res.status(502).json({error:'Coach Mus could not finish that answer. Please try again.',code:'COACH_MW_INCOMPLETE_RESPONSE'});
     }
     const text=outputText(data);
     if(!text){

@@ -6,6 +6,7 @@ const SUPABASE_ANON_KEY=MW_QA_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FIL
 const {PROGRAM_VERSION,TIERS}=require('../../lib/mw-program-service');
 const SUPPORTING_KNOWLEDGE=require('../../knowledge/coach-mw-book-knowledge.json');
 const {evaluatePerformance}=require('../../lib/mw-performance-intelligence');
+const {replyInstructions,incompleteResponse}=require('../../lib/mw-coach-reply-policy');
 
 async function sb(path,token){
   const r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${token}`}});
@@ -287,7 +288,8 @@ ${JSON.stringify(context).slice(0,70000)}`;
 
   const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({
     model:process.env.OPENAI_MODEL||'gpt-5.6-luna',
-    instructions,input,tools:[{type:'web_search'}],
+    instructions:instructions+'\n\n'+replyInstructions('coach'),input,tools:[{type:'web_search'}],
+    text:{verbosity:'low'},
     reasoning:{effort:process.env.OPENAI_REASONING_EFFORT||'medium'},
     max_output_tokens:2600
   })});
@@ -296,6 +298,10 @@ ${JSON.stringify(context).slice(0,70000)}`;
     const message=data?.error?.message||'OpenAI request failed';
     console.warn('MW_COACH_AI_UPSTREAM_FAILED',{status:r.status,message});
     return res.status(r.status).json({error:message,code:'COACH_MW_UPSTREAM'});
+  }
+  if(incompleteResponse(data)){
+    console.warn('MW_COACH_AI_INCOMPLETE_RESPONSE',{responseId:data?.id||null,reason:data?.incomplete_details?.reason||data?.status||'incomplete'});
+    return res.status(502).json({error:'Coach Mus could not finish that answer. Please try again.',code:'COACH_MW_INCOMPLETE_RESPONSE'});
   }
   const rawAnswer=outputText(data);
   const parsed=parseCoachAction(rawAnswer);
