@@ -49,7 +49,7 @@
         </form>
         ${recovery}
         <div id="${c.status}" class="mw-signin-status${role === 'coach' ? ' login-message' : ''}${options.message ? ' show' : ''}" role="status" aria-live="polite">${escapeText(options.message)}</div>
-        ${role === 'athlete' ? '<div id="mwRoleMismatch" class="mwRoleMismatch" hidden></div>' : ''}
+        ${role === 'athlete' ? '<details class="mw-verification-help"><summary>Email not verified?</summary><div id="mwEmailVerificationHelp"></div></details><div id="mwRoleMismatch" class="mwRoleMismatch" hidden></div>' : ''}
         <a class="mw-signin-switch" href="${c.otherPath}">Sign in as ${c.other}<span aria-hidden="true">→</span></a>
         <div class="mw-signin-signup"><span>New to MW Dynasty?</span>${signup}</div>
       </section>
@@ -74,7 +74,7 @@
     const loadAthleteAuth = () => {
       if (document.querySelector('script[data-mw-athlete-auth]')) return;
       const script = document.createElement('script');
-      script.src = '/assets/mw-athlete-auth-v1.js?v=20261109-consent';
+      script.src = '/assets/mw-athlete-auth-v1.js?v=20261128-email-verification';
       script.async = false;
       script.dataset.mwAthleteAuth = '1';
       (document.head || document.documentElement).appendChild(script);

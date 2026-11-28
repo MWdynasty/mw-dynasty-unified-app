@@ -1689,7 +1689,10 @@ function setLoginBusy(busy){
 async function supabasePasswordLogin(email,password){
   const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(data.error_description||data.msg||data.message||'Unable to sign in. Check your email and password.');
+  if(!r.ok){
+    if((data.error_code||data.code)==='email_not_confirmed')throw new Error('Open your MW Dynasty Coach setup email to verify your address. If the link expired, enter your email here and tap Forgot password to request a new setup link.');
+    throw new Error(data.error_description||data.msg||data.message||'Unable to sign in. Check your email and password.');
+  }
   return data;
 }
 async function validateSession(session){
@@ -1906,6 +1909,12 @@ async function waitForCoachActivation(session){
 
 async function initAuth(){
   await loadPricingCatalog();
+  const linkParams=new URLSearchParams(location.hash.replace(/^#/,''));
+  if(linkParams.get('error')){
+    history.replaceState({},document.title,location.pathname+location.search);
+    renderLogin('This email link has expired or was already used. Try signing in. For a new setup link, enter your email and tap Forgot password.');
+    return;
+  }
   const recovery=recoverySessionFromUrl();if(recovery){renderCoachPasswordReset(recovery);return}
   const stored=readStoredSession();
   if(stored){

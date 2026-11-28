@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/assets/mw-email-verification.css?v=20261128">
+<script src="/assets/mw-email-verification.js?v=20261128"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#020407">
@@ -99,8 +102,9 @@ body{min-height:100dvh;overflow-x:hidden}
       </label>
 
       <button id="create" class="mwSignupSubmit" type="button">CREATE ACCOUNT &amp; CONTINUE →</button>
-      <div id="status" class="mwSignupStatus"></div>
-      <div class="mwSignupNote">Next: Membership → Payment → MW Athlete Evaluation → Personalized Tutorial</div>
+      <div id="status" class="mwSignupStatus" role="status" aria-live="polite"></div>
+      <div id="emailVerification"></div>
+      <div class="mwSignupNote">Next: Verify Email → Membership → Payment → MW Athlete Evaluation → Personalized Tutorial</div>
     </section>
 
     <div class="mwSignupFooter">Already have an Athlete account? <a href="/athlete/">Sign In</a></div>
@@ -133,7 +137,7 @@ btn.onclick=async()=>{
   btn.disabled=true;btn.textContent='CREATING ACCOUNT…';msg('Creating your MW Dynasty Athlete account…');
   try{
     const continueUrl='/athlete/?plan=mw_athlete';
-    const u=SUPABASE_URL+'/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+continueUrl);
+    const u=SUPABASE_URL+'/auth/v1/signup?redirect_to='+encodeURIComponent(window.MWEmailVerification.athleteRedirect);
     const r=await fetch(u,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({
       email,password,
       data:{first_name:first,last_name:last,date_of_birth:dob,training_context:trainingContext,account_type:'athlete',signup_source:isNative?'ios':'website'}
@@ -146,8 +150,12 @@ btn.onclick=async()=>{
       msg('Account created. Opening membership…');
       setTimeout(()=>location.href=continueUrl,650);
     }else{
-      msg('Account created. Check your email to confirm your address, then sign in to continue to membership.');
-      btn.textContent='ACCOUNT CREATED ✓';
+      msg('Check your email to verify your MW Dynasty account.');
+      document.getElementById('password').value='';document.getElementById('confirm').value='';
+      // Freeze the submitted address so the waiting screen always matches the email sent.
+      document.querySelectorAll('.mwSignupGrid input, .mwSignupCheck input').forEach(input=>input.disabled=true);
+      btn.hidden=true;
+      window.MWEmailVerification.show({host:document.getElementById('emailVerification'),email,url:SUPABASE_URL,key:SUPABASE_KEY,justSent:true,signup:true});
     }
   }catch(e){
     msg(e.message||'Account could not be created.',true);

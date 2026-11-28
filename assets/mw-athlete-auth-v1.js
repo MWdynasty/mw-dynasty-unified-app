@@ -531,7 +531,7 @@
     authStatus('Signing in…');
     try{
       const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({email,password})});
-      const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error_description||d.msg||d.error||'Sign-in failed');
+      const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error_description||d.msg||d.error||'Sign-in failed'),{code:d.error_code||d.code||''});
       authenticated=true;
       saveSession(d,document.querySelector('#mwRememberMe')?.checked===true);
       if(websiteCheckoutPlan){await beginWebsiteCheckout(d.access_token);return}
@@ -565,6 +565,12 @@
         return
       }
       clearSession();
+      if(window.MWEmailVerification?.isUnconfirmed(e)){
+        authStatus('Verify your email before signing in. Open the MW Dynasty confirmation email.',true);
+        window.MWEmailVerification.show({host:document.querySelector('#mwEmailVerificationHelp'),email,getEmail:()=>document.querySelector('#mwAuthEmail').value,url:SUPABASE_URL,key:SUPABASE_KEY});
+        document.querySelector('#mwEmailVerificationHelp')?.closest('details')?.setAttribute('open','');
+        return;
+      }
       authStatus('Sign-in could not be completed. Check your email and password, then try again.',true)
     }
   }
@@ -761,7 +767,12 @@
   const out=document.querySelector('#mwSignOut');if(out)out.onclick=async()=>{out.disabled=true;out.textContent='SIGNING OUT…';try{const t=token();if(t)await fetch(SUPABASE_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+t}})}catch(e){console.warn('MW remote sign-out unavailable',e)}finally{clearSession();location.replace('/athlete/')}};
   window.addEventListener('mw:session-refreshed',e=>{if(e?.detail?.key===SESSION_KEY&&e.detail.session)mwSession=e.detail.session});
   window.addEventListener('online',()=>{const raw=localStorage.getItem(SESSION_KEY)||sessionStorage.getItem(SESSION_KEY);if(raw&&!document.body.classList.contains('mw-auth-ready'))setTimeout(()=>resume(),220)});
-  if(!initRecoveryMode()){
+  window.MWEmailVerification?.show({host:document.querySelector('#mwEmailVerificationHelp'),getEmail:()=>document.querySelector('#mwAuthEmail').value,url:SUPABASE_URL,key:SUPABASE_KEY});
+  const verificationError=window.MWEmailVerification?.linkError();
+  if(verificationError){
+    authStatus(verificationError,true);
+    document.querySelector('#mwEmailVerificationHelp')?.closest('details')?.setAttribute('open','');
+  }else if(!initRecoveryMode()){
     const confirmed=confirmedSignupSessionFromUrl();
     if(confirmed){saveSession(confirmed,true);history.replaceState({},document.title,location.pathname);renderAthleteMembership(confirmed)}
     else resume();
