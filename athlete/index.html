@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en">
-<head><script src="/lib/mw-account-scope.js?v=1"></script><script src="/assets/mw-account-activity.js?v=1"></script>
+<head>
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/assets/mw-email-verification.css?v=20261128">
+<script src="/assets/mw-email-verification.js?v=20261128"></script><script src="/lib/mw-account-scope.js?v=1"></script><script src="/assets/mw-account-activity.js?v=1"></script>
 <meta charset="utf-8">
 <script>
 window.MW_QA_PREVIEW=location.hostname.includes('-git-f-bc0584-');
@@ -4380,7 +4383,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     authStatus('Signing in…');
     try{
       const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({email,password})});
-      const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error_description||d.msg||d.error||'Sign-in failed');
+      const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error_description||d.msg||d.error||'Sign-in failed'),{code:d.error_code||d.code||''});
       authenticated=true;
       saveSession(d,document.querySelector('#mwRememberMe')?.checked===true);
       if(websiteCheckoutPlan){await beginWebsiteCheckout(d.access_token);return}
@@ -4414,6 +4417,12 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
         return
       }
       clearSession();
+      if(window.MWEmailVerification?.isUnconfirmed(e)){
+        authStatus('Verify your email before signing in. Open the MW Dynasty confirmation email.',true);
+        window.MWEmailVerification.show({host:document.querySelector('#mwEmailVerificationHelp'),email,getEmail:()=>document.querySelector('#mwAuthEmail').value,url:SUPABASE_URL,key:SUPABASE_KEY});
+        document.querySelector('#mwEmailVerificationHelp')?.closest('details')?.setAttribute('open','');
+        return;
+      }
       authStatus('Sign-in could not be completed. Check your email and password, then try again.',true)
     }
   }
@@ -4627,7 +4636,12 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   const out=document.querySelector('#mwSignOut');if(out)out.onclick=async()=>{out.disabled=true;out.textContent='SIGNING OUT…';await window.MWAccountScope.signOut(SUPABASE_URL,SUPABASE_KEY,token())};
   window.addEventListener('mw:session-refreshed',e=>{if(e?.detail?.key===SESSION_KEY&&e.detail.session)mwSession=e.detail.session});
   window.addEventListener('online',()=>{const raw=window.MWAccountStorage.local.getItem(SESSION_KEY)||window.MWAccountStorage.session.getItem(SESSION_KEY);if(raw&&!document.body.classList.contains('mw-auth-ready'))setTimeout(()=>resume(),220)});
-  if(!initRecoveryMode()){
+  window.MWEmailVerification?.show({host:document.querySelector('#mwEmailVerificationHelp'),getEmail:()=>document.querySelector('#mwAuthEmail').value,url:SUPABASE_URL,key:SUPABASE_KEY});
+  const verificationError=window.MWEmailVerification?.linkError();
+  if(verificationError){
+    authStatus(verificationError,true);
+    document.querySelector('#mwEmailVerificationHelp')?.closest('details')?.setAttribute('open','');
+  }else if(!initRecoveryMode()){
     const confirmed=confirmedSignupSessionFromUrl();
     if(confirmed){saveSession(confirmed,true);history.replaceState({},document.title,location.pathname);renderAthleteMembership(confirmed)}
     else resume();

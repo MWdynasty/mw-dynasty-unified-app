@@ -1,0 +1,8 @@
+.mw-email-verification{margin:14px 0;padding:16px;border:1px solid #47515d;border-radius:14px;background:#09121e;color:#f5f6f7;text-align:left;overflow-wrap:anywhere}
+.mw-email-verification p{margin:10px 0;color:#c5ced5;font-size:13px;line-height:1.5}
+.mw-email-verification b{font-size:17px}
+.mw-email-verification button,.mw-email-verification a{display:block;width:100%;min-height:44px;box-sizing:border-box;padding:12px;margin-top:10px;border:1px solid #b99a55;border-radius:10px;background:#121b27;color:#ffe2a0;font:inherit;font-size:14px;text-align:center;text-decoration:none;cursor:pointer}
+.mw-email-verification button:disabled{opacity:.65;cursor:default}
+.mw-email-verification a:focus-visible,.mw-email-verification button:focus-visible{outline:2px solid #76cfff;outline-offset:3px}
+.mw-verification-help{margin:12px 0;color:#c5ced5;font-size:13px}
+.mw-verification-help summary{padding:10px 0;cursor:pointer;min-height:24px}
