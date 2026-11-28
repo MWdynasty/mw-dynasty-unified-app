@@ -1,47 +1,50 @@
 'use strict';
-// Presentation only: keep the existing product-tour content and controls intact.
+// Illustrated website previews only. No account data, AI requests, or app mutations.
 (()=>{
- const stages=[];
- const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- function refresh(){
-  const active=document.querySelector('[data-screen][aria-selected="true"], [data-feature][aria-selected="true"]');
-  for(const stage of stages){
-   if(stage.dataset.preview==='feature'){
-    stage.querySelector('.highlight-title').textContent=active?.textContent||'Explore the experience';
-    stage.querySelector('.highlight-kicker').textContent=document.getElementById('feature-category')?.textContent||'MW DYNASTY';
-    stage.dataset.showcaseFeature=active?.dataset.screen||active?.dataset.feature||'';
-    stage.classList.remove('scene-enter');
-    if(!reducedMotion())requestAnimationFrame(()=>stage.classList.add('scene-enter'));
-   }
-  }
+ const root='/mw-site/assets/';
+ const art={track:'cin-track.webp',team:'coach.jpg',strength:'cin-strength.webp',pacing:'cin-pacing.webp',progress:'cin-progress.webp',mus:'cin-mus.webp'};
+ const athlete={
+  training:{label:'TODAY’S WORK',title:'Acceleration',art:'track',tiles:[['Track training','Warm-up · Reps · Rest','track'],['Strength & Power','Work behind your speed','strength']],line:'Prepare. Perform. Record.',detail:'Your assigned training, together in one session.',use:'Open today’s session, follow each assigned section, then save the work you complete.'},
+  strength:{label:'STRENGTH & POWER',title:'Build behind your speed.',art:'strength',tiles:[['Your exercises','Assigned sets and reps','strength'],['Your lifting record','Weight used · Reps saved','progress']],line:'Track + weight room',detail:'Supporting strength work alongside your sprint program.',use:'Open the assigned lifting session, review the exercises and instructions, and record your completed work.'},
+  pacing:{label:'PACING TOOLS',title:'Put a target on the work.',art:'pacing',tiles:[['24.80s','Example 200m personal best','track'],['27.56s','Example at 90% speed','pacing']],line:'Personal best. Target time.',detail:'Illustrative math: 24.80 ÷ 0.90. Not an assigned target.',use:'Enter your personal best, review a pacing calculation, and use Distance Pacer to understand the session’s timing guidance.'},
+  progress:{label:'PROGRESSION',title:'Your work. Over time.',art:'progress',tiles:[['Training history','Review completed work','track'],['Personal bests','Compare matching events','progress']],line:'Keep the record. See the context.',detail:'Saved sessions, results, strength numbers, and goals.',use:'Review the training you have saved and compare results for the same event or lift, keeping the conditions in mind.'},
+  mus:{label:'COACH MUS',title:'Understand the work.',art:'mus',tiles:[['Training terms','What does “3 × 60m” mean?','track'],['Pacing explained','Ask about the numbers','pacing']],line:'AI training assistant',detail:'Sample answer: Run 60 meters three times. Follow the assigned rest and effort.',use:'Ask a training or terminology question, read the explanation, and follow your coach’s assigned instructions.'}
+ };
+ const coach={
+  roster:{label:'YOUR ATHLETES',title:'Know who you coach.',art:'team',tiles:[['Athlete profiles','Events · Assignments · Notes','team'],['Attendance','Keep the record together','progress']],line:'Your roster. One place.',detail:'Illustrative athlete organization; no live records.',use:'Open a connected athlete’s profile to review their assignments, attendance, and coaching notes.'},
+  practice:{label:'PRACTICE MODE',title:'Lead the session.',art:'team',tiles:[['Organize the work','Athletes · Groups · Reps','track'],['Time the session','Record completed work','pacing']],line:'Organize. Time. Save.',detail:'Keep practice results with the session you ran.',use:'Organize the athletes and assigned work, time repetitions, and save the practice results.'},
+  messages:{label:'TEAM MESSAGES',title:'Keep the team connected.',art:'mus',tiles:[['Explain the plan','Coach-to-athlete messages','team'],['Follow up','Keep communication close','mus']],line:'Clear communication.',detail:'Illustrative messaging view; no messages are sent here.',use:'Open messaging, choose connected athletes, and send the reminder or follow-up they need.'},
+  calendar:{label:'YOUR CALENDAR',title:'Know what’s next.',art:'team',tiles:[['Practice & meets','Keep the dates together','track'],['Testing sessions','Plan your assessments','pacing']],line:'Your program. Your schedule.',detail:'Practice, meet, and testing events in one calendar.',use:'Add the dates for your program and review athlete availability manually as you plan.'},
+  overview:{label:'TEAM OVERVIEW',title:'See the whole picture.',art:'team',tiles:[['Your athletes','Open the details','team'],['Saved work','Review available signals','progress']],line:'Look behind the signal.',detail:'A review prompt is not an automatic training change.',use:'Start with the team overview, then open the athlete’s saved information to investigate what needs attention.'},
+  tools:{label:'PERFORMANCE TOOLS',title:'Review the numbers.',art:'pacing',tiles:[['Target times','Review pacing calculations','pacing'],['Saved results','Compare with context','progress']],line:'Time. Record. Review.',detail:'Match distances, workout types, and timing methods.',use:'Use pacing and timing tools during practice, then compare matching results with their training context.'},
+  progress:{label:'PROGRESSION',title:'Follow development.',art:'progress',tiles:[['Athlete history','Review saved performances','team'],['Comparable results','Keep the context','pacing']],line:'Evidence for your review.',detail:'Gather more information when comparisons are incomplete.',use:'Open saved athlete progress, compare like-for-like work, and use the available evidence in your coaching review.'},
+  mus:{label:'COACH MUS',title:'Keep the final say.',art:'mus',tiles:[['Training questions','Ask for an explanation','track'],['Coaching context','Review available information','progress']],line:'AI assistance. Coach authority.',detail:'You review the evidence and approve proposed changes.',use:'Ask Coach Mus a clear question, review the information it can access, and approve proposed changes before execution.'},
+  planning:{label:'SEASON PLANNING',title:'Plan around the season.',art:'team',tiles:[['School & exams','Review calendar constraints','mus'],['Athlete availability','Consider conflicts','team']],line:'Context for your decisions.',detail:'Keep your methodology while reviewing real-season demands.',use:'Review meet dates, school demands, and availability before deciding how to adjust your own program.'},
+  track:{label:'MW TRACK PROGRAM',title:'Give the season a system.',art:'track',tiles:[['41-week progression','100m · 200m · 400m','track'],['Program phase','Review assigned track work','pacing']],line:'The MW Velocity system.',detail:'MW sprint methodology included with Coach Velocity.',use:'Open the athlete’s phase and assigned track session, review placement, and coach the work within the MW system.'},
+  strength:{label:'STRENGTH & POWER',title:'Connect the lifting.',art:'strength',tiles:[['Weight-room session','Exercises · Sets · Reps','strength'],['Track phase','Supporting the sprint work','track']],line:'One connected training system.',detail:'MW Strength & Power included with Coach Velocity.',use:'Review the assigned strength session alongside the athlete’s track phase and saved training record.'},
+  placement:{label:'ATHLETE PLACEMENT',title:'Start with the athlete.',art:'team',tiles:[['Events & goals','What they are preparing for','track'],['Training background','Experience · Personal bests','progress']],line:'Find the starting point.',detail:'Athletes follow the placement and plan set by their coach.',use:'Review the assessment, events, experience, and goals before setting the athlete’s starting point in the MW system.'}
+ };
+ const isCoach=Boolean(document.querySelector('[data-tier]'));
+ const data=isCoach?coach:athlete;
+ const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function picture(key,cls='cin-art',eager=false){return `<img class="${cls}" src="${root+art[key]}" alt="" width="960" height="640" loading="${eager?'eager':'lazy'}" decoding="async">`}
+ const navPaths={Home:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',Train:'M2 8v8m4-11v14m12-14v14m4-11v8M6 12h12',Progress:'M4 20V12h4v8m4 0V7h4v13m4 0V3',Athletes:'M16 21v-3a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v3m16-7a4 4 0 0 1 4 4v3M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m9 0a4 4 0 0 0 0-8',Calendar:'M4 5h16v16H4ZM4 10h16M8 2v6m8-6v6M8 14h2m4 0h2M8 18h2',Messages:'M3 4h18v13H9l-6 4Z','Coach Mus':'M3 4h18v13H9l-6 4ZM7 9h10M7 13h6'};
+ const navIcon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${navPaths[name]}"/></svg>`;
+ function screen(item,key,hero=false){
+  const nav=isCoach?['Home','Athletes','Calendar','Messages']:['Home','Train','Progress','Coach Mus'];
+  return `<div class="cin-screen" data-tool="${escape(key)}"><div class="cin-heading"><img src="${root}crest.png" alt="MW Dynasty" width="62" height="62"><span>${escape(item.label)}</span><h3>${escape(item.title)}</h3></div><div class="cin-artwork">${picture(item.art,'cin-art',hero)}<div class="cin-art-shade"></div></div><div class="cin-tiles">${item.tiles.map(([name,sub,img])=>`<div class="cin-tile">${picture(img,'cin-tile-art')}<div><b>${escape(name)}</b><span>${escape(sub)}</span></div></div>`).join('')}</div><div class="cin-caption"><b>${escape(item.line)}</b><p>${escape(item.detail)}</p></div><div class="cin-nav" aria-hidden="true">${nav.map((name,i)=>`<span class="${i===0?'active':''}"><i>${navIcon(name)}</i>${name}</span>`).join('')}</div></div>`;
  }
- document.querySelectorAll('.hero-phone,.demo-phone').forEach((phone,index)=>{
-  const stage=document.createElement('div');stage.className='product-stage';
-  stage.dataset.preview=phone.classList.contains('hero-phone')?'hero':'feature';
-  stage.id='product-preview-'+index;
-  const decor=document.createElement('div');decor.className='stage-scenery';decor.setAttribute('aria-hidden','true');
-  decor.innerHTML='<div class="stage-halo"></div><div class="depth-sheet depth-sheet-back"></div><div class="depth-sheet depth-sheet-front"></div><div class="stage-floor"></div>';
-  const highlight=document.createElement('div');highlight.className='product-highlight';highlight.setAttribute('aria-hidden','true');
-  const kicker=document.createElement('span');kicker.className='highlight-kicker';kicker.textContent='MW DYNASTY';
-  const title=document.createElement('b');title.className='highlight-title';title.textContent=document.querySelector('[data-tier]')?'Coach experience':'Athlete experience';
-  const bars=document.createElement('div');bars.className='highlight-depth';bars.innerHTML='<i></i><i></i><i></i><i></i>';bars.setAttribute('aria-hidden','true');
-  highlight.append(kicker,title,bars);
-  const toggle=document.createElement('button');toggle.type='button';toggle.className='preview-angle-toggle';toggle.textContent='View straight';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-controls',stage.id);
-  toggle.setAttribute('aria-label','View '+(stage.dataset.preview==='hero'?'opening':'selected feature')+' preview straight');
-  toggle.addEventListener('click',()=>{
-   const flat=stage.classList.toggle('is-flat');toggle.setAttribute('aria-pressed',String(flat));
-   toggle.textContent=flat?'Restore 3D view':'View straight';
-   toggle.setAttribute('aria-label',(flat?'Restore 3D view of ':'View ')+(stage.dataset.preview==='hero'?'opening':'selected feature')+' preview'+(flat?'':' straight'));
-   stage.style.removeProperty('--pointer-x');stage.style.removeProperty('--pointer-y');
-  });
-  phone.before(stage);stage.append(decor,phone,highlight,toggle);stages.push(stage);
-  stage.addEventListener('pointermove',event=>{
-   if(reducedMotion()||stage.classList.contains('is-flat')||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
-   const box=stage.getBoundingClientRect();if(!box.width||!box.height)return;
-   stage.style.setProperty('--pointer-x',Math.max(-3,Math.min(3,((event.clientX-box.left)/box.width-.5)*6))+'deg');
-   stage.style.setProperty('--pointer-y',Math.max(-2,Math.min(2,((event.clientY-box.top)/box.height-.5)*-4))+'deg');
-  },{passive:true});
-  stage.addEventListener('pointerleave',()=>{stage.style.removeProperty('--pointer-x');stage.style.removeProperty('--pointer-y')});
- });
+ const hero=document.querySelector('.hero-phone');
+ if(hero){hero.classList.add('cinematic-phone');hero.querySelector('.phone-body').innerHTML=screen(isCoach?coach.practice:athlete.training,isCoach?'coach-hero':'athlete-hero',true);hero.querySelector('.phone-nav')?.remove();}
+ const demo=document.querySelector('.demo-phone');if(demo)demo.classList.add('cinematic-phone');
+ const points=document.getElementById('feature-points');
+ const label=document.createElement('span');label.className='feature-includes-label';label.textContent=isCoach?'IN THIS COACH PLAN':'IN YOUR ATHLETE MEMBERSHIP';points?.before(label);
+ const use=document.createElement('p');use.className='feature-use';use.id='feature-use';points?.after(use);
+ function refresh(){
+  const selected=document.querySelector('[data-screen][aria-selected="true"], [data-feature][aria-selected="true"]');
+  const key=selected?.dataset.screen||selected?.dataset.feature,item=data[key];if(!item)return;
+  const target=document.getElementById('demo-screen');target.innerHTML=screen(item,key);target.dataset.previewTool=key;
+  use.replaceChildren();const strong=document.createElement('strong');strong.textContent=isCoach?'How you use it: ':'How the athlete uses it: ';use.append(strong,document.createTextNode(item.use));
+ }
  window.MWProductShowcase={refresh};refresh();
 })();
