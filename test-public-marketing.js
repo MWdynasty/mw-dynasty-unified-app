@@ -31,8 +31,36 @@ async function main(){
   const w=new Window({url:'https://mwdynasty.com/'+role+'s.html'});w.document.write(fs.readFileSync('marketing/'+role+'.html','utf8').replace(/<script[^>]+><\/script>/g,''));w.fetch=()=>{throw new Error('Tour must not send live requests')};vm.runInContext(fs.readFileSync('marketing/'+role+'.js','utf8'),vm.createContext(w));
   if(role==='athlete'){for(const tab of w.document.querySelectorAll('[data-screen]')){tab.click();assert.equal(tab.getAttribute('aria-selected'),'true');assert(w.document.querySelector('#demo-screen').textContent.length>100);checked++}}
   else{for(const [tier,base,rate,count] of [['core',49,5,4],['intelligence',79,6,6],['velocity',109,7,7]]){w.document.querySelector('[data-tier="'+tier+'"]').click();const tabs=w.document.querySelectorAll('[data-feature]');assert.equal(tabs.length,count);for(const tab of tabs){tab.click();assert.equal(tab.getAttribute('aria-selected'),'true');assert(w.document.querySelector('#demo-screen').textContent.length>100);checked++}const input=w.document.querySelector('#sponsor-count');input.value='10';input.dispatchEvent(new w.Event('input'));assert.equal(w.document.querySelector('#estimate-total').textContent,'$'+(base+10*rate))}}
+  if(role==='coach'){
+   const d=w.document;
+   assert.equal(d.querySelectorAll('.tier-selector').length,1,'one shared plan selector');
+   assert.equal(d.querySelectorAll('[data-tier]').length,3);
+   assert.equal(d.querySelectorAll('[data-select-tier],.table-scroll,.tier-detail,.faq').length,0,'remove redundant comparison and summaries');
+   assert.equal(d.querySelectorAll('[data-comparison-row]').length,8);
+   assert.equal(d.querySelectorAll('.plan-comparison-table thead th').length,2,'mobile comparison does not hide other plan columns');
+   assert(d.querySelector('#tier-panel #compare'),'comparison stays with shared plan selector');
+   let jumps=0;w.HTMLElement.prototype.scrollIntoView=()=>{jumps++};
+   for(const [tier,name,base,rate,advanced,mw] of [['core','Core',49,5,false,false],['intelligence','Intelligence',79,6,true,false],['velocity','Velocity',109,7,true,true],['core','Core',49,5,false,false]]){
+    d.querySelector('[data-tier="'+tier+'"]').click();
+    assert.equal(d.querySelector('#comparison-plan-title').textContent,'Coach '+name);
+    assert.equal(d.querySelector('#comparison-plan-price').textContent,'$'+base);
+    for(const key of ['roster','calendar'])assert.equal(d.querySelector('[data-comparison-row="'+key+'"]').textContent,'Included');
+    for(const [keys,included] of [[['tools','ai'],advanced],[['track','strength'],mw]])for(const key of keys){const cell=d.querySelector('[data-comparison-row="'+key+'"]');assert.equal(cell.textContent,included?'Included':'Not included');assert.equal(cell.classList.contains('not-included'),!included)}
+    assert.equal(d.querySelector('[data-comparison-row="methodology"]').textContent,mw?'MW training system included':'Use your own program');
+    assert.equal(d.querySelector('[data-comparison-row="sponsorship"]').textContent,'Add-on: +$'+rate+' each / month');
+    assert.equal(d.querySelector('#estimate-total').textContent,'$'+(base+10*rate),'keep athlete count when switching plans');
+    assert.equal(d.querySelector('#tier-panel').getAttribute('aria-labelledby'),'tier-'+tier);
+   }
+   assert.equal(jumps,0,'switch plans in place');
+   d.querySelector('#tier-core').dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+   assert.equal(d.querySelector('#comparison-plan-title').textContent,'Coach Intelligence');
+   d.querySelector('#tier-intelligence').dispatchEvent(new w.KeyboardEvent('keydown',{key:'End',bubbles:true}));
+   assert.equal(d.querySelector('#comparison-plan-title').textContent,'Coach Velocity');
+   d.querySelector('#tier-velocity').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Home',bubbles:true}));
+   assert.equal(d.querySelector('#comparison-plan-title').textContent,'Coach Core');
+  }
   const ids=[...w.document.querySelectorAll('[id]')].map(x=>x.id);assert.equal(ids.length,new Set(ids).size);for(const a of w.document.querySelectorAll('a[href^="#"]'))assert(w.document.getElementById(a.getAttribute('href').slice(1)));await w.happyDOM.abort();
  }
- console.log('PASS: '+checked+' public tour views, sponsorship math, real signup handoffs, native/legacy routing, bundled fonts/assets, HEAD and traversal protection');
+ console.log('PASS: '+checked+' public tour views, all plan comparison states and keyboard controls, sponsorship math, real signup handoffs, native/legacy routing, bundled fonts/assets, HEAD and traversal protection');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
