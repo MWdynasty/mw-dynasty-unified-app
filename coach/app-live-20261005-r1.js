@@ -468,7 +468,7 @@ function dashboard(){
   hydrateCoachTrainingYearCard();
   window.setTimeout(()=>maybeStartCoachTour(),180);
 }
-function pageBase(title,subtitle,body){const p=PLANS[experience],settingsAction=title==='Menu'?'<button class="icon-btn" type="button" data-page="account" aria-label="Settings" title="Settings">⚙</button>':'';app.innerHTML=`<div class="page ${p.theme}"><div class="page-wrap"><div class="page-top"><button class="back" id="back">${['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'← Performance Tools':title==='Performance Tools'?'← Dashboard':'← Back'}</button><div style="flex:1"><div class="eyebrow">${p.name}</div><h1>${title}</h1><div style="color:#adbdc8">${subtitle}</div></div>${settingsAction}<button class="icon-btn mw-notification-btn" id="notificationBell" type="button" aria-label="Notifications">🔔<span id="notificationBadge" class="mw-notification-badge" hidden>0</span></button>${accountAccess.isFounder?'<button class="switch" id="switch">Founder Preview</button>':''}<button class="back mw-page-signout" id="pageSignout" type="button">Sign Out</button></div><div class="panel">${body}</div></div></div>${mobileCoachNav(history.state?.mwCoachPage||'more')}`;document.getElementById('back').onclick=()=>openPage(['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'tools':title==='Performance Tools'?'dashboard':history.state?.mwCoachPreviousPage||'dashboard');const sw=document.getElementById('switch');if(sw)sw.onclick=founderPreviewPage;const bell=document.getElementById('notificationBell');if(bell)bell.onclick=openNotifications;const pageSignout=document.getElementById('pageSignout');if(pageSignout)pageSignout.onclick=signOut;hydrateNotificationBadge();bindPageActions();bindPageNavigation(app);}
+function pageBase(title,subtitle,body){window.mwStopCoachVoice?.();const p=PLANS[experience],settingsAction=title==='Menu'?'<button class="icon-btn" type="button" data-page="account" aria-label="Settings" title="Settings">⚙</button>':'';app.innerHTML=`<div class="page ${p.theme}"><div class="page-wrap"><div class="page-top"><button class="back" id="back">${['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'← Performance Tools':title==='Performance Tools'?'← Dashboard':'← Back'}</button><div style="flex:1"><div class="eyebrow">${p.name}</div><h1>${title}</h1><div style="color:#adbdc8">${subtitle}</div></div>${settingsAction}<button class="icon-btn mw-notification-btn" id="notificationBell" type="button" aria-label="Notifications">🔔<span id="notificationBadge" class="mw-notification-badge" hidden>0</span></button>${accountAccess.isFounder?'<button class="switch" id="switch">Founder Preview</button>':''}<button class="back mw-page-signout" id="pageSignout" type="button">Sign Out</button></div><div class="panel">${body}</div></div></div>${mobileCoachNav(history.state?.mwCoachPage||'more')}`;document.getElementById('back').onclick=()=>openPage(['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'tools':title==='Performance Tools'?'dashboard':history.state?.mwCoachPreviousPage||'dashboard');const sw=document.getElementById('switch');if(sw)sw.onclick=founderPreviewPage;const bell=document.getElementById('notificationBell');if(bell)bell.onclick=openNotifications;const pageSignout=document.getElementById('pageSignout');if(pageSignout)pageSignout.onclick=signOut;hydrateNotificationBadge();bindPageActions();bindPageNavigation(app);}
 function motionIntelligencePage(){
   pageBase('Motion Intelligence','Review movement observations shared by your assigned athletes.',`<div id="mwMotionPanel"><p class="muted" id="mwMotionOpening">Opening Motion Intelligence…</p></div>`);
   const status=document.getElementById('mwMotionOpening');
@@ -551,15 +551,15 @@ function taskBoardPage(){pageBase('AI Task Board','Daily coaching tasks and prio
 function seasonPage(){pageBase('AI Season Planner','Build and optimize the season while keeping the coach in control.',`<div class="panel-grid"><div class="tile"><h3>Current Phase</h3><p>Acceleration Development · Week 12</p></div><div class="tile"><h3>Next Meet</h3><p>Spring Invitational · APR 12</p></div></div><button class="action" data-toast="Season recommendation generated" style="margin-top:14px">Generate Recommendation</button>`)}
 function adjustmentPage(){pageBase('AI Season Adjustment','Detect → Analyze → Recommend → Coach Approves → System Executes.',`<div class="tile"><h3>Recommended Adjustment</h3><p>Maya T. missed two sessions. Hold the next high-intensity progression until attendance and readiness are reviewed.</p><button class="action" data-toast="Recommendation approved" style="margin-top:12px">Approve Adjustment</button> <button class="back" data-toast="Recommendation dismissed">Dismiss</button></div>`)}
 function coachMWPrefs(){
-  try{return {...{coachType:'male',voiceSpeed:1,voiceMode:'fast',autoVoice:'on'},...(JSON.parse(window.MWAccountStorage.local.getItem('mwCoachAISettings')||'{}')||{}),coachType:'male'}}catch{return {coachType:'male',voiceSpeed:1,voiceMode:'fast',autoVoice:'on'}}
+  try{return {...{coachType:'male',voiceSpeed:1,voiceMode:'fast',autoVoice:'off'},...(JSON.parse(window.MWAccountStorage.local.getItem('mwCoachAISettings')||'{}')||{}),coachType:'male',autoVoice:'off'}}catch{return {coachType:'male',voiceSpeed:1,voiceMode:'fast',autoVoice:'off'}}
 }
 function coachMWSettingsHTML(){
   const pref=coachMWPrefs();
-  return `<div class="tile" id="coachMWSettings"><h3>Coach MW Settings</h3><p>Coach MW uses the MW male voice. Choose how quickly it speaks and whether it plays automatically.</p><div class="form" style="grid-template-columns:1fr"><label>Voice Speed<select id="coachMWVoiceSpeed"><option value="0.9" ${Number(pref.voiceSpeed)===0.9?'selected':''}>0.9× Relaxed</option><option value="1" ${Number(pref.voiceSpeed)===1?'selected':''}>1.0× Natural</option><option value="1.1" ${Number(pref.voiceSpeed)===1.1?'selected':''}>1.1× Quick</option><option value="1.2" ${Number(pref.voiceSpeed)===1.2?'selected':''}>1.2× Fast</option></select></label><label>Voice Response<select id="coachMWVoiceMode"><option value="fast" ${pref.voiceMode==='fast'?'selected':''}>Fast — start speaking sooner</option><option value="standard" ${pref.voiceMode==='standard'?'selected':''}>Standard — full response audio</option></select></label><label>Auto-Play Coach Voice<select id="coachMWAutoVoice"><option value="on" ${pref.autoVoice==='on'?'selected':''}>On</option><option value="off" ${pref.autoVoice==='off'?'selected':''}>Off</option></select></label></div><button class="action" id="saveCoachMWSettings" style="margin-top:12px">Save Coach MW Settings</button></div>`;
+  return `<div class="tile" id="coachMWSettings"><h3>Coach MW Settings</h3><p>Coach MW uses the MW male voice. Choose how quickly it speaks. Tap Read Aloud on an answer to listen.</p><div class="form" style="grid-template-columns:1fr"><label>Voice Speed<select id="coachMWVoiceSpeed"><option value="0.9" ${Number(pref.voiceSpeed)===0.9?'selected':''}>0.9× Relaxed</option><option value="1" ${Number(pref.voiceSpeed)===1?'selected':''}>1.0× Natural</option><option value="1.1" ${Number(pref.voiceSpeed)===1.1?'selected':''}>1.1× Quick</option><option value="1.2" ${Number(pref.voiceSpeed)===1.2?'selected':''}>1.2× Fast</option></select></label><label>Voice Response<select id="coachMWVoiceMode"><option value="fast" ${pref.voiceMode==='fast'?'selected':''}>Fast — start speaking sooner</option><option value="standard" ${pref.voiceMode==='standard'?'selected':''}>Standard — full response audio</option></select></label><label>Coach Voice<select id="coachMWAutoVoice"><option value="off">Read Aloud only</option></select></label></div><button class="action" id="saveCoachMWSettings" style="margin-top:12px">Save Coach MW Settings</button></div>`;
 }
 function bindCoachMWSettings(){
   const btn=document.getElementById('saveCoachMWSettings');if(!btn)return;
-  btn.onclick=()=>{const prefs={coachType:'male',voiceSpeed:Number(document.getElementById('coachMWVoiceSpeed')?.value||1),voiceMode:document.getElementById('coachMWVoiceMode')?.value==='standard'?'standard':'fast',autoVoice:document.getElementById('coachMWAutoVoice')?.value==='off'?'off':'on'};window.MWAccountStorage.local.setItem('mwCoachAISettings',JSON.stringify(prefs));btn.textContent='✓ Saved';setTimeout(()=>btn.textContent='Save Coach Mus Settings',1000)};
+  btn.onclick=()=>{const prefs={coachType:'male',voiceSpeed:Number(document.getElementById('coachMWVoiceSpeed')?.value||1),voiceMode:document.getElementById('coachMWVoiceMode')?.value==='standard'?'standard':'fast',autoVoice:'off'};window.MWAccountStorage.local.setItem('mwCoachAISettings',JSON.stringify(prefs));btn.textContent='✓ Saved';setTimeout(()=>btn.textContent='Save Coach Mus Settings',1000)};
 }
 const MW_US_STATES=[
   ['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['DC','District of Columbia'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming']
@@ -915,15 +915,18 @@ function coachMWPage(){
     history=[];
     window.MWAccountStorage.session.removeItem('mwCoachProConversation');
   }
-  let activeVoiceAbort=null;
+  let activeVoiceAbort=null,activeVoiceFinish=null;
   const resetVoice=()=>{
     voiceRun++;
     if(activeVoiceAbort){activeVoiceAbort.abort();activeVoiceAbort=null;}
     if(activeAudio){try{activeAudio.pause();activeAudio.currentTime=0}catch{}}
+    if(activeVoiceFinish){activeVoiceFinish();activeVoiceFinish=null;}
+    window.removeEventListener?.('pagehide',resetVoice);
     if(activeVoiceURL){URL.revokeObjectURL(activeVoiceURL);activeVoiceURL='';}
     if(activeVoiceButton){activeVoiceButton.textContent='🔊 Read Aloud';activeVoiceButton.disabled=false;activeVoiceButton=null;}
     activeAudio=null;
   };
+  window.mwStopCoachVoice=resetVoice;
   const readAloud=async(text,button)=>{
     if(activeVoiceButton===button){resetVoice();return;}
     resetVoice();
@@ -933,6 +936,7 @@ function coachMWPage(){
     if(!chunks.length)return toast('Nothing to read aloud.');
     const run=++voiceRun,controller=new AbortController(),cache=new Map();
     activeVoiceAbort=controller;
+    window.addEventListener?.('pagehide',resetVoice,{once:true});
     activeVoiceButton=button;
     button.disabled=false;
     button.textContent='■ Stop Reading';
@@ -961,7 +965,6 @@ function coachMWPage(){
         const response=await getChunk(i);
         if(run!==voiceRun)return;
         if(response.error)throw response.error;
-        getChunk(i+1);
         const url=URL.createObjectURL(response.blob);
         activeVoiceURL=url;
         const audio=new Audio(url);
@@ -969,9 +972,12 @@ function coachMWPage(){
         activeAudio=audio;
         button.textContent='■ Stop Reading';
         await new Promise((resolve,reject)=>{
-          audio.onended=()=>{if(activeVoiceURL===url){URL.revokeObjectURL(url);activeVoiceURL='';}activeAudio=null;resolve();};
-          audio.onerror=()=>reject(new Error('Voice playback error'));
-          audio.play().catch(reject);
+          let settled=false;
+          const finish=error=>{if(settled)return;settled=true;audio.onended=null;audio.onerror=null;if(activeVoiceURL===url){URL.revokeObjectURL(url);activeVoiceURL='';}if(activeAudio===audio)activeAudio=null;if(activeVoiceFinish===finish)activeVoiceFinish=null;error?reject(error):resolve();};
+          activeVoiceFinish=finish;
+          audio.onended=()=>finish();
+          audio.onerror=()=>finish(new Error('Voice playback error'));
+          audio.play().catch(finish);
         });
         if(run!==voiceRun)return;
       }
@@ -1246,6 +1252,7 @@ function resumeCoachActivePage(){
   dashboard();
 }
 function openPage(id,pushHistory=true){
+  window.mwStopCoachVoice?.();
   const coreRestricted=new Set(['coachmw','tools','insights','taskboard','season','adjustment','mwtrack','strength','pacing','stopwatch','grouppacing','motion']);
   if(experience==='core'&&coreRestricted.has(id)){toast('That feature is not included in Coach Core.');return}if(id==='race'||id==='school')id='dashboard';if(id!=='messages'&&window.__mwCoachMessagePoll){clearInterval(window.__mwCoachMessagePoll);window.__mwCoachMessagePoll=null}if(id!=='practice'){if(window.__mwCoachPracticePoll){clearInterval(window.__mwCoachPracticePoll);window.__mwCoachPracticePoll=null}if(window.__mwCoachPracticeFocus){window.removeEventListener('focus',window.__mwCoachPracticeFocus);window.__mwCoachPracticeFocus=null}}const routes={dashboard,train:coachTrainPage,practice:practiceModePage,founderpreview:founderPreviewPage,athletes:athletesPage,teams:teamsPage,programs:programsPage,calendar:calendarPage,meets:meetsPage,attendance:attendancePage,messages:messagesPage,activity:activityPage,account:membershipPage,support:supportPage,taskboard:taskBoardPage,season:seasonPage,adjustment:adjustmentPage,coachmw:coachMWPage,insights:insightsPage,mwtrack:mwTrackPage,strength:strengthPage,pacing:pacingPage,tools:performanceToolsPage,stopwatch:coachStopwatchPage,motion:performanceToolsPage,grouppacing:groupPacingPage,more:morePage};const page=id==='motion'?'tools':routes[id]?id:'support';rememberCoachActivePage(page);if(pushHistory&&history.state?.mwCoachPage!==page)history.pushState({...history.state,mwCoachPreviousPage:history.state?.mwCoachPage||'dashboard',mwCoachPage:page},'',location.href);(routes[page]||supportPage)()}
 window.mwCoachOpenPage=openPage;

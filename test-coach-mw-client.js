@@ -140,7 +140,7 @@ function fixture(saved = []) {
     mwCoachFormatReply:input=>String(input),
     authSession:null,
     fetch:async(url,options)=>{
-      const body=JSON.parse(options?.body||'{}');calls.push({url,body});
+      const body=JSON.parse(options?.body||'{}');calls.push({url,body,signal:options?.signal});
       if(body.clientStage)return {ok:true,status:200,json:async()=>({})};
       if(url==='/api/speak')return {ok:true,status:200,blob:async()=>({synthetic:true})};
       if(deferReply)await deferReply.promise;
@@ -187,6 +187,7 @@ async function run(){
   assert.ok(f.el('mwchat').textContent.includes('Second verified answer'),'repeat request must work');
   assert.equal(f.el('askmw').disabled,false);
 
+  assert.equal(f.calls.filter(c=>c.url==='/api/speak').length,0,'Answers arrive without automatic voice charges');
   const voiceButton=f.document.querySelector('.mw-read-aloud');
   voiceButton.click();await f.flush();
   assert.equal(voiceButton.textContent,'■ Stop Reading','active voice label must not be overwritten');
@@ -210,6 +211,20 @@ async function run(){
   assert.match(fullVoice,/End by releasing into the straight/,'Last sentence is not omitted');
   fullButton.click();await f.flush();
 
+
+  const long=Array.from({length:40},(_,i)=>'Sentence '+(i+1)+' preserves the full coaching instruction.').join(' ');
+  f.setReply({status:200,answer:long});f.send('Long lesson');await f.flush();
+  const longButton=f.document.querySelectorAll('.mw-read-aloud').at(-1);
+  const beforeVoice=f.calls.filter(c=>c.url==='/api/speak').length;
+  longButton.click();await f.flush();
+  assert.equal(f.calls.filter(c=>c.url==='/api/speak').length,beforeVoice+1,'Long answers request only the currently playing chunk');
+  const ended=f.audios.at(-1).onended;longButton.click();await f.flush();ended();await f.flush();
+  assert.equal(f.calls.filter(c=>c.url==='/api/speak').length,beforeVoice+1,'Stop prevents later chunks even after a late ended event');
+  assert.ok(f.calls.filter(c=>c.url==='/api/speak').at(-1).signal.aborted);
+  longButton.click();await f.flush();let safety=0;
+  while(f.audios.at(-1).onended){assert.ok(safety++<40);f.audios.at(-1).onended();await f.flush()}
+  assert.equal(f.calls.filter(c=>c.url==='/api/speak').slice(beforeVoice+1).map(c=>c.body.text).join(' '),long,'Sequential playback retains every sentence');
+  longButton.click();await f.flush();f.context.mwStopCoachVoice();await f.flush();assert.ok(f.audios.at(-1).paused,'Route cleanup stops playback');
 
   f.setReply({status:500,error:'Synthetic API failure'});f.send('Trigger error');await f.flush();
   assert.ok(f.el('mwchat').textContent.includes('Synthetic API failure'),'error must be visible');

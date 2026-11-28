@@ -10,7 +10,7 @@ vm.runInNewContext(fs.readFileSync('server/lib/mw-ai-consent.js','utf8'),helperC
 function handler(file,auth){const c={module:{exports:{}},console,fetch,process:{env:{OPENAI_API_KEY:'fixture'}},require:name=>name.includes('mw-ai-consent')?helper:name.includes('mw-auth')?auth:name.includes('founder-auth')?{}:require('./'+name.replace(/^\.\.\//,'server/'))};vm.runInNewContext(fs.readFileSync(file,'utf8'),c);return c.module.exports}
 function response(){return {code:0,data:null,setHeader(){},status(n){this.code=n;return this},json(d){this.data=d;return this}}}
 (async()=>{
- await assert.rejects(()=>helper.requireConsent('fixture',own),/Allow sharing with OpenAI/);
+ await assert.rejects(()=>helper.requireConsent('fixture',own),error=>error.status===403&&error.code==='AI_CONSENT_REQUIRED');
  for(const file of ['server/api/chat.js','server/api/speak.js']){
   const h=handler(file,{getAthleteContext:async()=>({token:'fixture',user:{id:own},features:{access:{has_access:true}}}),authenticate:async()=>({token:'fixture',user:{id:own}})}),r=response();
   await h({method:'POST',headers:{authorization:'Bearer fixture'},body:{text:'Synthetic text',messages:[]}},r);assert.equal(r.code,403);assert.equal(upstream,0,'no provider request when permission is absent');

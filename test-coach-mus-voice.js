@@ -12,7 +12,7 @@ for(const mode of ['fast','standard']){
   assert.ok(chunks.every(c=>c.length<=600));
 }
 assert.equal(mwCoachSpeechText('### Curve\n- **Stay relaxed**.\n\n### Exit\n- Run smoothly.'),'Curve Stay relaxed. Exit Run smoothly.'); 
-assert.match(code,/getChunk\(i\+1\)/,'Next audio chunk is prefetched during current playback');
+assert.doesNotMatch(code,/getChunk\(i\+1\)/,'No next audio chunk is generated before playback finishes');
 assert.match(code,/activeVoiceAbort\.abort\(\)/,'Stop cancels pending requests');
 assert.doesNotMatch(code,/return chunks\.slice\(0,8\)/,'No eight-chunk cap');
-console.log('PASS: full-length Coach Mus voice, chunk prefetch, stop cancellation, and spoken Markdown cleanup');
+console.log('PASS: full-length Coach Mus voice, on-demand chunks, stop cancellation, and spoken Markdown cleanup');
