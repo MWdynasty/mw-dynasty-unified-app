@@ -4,6 +4,7 @@ const UPSTREAM = 'https://mw-dynasty.irisblue2016.chatgpt.site';
 const PUBLIC_HOST = 'https://mwdynasty.com';
 const APP_HOST = 'https://app.mwdynasty.com';
 const membershipHandler = require('./membership');
+const {serveMarketing}=require('../server/lib/mw-marketing-pages');
 
 function cleanPath(value) {
   if (Array.isArray(value)) return value.join('/');
@@ -70,7 +71,7 @@ function enhancementScript() {
       ['Pace Calculator + Distance Pacer', 'Train at the right intensity using the MW Pace Calculator and Distance Pacer.'],
       ['Attendance, pace compliance + reps-completed tracking', 'Track the work that actually gets completed including attendance, reps and pace execution.'],
       ['PRs, maxes, goals + athlete progress profile', 'Follow your development over time with PRs, strength numbers, goals and athlete progress.'],
-      ['Coach MW guidance whenever you need it', 'Coach MW is built into the system to help athletes understand their training whenever they need guidance.'],
+      ['Coach Mus guidance whenever you need it', 'Coach Mus is built into the system to help athletes understand their training whenever they need guidance.'],
       ['iPhone + Android athlete-app access', 'Train anywhere with access through the MW Dynasty athlete platform.']
     ]);
 
@@ -97,7 +98,7 @@ function enhancementScript() {
       const t = (el.innerText || '').replace(/\\s+/g, ' ').trim();
       return t.includes('YOUR COMPLETE MW VELOCITY TRAINING SYSTEM') &&
              t.includes('A complete 41-week sprint progression') &&
-             t.includes('Coach MW is built into the system');
+             t.includes('Coach Mus is built into the system');
     });
 
     if (membershipCard && !membershipCard.querySelector('.mw-membership-value-line')) {
@@ -237,7 +238,7 @@ function enhancementScript() {
         <div class="mw-detail-grid">
           <div class="mw-detail-card"><small>01 · TRAIN</small><b>41-week sprint progression</b><span>Structured development for the 100m, 200m, and 400m across acceleration, max velocity, speed endurance, race execution, recovery, and competition preparation.</span></div>
           <div class="mw-detail-card"><small>02 · STRENGTHEN</small><b>Track-synchronized Strength & Power</b><span>The weight room follows the mission of the track phase so strength work supports speed development instead of competing with it.</span></div>
-          <div class="mw-detail-card"><small>03 · LEARN</small><b>Coach MW</b><span>Coach MW helps athletes understand the purpose of their assigned training, terminology, and safe execution.</span></div>
+          <div class="mw-detail-card"><small>03 · LEARN</small><b>Coach Mus</b><span>Coach Mus helps athletes understand the purpose of their assigned training, terminology, and safe execution.</span></div>
           <div class="mw-detail-card"><small>04 · MEASURE</small><b>Pacing, distance, PRs + accountability</b><span>Performance targets, distance tools, workout completion, pace compliance, PR information, and athlete progress live in one connected environment.</span></div>
           <div class="mw-detail-card"><small>05 · ENTER SMARTER</small><b>Smart Entry assessment</b><span>Athletes who join mid-season can be placed into the system based on their events, PRs, strength background, experience, goals, and current training state.</span></div>
           <div class="mw-detail-card"><small>06 · PLAN REAL LIFE</small><b>Schedule awareness without losing the program</b><span>Independent athletes can add school, exams, work, travel, and unavailable dates. Coach-managed athletes report conflicts while the coach remains the authority over the official schedule.</span></div>
@@ -314,6 +315,8 @@ module.exports = async function handler(req, res) {
     res.setHeader('Location', APP_HOST + suffix + query);
     return res.end();
   }
+
+  if (serveMarketing(req,res,path)) return;
 
   const upstreamUrl = UPSTREAM + suffix + query;
 
