@@ -296,7 +296,7 @@ for(const f of walk(root)){if(!textExt.has(path.extname(f))&&!f.endsWith('projec
 
 // Local HTML asset/link integrity for launch pages.
 const htmlFiles=walk(root).filter(f=>f.endsWith('.html'));
-for(const f of htmlFiles){const t=fs.readFileSync(f,'utf8');const re=/(?:src|href)=["']([^"']+)["']/g;let m;while((m=re.exec(t))){const v=m[1];if(/^(?:https?:|mailto:|tel:|data:|javascript:|#)/.test(v))continue;const raw=v.split(/[?#]/)[0];if(!raw)continue;let target=raw.startsWith('/')?path.join(root,raw.slice(1)):path.resolve(path.dirname(f),raw);if(fs.existsSync(target)&&fs.statSync(target).isDirectory())target=path.join(target,'index.html');ok(fs.existsSync(target),`Missing local link from ${path.relative(root,f)} -> ${v}`);}}
+for(const f of htmlFiles){const t=fs.readFileSync(f,'utf8');const re=/(?:src|href)=["']([^"']+)["']/g;let m;while((m=re.exec(t))){const v=m[1];if(/^(?:https?:|mailto:|tel:|data:|javascript:|#)/.test(v))continue;const raw=v.split(/[?#]/)[0];if(!raw)continue;let target=raw.startsWith('/')?path.join(root,raw.slice(1)):path.resolve(path.dirname(f),raw);if(fs.existsSync(target)&&fs.statSync(target).isDirectory())target=path.join(target,'index.html');if(!fs.existsSync(target)&&raw.startsWith('/')){const response={statusCode:0,setHeader(){},end(){}};if(require('./server/lib/mw-marketing-pages').serveMarketing({method:'HEAD'},response,raw)&&response.statusCode===200)continue;}ok(fs.existsSync(target),`Missing local link from ${path.relative(root,f)} -> ${v}`);}}
 
 if(failures.length){console.error('MW launch integrity FAILED');for(const f of failures)console.error(' - '+f);process.exit(1)}
 console.log('PASS: MW Dynasty V3.0.16 launch-integrity checks');

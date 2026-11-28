@@ -5,6 +5,9 @@
   "functions": {
     "api/mw.js": {
       "maxDuration": 60
+    },
+    "api/public-site.js": {
+      "includeFiles": "marketing/**"
     }
   },
   "redirects": [
@@ -80,6 +83,13 @@
     }
   ],
   "rewrites": [
+    {"source":"/mw-site/:path*","destination":"/api/public-site?path=mw-site/:path*"},
+    {"source":"/athletes","destination":"/api/public-site?path=athletes"},
+    {"source":"/athletes.html","destination":"/api/public-site?path=athletes.html"},
+    {"source":"/athlete-system","destination":"/api/public-site?path=athlete-system"},
+    {"source":"/coaches","destination":"/api/public-site?path=coaches"},
+    {"source":"/coaches.html","destination":"/api/public-site?path=coaches.html"},
+    {"source":"/coach-system","destination":"/api/public-site?path=coach-system"},
     {"source":"/api/coach/custom-program","destination":"/api/mw?route=coach/custom-program"},
     {"source":"/api/athlete/performance","destination":"/api/mw?route=athlete/performance"},
     {
