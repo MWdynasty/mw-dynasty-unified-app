@@ -19,10 +19,47 @@
   }
   function describe({reps,sets}){
     const groups=new Map();
-    for(const entry of [...reps.map(r=>r.distance_m+' m'+(r.time_seconds?' in '+r.time_seconds+' s':'')),...sets.map(s=>s.exercise+' · '+s.reps+' reps at '+s.weight+' '+s.unit)]){
+    for(const entry of [...reps.map(r=>r.distance_m+' m'+(r.time_seconds?' in '+r.time_seconds+' s':'')+(r.recovery_seconds!=null?' · '+r.recovery_seconds+' s rest':'')),...sets.map(s=>s.exercise+' · '+s.reps+' reps at '+s.weight+' '+s.unit)]){
       groups.set(entry,(groups.get(entry)||0)+1);
     }
     return Array.from(groups,([label,count])=>count+' × '+label).join(' • ')||'Description only. Add distances or sets above to track them separately.';
+  }
+  function reviewEntries(workout){
+    const container=el('entryFields');
+    container.replaceChildren();
+    function editor(entry,title,fields){
+      const group=document.createElement('details'), heading=document.createElement('summary');
+      heading.textContent=title;
+      group.append(heading);
+      for(const [key,labelText,min,max,step] of fields){
+        const label=document.createElement('label');
+        const input=document.createElement(key==='unit'?'select':'input');
+        if(key==='unit'){
+          for(const unit of ['lb','kg']){
+            const option=document.createElement('option');option.value=unit;option.textContent=unit;input.append(option);
+          }
+        }else if(min!=null){
+          input.type='number';input.min=min;input.max=max;input.step=step||'any';
+          input.required=!['time_seconds','recovery_seconds'].includes(key);
+        }else{
+          input.required=true;input.maxLength=100;
+        }
+        input.value=entry[key]??'';
+        input.oninput=()=>{
+          entry[key]=input.type==='number'?(input.value===''?null:Number(input.value)):input.value;
+          el('quantities').textContent=describe(workout);
+        };
+        label.append(labelText,input);group.append(label);
+      }
+      container.append(group);
+    }
+    workout.reps.forEach((rep,i)=>editor(rep,'Edit rep '+(i+1),[
+      ['distance_m','Distance (m)',1,100000],['time_seconds','Time (seconds)',0.01,86400],
+      ['recovery_seconds','Rest (seconds)',0,86400]
+    ]));
+    workout.sets.forEach((set,i)=>editor(set,'Edit set '+(i+1),[
+      ['exercise','Exercise'],['reps','Repetitions',1,100,1],['weight','Weight',0,2000],['unit','Unit']
+    ]));
   }
   function drawCalendar(entries,month){
     const grid=el('calendar'),days=new Map();
@@ -74,11 +111,12 @@
     }
   }
   el('log').onsubmit=event=>{
-    event.preventDefault();dictation?.abort();cancelNative();
+    event.preventDefault();cancelDictation();
     try {
       const summary=el('summary').value.trim();
       if(!summary)throw Error('Describe your workout first.');
       draft={...extractWorkout(summary),id:retryID||crypto.randomUUID(),date:el('date').value,summary,source};
+      reviewEntries(draft);
       el('trackContext').hidden=!draft.reps.length;el('timing').disabled=el('intent').disabled=false;el('timing').value='unknown';el('intent').value='unknown';
       el('preview').textContent=draft.date+' · '+summary;el('quantities').textContent=describe(draft);
       el('log').hidden=true;el('review').hidden=false;status('');
@@ -86,13 +124,19 @@
   };
   el('edit').onclick=()=>{draft=null;el('log').hidden=false;el('review').hidden=true;el('summary').focus();};
   el('confirm').onclick=async()=>{
-    if(!draft)return;
+    if(!draft||el('confirm').disabled)return;
+    for(const field of el('entryFields').querySelectorAll('input')){
+      if(!field.checkValidity()){
+        field.closest('details').open=true;field.reportValidity();return;
+      }
+    }
     el('confirm').disabled=el('edit').disabled=true;
     // Freeze the reviewed payload after the first attempt, even if its response was lost.
     retryID=draft.id;
     if(!draft.confirmed){
       draft.reps=draft.reps.map(rep=>({...rep,timing_method:el('timing').value,intent:el('intent').value}));
       draft.confirmed=true;
+      for(const field of el('entryFields').querySelectorAll('input,select'))field.disabled=true;
     }
     el('timing').disabled=el('intent').disabled=true;
     try{
@@ -120,13 +164,18 @@
   };
   const bridge=window.webkit?.messageHandlers?.mwSmartLogVoice;
   let recording=null;
-  function cancelNative(){
+  function cancelDictation(){
+    if(dictation){
+      const active=dictation;
+      dictation=null;
+      active.abort();
+    }
     if(recording){bridge?.postMessage({action:'cancel',id:recording});recording=null;}
     el('voice').textContent='Dictate workout';
   }
-  window.addEventListener('pagehide',cancelNative);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelNative();});
-  window.addEventListener('mw:account-changed',cancelNative);
+  window.addEventListener('pagehide',cancelDictation);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDictation();});
+  window.addEventListener('mw:account-changed',cancelDictation);
   window.mwSmartLogTranscript=result=>{
     if(!recording||result.id!==recording)return;
     recording=null;el('voice').textContent='Dictate workout';
@@ -144,18 +193,58 @@
       bridge.postMessage({action:'start',id:recording});status('Listening…');
     };
   }else if(Speech){
-    dictation=new Speech();dictation.lang='en-US';el('voice').hidden=false;
-    dictation.onresult=event=>{if(el('log').hidden)return;const field=el('summary');field.value=(field.value+' '+event.results[0][0].transcript).trim().slice(0,2000);source='voice';status('Review the words and correct anything you heard differently.');};
-    dictation.onerror=()=>status('Dictation unavailable. Type your practice or use keyboard dictation.');
-    dictation.onend=()=>{el('voice').disabled=false;};
-    el('voice').onclick=()=>{try{dictation.start();el('voice').disabled=true;status('Listening…');}catch(error){status(error.message);}};
+    el('voice').hidden=false;
+    el('voice').onclick=()=>{
+      if(dictation){dictation.stop();return;}
+      const active=new Speech();
+      dictation=active;active.lang='en-US';
+      active.onresult=event=>{
+        if(dictation!==active||el('log').hidden)return;
+        const field=el('summary');
+        field.value=(field.value+' '+event.results[0][0].transcript).trim().slice(0,2000);
+        source='voice';status('Review the transcript before saving.');
+      };
+      active.onerror=()=>{
+        if(dictation===active)status('Dictation unavailable. Type your practice or use keyboard dictation.');
+      };
+      active.onend=()=>{
+        if(dictation!==active)return;
+        dictation=null;el('voice').textContent='Dictate workout';
+      };
+      try{
+        active.start();el('voice').textContent='Finish dictation';status('Listening…');
+      }catch(error){active.onend();status(error.message);}
+    };
   }
   el('month').onchange=()=>history().catch(error=>status(error.message));
   el('log').hidden=true;
-  api('/api/companion').then(({pathway})=>{
+  api('/api/companion').then(async({pathway})=>{
     if(pathway!=='external_coach'){
-      if(!pathway||!new URLSearchParams(location.search).has('history')){location.replace('/athlete/');return;}
+      const params=new URLSearchParams(location.search);
+      if(!params.has('home')&&(!pathway||!params.has('history'))){location.replace('/athlete/');return;}
       for(const id of ['log','ask','transition'])el(id).closest('section').hidden=true;
+      if(params.has('home') && window.MW_COMPANION_PREVIEW===true){
+        el('setup').hidden=false;
+        const account=await api('/api/me');
+        const eligible=pathway==='independent'&&account.features?.access?.access_mode==='individual_full';
+        el('setupMessage').textContent=eligible
+          ? 'Choose this when a coach outside MW Dynasty sets your workouts. You can keep your training history.'
+          : 'Try Smart Log below. You can review a practice entry here. Saving requires an independent Athlete account with full individual access.';
+        if(!eligible){
+          el('log').closest('section').hidden=false;
+          el('log').hidden=false;
+          el('confirm').hidden=true;
+          el('summary').placeholder='Try: 4 x 100m in 12.5 seconds';
+        }
+        el('startCompanion').hidden=!eligible;
+        el('startCompanion').onclick=async()=>{
+          el('startCompanion').disabled=true;
+          try{
+            await api('/api/smart-entry',{method:'POST',body:JSON.stringify({trainingPathway:'external_coach'})});
+            location.replace('/athlete/companion');
+          }catch(error){el('setupMessage').textContent=error.message;el('startCompanion').disabled=false;}
+        };
+      }
       return history();
     }
     el('log').hidden=false;return history();

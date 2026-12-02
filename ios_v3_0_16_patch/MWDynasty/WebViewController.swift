@@ -455,9 +455,46 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         sendPurchaseResult(["ok": true, "restored": true, "planCode": planCode, "transactionId": String(transaction.id)])
     }
 
+    private func requestPreviewLink(host: String) {
+        guard presentedViewController == nil else { return }
+        let prompt = UIAlertController(title: "Open Performance Companion",
+            message: "Paste your private MW Dynasty preview link to open Athlete Home in TestFlight.",
+            preferredStyle: .alert)
+        prompt.addTextField { field in
+            field.placeholder = "Private preview link"
+            field.keyboardType = .URL
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+        }
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        prompt.addAction(UIAlertAction(title: "Open", style: .default) { [weak self, weak prompt] _ in
+            let value = prompt?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard let self, let parts = URLComponents(string: value),
+                  parts.scheme == "https", parts.host == host, parts.port == nil,
+                  parts.user == nil, parts.password == nil,
+                  let token = parts.queryItems?.first(where: { $0.name == "_vercel_share" })?.value,
+                  !token.isEmpty else { return }
+            var destination = URLComponents()
+            destination.scheme = "https"
+            destination.host = host
+            destination.path = "/athlete/"
+            destination.queryItems = [URLQueryItem(name: "_vercel_share", value: token)]
+            if let url = destination.url { self.webView.load(URLRequest(url: url)) }
+        })
+        present(prompt, animated: true)
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
+        if let host = companionPreviewHost, navigationAction.targetFrame?.isMainFrame == true,
+           url.scheme == "https", url.host == "vercel.com",
+           ["/login", "/sso-api"].contains(url.path) {
+            decisionHandler(.cancel)
+            showConnectionError("A private preview link is required. Tap Try Again to reopen the preview.")
+            requestPreviewLink(host: host)
+            return
+        }
         if url.scheme == "about" || (url.scheme == "https" && url.host == (companionPreviewHost ?? "app.mwdynasty.com")) {
             decisionHandler(.allow)
         } else {
@@ -467,10 +504,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
         showConnectionError(error.localizedDescription)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
         showConnectionError(error.localizedDescription)
     }
 
@@ -478,7 +517,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         launchIcon.isHidden = true
         launchIcon.layer.removeAnimation(forKey: "mwPulse")
         let escaped = detail.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-        let rawURL = (Bundle.main.object(forInfoDictionaryKey: "MWProductionURL") as? String) ?? "https://app.mwdynasty.com/"
+        let rawURL = companionPreviewHost.map { "https://" + $0 + "/athlete/" } ?? (Bundle.main.object(forInfoDictionaryKey: "MWProductionURL") as? String) ?? "https://app.mwdynasty.com/"
         let retryURL = rawURL
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "'", with: "&#39;")
