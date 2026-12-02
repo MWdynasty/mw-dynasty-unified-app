@@ -3,7 +3,7 @@
 <head>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/assets/mw-email-verification.css?v=20261128">
-<script src="/assets/mw-email-verification.js?v=20261128"></script>
+<script src="/assets/mw-email-verification.js?v=20261202"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#020407">
@@ -148,7 +148,16 @@ btn.onclick=async()=>{
     if(d.access_token){
       localStorage.setItem('mwSupabaseSession',JSON.stringify(d));
       msg('Account created. Opening membership…');
-      setTimeout(()=>location.href=continueUrl,650);
+      const next=document.createElement('a');
+      next.href=continueUrl;next.textContent='Continue in browser';
+      const host=document.getElementById('emailVerification');
+      host.appendChild(next);
+      if(window.MWEmailVerification.offerApp('athlete',next)){
+        btn.hidden=true;msg('Account created. Sign in to continue setup.');
+        document.getElementById('password').value='';document.getElementById('confirm').value='';
+      }else{
+        next.remove();setTimeout(()=>location.href=continueUrl,650);
+      }
     }else{
       msg('Check your email to verify your MW Dynasty account.');
       document.getElementById('password').value='';document.getElementById('confirm').value='';

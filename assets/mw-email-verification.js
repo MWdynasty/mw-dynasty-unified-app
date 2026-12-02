@@ -2,6 +2,25 @@
 (function(root){
   'use strict';
   const athleteRedirect='https://app.mwdynasty.com/athlete/?plan=mw_athlete';
+  const browserOnIOS = !/MWDynasty-iOS\//i.test(root.navigator.userAgent) &&
+    (/iPhone|iPad|iPod/.test(root.navigator.userAgent) ||
+      (root.navigator.platform === 'MacIntel' && root.navigator.maxTouchPoints > 1));
+  function offerApp(role, before){
+    if (!browserOnIOS || !before || !['athlete','coach'].includes(role)) return;
+    const link = before.ownerDocument.createElement('a');
+    link.href = 'mwdynasty://' + role + '/sign-in';
+    link.textContent = 'Open MW Dynasty App';
+    link.style.cssText = 'display:block;padding:14px;text-align:center;color:#edc96d;font-weight:800';
+    before.before(link);
+    return link;
+  }
+  if (browserOnIOS && /^\/athlete\/?$/.test(root.location.pathname)) {
+    const fields = new URLSearchParams(root.location.hash.slice(1));
+    if (!fields.has('error') && ['signup','email'].includes(fields.get('type')) && fields.get('access_token')) {
+      root.history.replaceState({}, '', root.location.pathname + root.location.search);
+      root.location.replace('/athlete/email-confirmed.html');
+    }
+  }
   const sentAt=new Map();
   const normalize=email=>String(email||'').trim().toLowerCase();
   function isUnconfirmed(error){return error?.code==='email_not_confirmed'||/email not confirmed/i.test(String(error?.message||''))}
@@ -63,6 +82,7 @@
     });
     if(signup){
       const signIn=doc.createElement('a');signIn.href='/athlete/';signIn.textContent='I’ve verified — Sign in';box.appendChild(signIn);
+      offerApp('athlete',signIn);
       const change=doc.createElement('a');change.href='/athlete/signup.html';change.textContent='Used the wrong email? Start again';box.appendChild(change);
     }
     host.appendChild(box);cooldown();
@@ -71,5 +91,5 @@
     observer.observe(doc.body,{childList:true,subtree:true});
     root.addEventListener('pagehide',()=>{stop();observer.disconnect()},{once:true});
   }
-  root.MWEmailVerification=Object.freeze({athleteRedirect,isUnconfirmed,linkError,show});
+  root.MWEmailVerification=Object.freeze({athleteRedirect,isUnconfirmed,linkError,show,offerApp});
 })(window);

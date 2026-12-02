@@ -1645,6 +1645,7 @@ async function submitCoachApplication(e){
       <div class="coach-apply-next-steps"><b>What happens next</b>${steps}</div>
       <button type="button" class="coach-login-submit" data-finish-coach-apply="1"><span>Return to Coach Sign In</span><span>→</span></button>
     </div>`;
+    if(!denied)window.MWEmailVerification?.offerApp('coach',card?.querySelector('[data-finish-coach-apply]'));
     card.querySelector('[data-finish-coach-apply]')?.addEventListener('click',()=>document.getElementById('coachApplyModal')?.remove());
   }catch(err){
     m.textContent=err.message;m.className='login-message show error';b.disabled=false;b.innerHTML='<span>Submit for Coach Verification</span><span>→</span>';

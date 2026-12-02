@@ -92,7 +92,7 @@ async function links(){
 (async()=>{
  assert(signIn.render('athlete').includes('mwEmailVerificationHelp'));
  for(const s of [athlete,external]){assert(s.includes('MWEmailVerification?.linkError()'));assert(s.includes('MWEmailVerification?.isUnconfirmed(e)'))}
- assert(athlete.includes('/assets/mw-email-verification.js?v=20261128'));
+ assert(athlete.includes('/assets/mw-email-verification.js?v=20261202'));
  await resend();await errorCases();await signupFlow();await signupFlow(true);await unconfirmedLogin(athlete);await unconfirmedLogin(external);await links();await coachLinks();
  console.log('PASS: web/iOS signup stays unverified; resend, cooldown, errors, callback and both live auth bootstraps');
 })().catch(e=>{console.error(e);process.exitCode=1});

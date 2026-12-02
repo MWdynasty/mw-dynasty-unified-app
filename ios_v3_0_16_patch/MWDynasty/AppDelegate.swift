@@ -18,6 +18,16 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         return true
     }
 
+    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        guard let controller = window?.rootViewController as? WebViewController else { return false }
+        switch url.absoluteString {
+        case "mwdynasty://athlete/sign-in": controller.openSignIn(for: .athlete)
+        case "mwdynasty://coach/sign-in": controller.openSignIn(for: .coach)
+        default: return false
+        }
+        return true
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let token = deviceToken.map { String(format: "%02x", $0) }.joined()
         NotificationCenter.default.post(name: .mwAPNsDeviceToken, object: token)
