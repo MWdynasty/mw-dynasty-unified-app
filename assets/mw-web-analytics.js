@@ -1,8 +1,8 @@
 (function(){
   'use strict';
   if(window.MWWebAnalytics)return;
-  var SB_URL='https://keqgunlfwhjgcsurynef.supabase.co';
-  var SB_KEY='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+  var SB_URL=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co';
+  var SB_KEY=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
   var KEY='mwWebAnalyticsSessionV1';
   var NATIVE=/MWDynasty-iOS\//i.test(navigator.userAgent||'')||document.documentElement.classList.contains('mw-native-app');
   function sid(){

@@ -38,7 +38,7 @@
 })();
 
 ;(function(){
-  var base='https://keqgunlfwhjgcsurynef.supabase.co',key='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+  var base=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co',key=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
   function role(){return location.pathname.startsWith('/coach')?'coach':location.pathname.startsWith('/athlete')?'athlete':null}
   function session(){var r=role();if(!r)return null;var k=r==='coach'?'mwCoachSupabaseSession':'mwSupabaseSession';try{var s=window.MWAccountStorage||{local:localStorage,session:sessionStorage};return JSON.parse(s.local.getItem(k)||s.session.getItem(k)||'null')}catch{return null}}
   window.mwRegisterPushDevice=async function(){

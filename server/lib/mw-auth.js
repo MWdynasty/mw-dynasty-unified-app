@@ -20,7 +20,7 @@ async function rpc(name,token,body={}){
     body:JSON.stringify(body||{})
   });
   const d=await r.json().catch(()=>null);
-  if(!r.ok) throw new Error(d?.message||d?.hint||`Supabase RPC failed (${r.status})`);
+  if(!r.ok) throw Object.assign(new Error(d?.message||d?.hint||`Supabase RPC failed (${r.status})`),{status:r.status,code:d?.code});
   return d;
 }
 async function repTrackingAccess(token){

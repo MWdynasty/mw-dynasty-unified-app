@@ -1,5 +1,5 @@
 (function(){'use strict';if(!location.pathname.startsWith('/coach'))return;
-var key='mwCoachSupabaseSession',base='https://keqgunlfwhjgcsurynef.supabase.co',api='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+var key='mwCoachSupabaseSession',base=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co',api=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 function session(){try{var s=window.MWAccountStorage||{local:localStorage,session:sessionStorage};return JSON.parse(s.local.getItem(key)||s.session.getItem(key)||'null')}catch{return null}}
 async function call(path,method,body){var s=session();if(!s?.user?.id||!s.access_token)throw Error('Sign in as a coach first.');var r=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/'+path,{method:method||'GET',headers:{apikey:window.MW_SUPABASE_KEY||api,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw Error('Unable to access review ('+r.status+').');return r.json()}
 function el(tag,text){var x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x}

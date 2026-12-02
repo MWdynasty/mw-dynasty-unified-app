@@ -19,7 +19,7 @@ for(const path of bundles){
 // Exercise the actual server authentication helper, not an invented access model.
 const authSource=fs.readFileSync('server/lib/mw-coach-auth.js','utf8');
 async function auth(role){
- const context={module:{exports:{}},process:{env:{}},fetch:async url=>({ok:true,json:async()=>
+ const context={module:{exports:{}},require:name=>{assert.equal(name,'./mw-auth');return {SUPABASE_URL:'https://fixture.invalid',SUPABASE_KEY:'fixture'};},process:{env:{}},fetch:async url=>({ok:true,json:async()=>
   url.endsWith('/auth/v1/user')?{id:'fixture-user',email:'fixture@example.invalid'}:
   url.includes('/profiles?')?[{user_id:'fixture-user',role,account_status:'active'}]:
   url.includes('/athletes?')?[{id:'fixture-athlete'}]:[]})};

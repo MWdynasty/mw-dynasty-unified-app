@@ -2,8 +2,8 @@
   'use strict';
   if(!location.pathname.startsWith('/athlete'))return;
 
-  var base='https://keqgunlfwhjgcsurynef.supabase.co';
-  var key='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+  var base=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co';
+  var key=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
   var groups=['acceleration','maximum_velocity','speed_endurance','competition','tempo','technical','unclassified'];
   var names={acceleration:'Starts & acceleration',maximum_velocity:'Top speed',speed_endurance:'Speed endurance',competition:'Race / time trial',tempo:'Tempo',technical:'Technique practice',unclassified:'Other'};
   var speedEligible=new Set(['acceleration','maximum_velocity','speed_endurance','competition']);

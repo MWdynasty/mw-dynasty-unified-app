@@ -25,6 +25,9 @@ async function run(){
   await el('confirm').onclick();await el('confirm').onclick();
   assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
   assert.equal(writes[0].sets.length,3);assert.equal(writes[0].confirmed,true);
+  assert.equal(extractWorkout('four by one hundred meters in twelve point five seconds').reps[3].time_seconds,12.5);
+  assert.equal(extractWorkout('6x200m').reps.length,6);
+  assert.equal(extractWorkout('Squat three sets of five at ninety-five pounds').sets[2].weight,95);
   assert.equal(extractWorkout('Easy jog').category,'other');
   assert.throws(()=>extractWorkout('999 x 200m'));
   assert.equal(el('status').textContent,'Workout saved.');

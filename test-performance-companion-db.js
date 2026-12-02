@@ -19,6 +19,7 @@ async function run() {
     const smart=read('supabase/migrations/20260925_season_intelligence_authority_v2.sql');
     await db.exec(smart.slice(smart.indexOf('create or replace function'),smart.indexOf('to authenticated;')+17));
     await db.exec(read('supabase/migrations/20261202000001_companion_transitions.sql'));
+    await db.exec(read('supabase/migrations/20261202000002_companion_first_velocity_placement.sql'));
     const access = { has_access:true, smart_entry:true, mw_training_system:true, access_mode:'individual_full' };
     const users = [];
     for (let i=0;i<2;i++) {
@@ -30,7 +31,7 @@ async function run() {
       users.push({sub:user,session_id:session,role:'authenticated'});
     }
     const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
-    await db.query("insert into public.athlete_program_state(athlete_id) select id from public.athletes");
+    // This athlete has never received a Velocity program-state row.
     await db.query("insert into public.athlete_entry_assessments(athlete_id,status) select id,'LEGACY LOCKED' from public.athletes");
     const login=claims=>db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(claims)]);
     const entitlement=value=>db.query("select set_config('test.access',$1,false)",[JSON.stringify(value)]);

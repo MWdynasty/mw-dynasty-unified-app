@@ -24,11 +24,36 @@
     }
     return Array.from(groups,([label,count])=>count+' × '+label).join(' • ')||'Description only. Add distances or sets above to track them separately.';
   }
+  function drawCalendar(entries,month){
+    const grid=el('calendar'),days=new Map();
+    for(const w of entries)days.set(w.date,(days.get(w.date)||0)+1);
+    grid.replaceChildren();el('allDates').hidden=true;
+    for(const label of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']){
+      const title=document.createElement('small');title.textContent=label;grid.append(title);
+    }
+    const [year,index]=month.split('-').map(Number);
+    for(let pad=0;pad<new Date(year,index-1,1).getDay();pad++)grid.append(document.createElement('span'));
+    for(let day=1;day<=new Date(year,index,0).getDate();day++){
+      const key=month+'-'+String(day).padStart(2,'0'), count=days.get(key)||0;
+      const cell=document.createElement(count?'button':'span');cell.textContent=String(day);
+      if(count){
+        cell.setAttribute('aria-label',key+' · '+count+' logged practices');
+        cell.onclick=()=>{
+          for(const row of el('history').children){row.hidden=row.dataset.date!==key;row.open=!row.hidden;}
+          el('allDates').hidden=false;
+        };
+      }
+      grid.append(cell);
+    }
+    el('allDates').onclick=()=>{for(const row of el('history').children){row.hidden=false;row.open=false;}el('allDates').hidden=true;};
+  }
   async function history(){
     const request=++requestNumber;
-    el('history').replaceChildren();el('totals').textContent='';
+    el('history').replaceChildren();el('calendar').replaceChildren();
+    for(const id of ['totals','season','progress','answer'])el(id).textContent='';
     const {history:entries,evidence}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
     if(request!==requestNumber)return;
+    drawCalendar(entries,el('month').value);
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
@@ -39,11 +64,11 @@
       const row=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p'),numbers=document.createElement('p');
       title.textContent=w.date+' · '+w.details.category;
       body.textContent=w.summary;numbers.textContent=describe(w.details)+' · Athlete reported · '+w.source;
-      row.append(title,body,numbers);el('history').append(row);
+      row.dataset.date=w.date;row.append(title,body,numbers);el('history').append(row);
     }
   }
   el('log').onsubmit=event=>{
-    event.preventDefault();dictation?.abort();
+    event.preventDefault();dictation?.abort();cancelNative();
     try {
       const summary=el('summary').value.trim();
       if(!summary)throw Error('Describe your workout first.');
@@ -79,8 +104,32 @@
       location.replace('/athlete/');
     }catch(error){el('transitionStatus').textContent=error.message;}finally{button.disabled=false;}
   };
+  const bridge=window.webkit?.messageHandlers?.mwSmartLogVoice;
+  let recording=null;
+  function cancelNative(){
+    if(recording){bridge?.postMessage({action:'cancel',id:recording});recording=null;}
+    el('voice').textContent='Dictate workout';
+  }
+  window.addEventListener('pagehide',cancelNative);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelNative();});
+  window.addEventListener('mw:account-changed',cancelNative);
+  window.mwSmartLogTranscript=result=>{
+    if(!recording||result.id!==recording)return;
+    recording=null;el('voice').textContent='Dictate workout';
+    if(result.error){status(result.error);return;}
+    if(el('log').hidden||!result.text)return;
+    el('summary').value=(el('summary').value+' '+result.text).trim().slice(0,2000);source='voice';
+    status('Review the transcript before saving.');
+  };
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(Speech){
+  if(bridge){
+    el('voice').hidden=false;
+    el('voice').onclick=()=>{
+      if(recording){bridge.postMessage({action:'finish',id:recording});return;}
+      recording=crypto.randomUUID();el('voice').textContent='Finish dictation';
+      bridge.postMessage({action:'start',id:recording});status('Listening…');
+    };
+  }else if(Speech){
     dictation=new Speech();dictation.lang='en-US';el('voice').hidden=false;
     dictation.onresult=event=>{if(el('log').hidden)return;const field=el('summary');field.value=(field.value+' '+event.results[0][0].transcript).trim().slice(0,2000);source='voice';status('Review the words and correct anything you heard differently.');};
     dictation.onerror=()=>status('Dictation unavailable. Type your practice or use keyboard dictation.');
