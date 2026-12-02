@@ -1539,7 +1539,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 .mwOptionalDetailsBody{padding:0 10px 10px}
 .mwOptionalDetailsBody>.question{margin:8px 0}
 </style>
-<link rel="stylesheet" href="/assets/mw-practice-rest.css?v=20260928"><script src="/assets/mw-practice-rest.js?v=20261109"></script><link rel="stylesheet" href="/assets/mw-auth-unified-live-20261004-r1.css"><link rel="stylesheet" href="/assets/mw-signin-v3.css"><script src="/assets/mw-signin-v3.js"></script><script src="/assets/mw-ai-sharing.js?v=20261109-consent"></script><script src="/lib/mw-pace-model.js?v=trial-pacing-1"></script><script>function mwResultDetails(prefix){return Object.fromEntries([60,100,150,200,300,400,500].map(d=>[d+'m',{mark_type:document.getElementById(prefix+d+'Type')?.value||'unspecified',timing_method:document.getElementById(prefix+d+'Timing')?.value||'unknown',date_recorded:document.getElementById(prefix+d+'Date')?.value||null}]))}</script>
+<link rel="stylesheet" href="/assets/mw-practice-rest.css?v=20260928"><script src="/assets/mw-practice-rest.js?v=20261109"></script><link rel="stylesheet" href="/assets/mw-auth-unified-live-20261004-r1.css"><link rel="stylesheet" href="/assets/mw-signin-v3.css"><script src="/assets/mw-signin-v3.js?v=20261202-dashboard-handoff"></script><script src="/assets/mw-ai-sharing.js?v=20261109-consent"></script><script src="/lib/mw-pace-model.js?v=trial-pacing-1"></script><script>function mwResultDetails(prefix){return Object.fromEntries([60,100,150,200,300,400,500].map(d=>[d+'m',{mark_type:document.getElementById(prefix+d+'Type')?.value||'unspecified',timing_method:document.getElementById(prefix+d+'Timing')?.value||'unknown',date_recorded:document.getElementById(prefix+d+'Date')?.value||null}]))}</script>
 <style id="mw-athlete-readable-train">
 @media (max-width: 700px) {
   #workouts .card { padding: 18px !important; }
@@ -3826,7 +3826,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   const SESSION_KEY='mwSupabaseSession';
   let mwSession=null;
   function safeApplyCoachVisual(choice){
-    try{if(typeof window.applyCoachVisual==='function')window.safeApplyCoachVisual(choice)}
+    try{if(typeof window.applyCoachVisual==='function')window.applyCoachVisual(choice)}
     catch(error){console.warn('[MW Athlete] coach visual update skipped',error)}
   }
 
@@ -4406,6 +4406,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({email,password})});
       const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error_description||d.msg||d.error||'Sign-in failed'),{code:d.error_code||d.code||''});
       authenticated=true;
+      document.querySelector('#mwAuthPassword').value='';
       saveSession(d,document.querySelector('#mwRememberMe')?.checked===true);
       if(websiteCheckoutPlan){await beginWebsiteCheckout(d.access_token);return}
       const enterStarted=performance.now();
@@ -4430,7 +4431,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       if(authenticated&&mwSession?.access_token){
         console.error('MW post-auth startup issue',e);
         window.MWDiag?.event('athlete_post_auth_startup_error',{severity:'error',code:'post_auth_startup',context:{message:String(e?.message||e).slice(0,180)}});
-        authStatus(`You are signed in, but Athlete setup could not finish: ${msg||'profile access could not be loaded'}. Your session is safe; tap Sign In again after fixing the issue.`,true);
+        authStatus('Your sign-in succeeded, but your athlete dashboard could not finish loading. Reopen MW Dynasty to try again.',true);
         return
       }
       if(transientProblem(e)&&mwSession?.access_token){
@@ -4651,7 +4652,9 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
 
   const pwToggle=document.querySelector('#mwTogglePassword');
   if(pwToggle) pwToggle.onclick=()=>{const f=document.querySelector('#mwAuthPassword');const show=f.type==='password';f.type=show?'text':'password';pwToggle.textContent=show?'Hide':'Show';pwToggle.setAttribute('aria-label',show?'Hide password':'Show password');pwToggle.setAttribute('aria-pressed',String(show))};
-  document.querySelector('#mwAthleteLoginForm').onsubmit=e=>{e.preventDefault();login()};
+  const loginForm=document.querySelector('#mwAthleteLoginForm');
+  loginForm.onsubmit=e=>{e.preventDefault();login()};
+  loginForm.dataset.mwAuthOwner='shell';
   document.querySelector('#mwForgotPassword').onclick=requestPasswordReset;document.querySelector('#mwAuthLogin').style.display='';authStatus('');
   document.querySelector('#mwSavePassword').onclick=saveRecoveredPassword;
   const out=document.querySelector('#mwSignOut');if(out)out.onclick=async()=>{out.disabled=true;out.textContent='SIGNING OUT…';await window.MWAccountScope.signOut(SUPABASE_URL,SUPABASE_KEY,token())};
