@@ -1,6 +1,18 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
+  function showPanel(){
+    const tabs=document.querySelectorAll('nav a');
+    const active=Array.from(tabs).find(tab=>tab.hash===location.hash)?.hash || '#home';
+    for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active.slice(1);
+    for(const tab of tabs){
+      if(tab.hash===active)tab.setAttribute('aria-current','page');
+      else tab.removeAttribute('aria-current');
+    }
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',showPanel);
+  showPanel();
   const day=new Date();
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
@@ -149,7 +161,7 @@
     el('ask').disabled=true;
     try{
       if(!await window.MWAISharing.ensure(window.MWAccountScope.session()?.access_token))return;
-      const answer=await api('/api/chat',{method:'POST',body:JSON.stringify({month:el('month').value,messages:[{role:'user',content:'Summarize what my training records show this month and suggest one question I could ask my coach.'}]})});
+      const answer=await api('/api/chat',{method:'POST',body:JSON.stringify({month:el('month').value,messages:[{role:'user',content:el('coachQuestion').value.trim() || 'Summarize what my training records show this month and suggest one question I could ask my coach.'}]})});
       el('answer').textContent=answer.text;
     }catch(error){el('answer').textContent=error.message;}finally{el('ask').disabled=false;}
   };
@@ -219,6 +231,8 @@
   el('month').onchange=()=>history().catch(error=>status(error.message));
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
+    el('practiceFocus').hidden=pathway!=='external_coach';
+    for(const note of document.querySelectorAll('.locked'))note.hidden=pathway==='external_coach';
     if(pathway!=='external_coach'){
       const params=new URLSearchParams(location.search);
       if(!params.has('home')&&(!pathway||!params.has('history'))){location.replace('/athlete/');return;}
@@ -245,8 +259,10 @@
           }catch(error){el('setupMessage').textContent=error.message;el('startCompanion').disabled=false;}
         };
       }
+      if(!el('log').hidden)document.querySelector('[data-panel=log] .locked').hidden=true;
       return history();
     }
     el('log').hidden=false;return history();
   }).catch(error=>status(error.message));
 })();
+
