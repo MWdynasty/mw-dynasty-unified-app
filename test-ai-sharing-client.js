@@ -14,11 +14,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert.ok(document.querySelector('dialog').textContent.includes('OpenAI'));
  assert.equal(document.querySelector('#mwOwnAI').checked,false);assert.equal(document.querySelector('#mwCoachAI').checked,false);
  document.querySelector('#mwSharingCancel').click();assert.equal(await first,false);assert.equal(await second,false);assert.equal(writes,0);
- const grant=window.MWAISharing.ensure('fixture');await settle();document.querySelector('#mwOwnAI').checked=true;document.querySelector('#mwCoachAI').checked=true;
- document.querySelector('#mwSharingSave').click();assert.equal(await grant,true);assert.equal(writes,1);assert.equal(saved.coachAI,true);
+ const grant=window.MWAISharing.ensure('fixture');await settle();assert.equal(document.querySelector('#mwCoachAI'),null);
+ document.querySelector('#mwSharingAllow').click();assert.equal(await grant,true);assert.equal(writes,1);assert.equal(saved.coachAI,false);
  assert.equal(await window.MWAISharing.ensure('fixture'),true);assert.equal(document.querySelectorAll('dialog').length,0);
  const revoke=window.MWAISharing.open('fixture');await settle();assert.equal(document.querySelector('#mwOwnAI').checked,true);
  document.querySelector('#mwOwnAI').checked=false;document.querySelector('#mwCoachAI').checked=false;document.querySelector('#mwSharingSave').click();assert.equal(await revoke,false);assert.equal(saved.coachAI,false);
- const next=window.MWAISharing.ensure('fixture');await settle();assert.equal(document.querySelector('#mwOwnAI').checked,false);document.querySelector('#mwSharingCancel').click();assert.equal(await next,false);
+ const next=window.MWAISharing.ensure('fixture');await settle();assert.ok(document.querySelector('#mwSharingAllow'));document.querySelector('#mwSharingCancel').click();assert.equal(await next,false);
  await window.happyDOM.abort();console.log('PASS: actual sharing dialog defaults off, names OpenAI, closes without writes, persists independent grants, enforces revocation, and deduplicates concurrent opens.');
 })().catch(e=>{console.error(e);process.exitCode=1});

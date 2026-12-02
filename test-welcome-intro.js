@@ -35,7 +35,7 @@ async function main() {
     };
     const context = vm.createContext({
       document: win.document, localStorage, location,
-      navigator: {userAgent: native ? 'MWDynasty-iOS/3.0.16' : 'Browser'},
+      navigator: {userAgent: native ? 'MWDynasty-iOS/3.0.17' : 'Browser'},
       window: {location, matchMedia: q => ({matches: desktop && q.includes('min-width:900px')}), MWWebAnalytics: {track: (...a) => events.push(a)}},
       setTimeout(fn) { fn(); }
     });

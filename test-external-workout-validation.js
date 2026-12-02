@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {validateExternalWorkout}=require('./server/lib/mw-external-workout-validation');
+const sample={date:'2026-12-01',source:'voice',confirmed:true,category:'combined',reps:[{distance_m:150,time_seconds:16.8,timing_method:'hand',intent:'speed_endurance'}],sets:[{exercise:'Back squat',weight:225,reps:5,unit:'lb'}],effort:8};
+const result=validateExternalWorkout({...sample,evidence_status:'verified',training_authority:'mw_velocity',athlete_id:'other'});
+assert.equal(result.evidence_status,'self_reported');
+assert.equal(result.training_authority,'external_coach');
+assert.equal(result.athlete_id,undefined);
+assert.equal(result.reps[0].time_seconds,16.8);
+assert.throws(()=>validateExternalWorkout({...sample,confirmed:false}));
+assert.throws(()=>validateExternalWorkout({...sample,date:'2026-02-30'}));
+assert.throws(()=>validateExternalWorkout({...sample,reps:[{distance_m:150,time_seconds:-1}]}));
+assert.throws(()=>validateExternalWorkout({...sample,sets:[{exercise:'Squat',weight:225,reps:5,unit:'unknown'}]}));
+assert.equal(validateExternalWorkout({...sample,reps:[{distance_m:150}]}).reps[0].time_seconds,null);
+console.log('External workout validation tests passed');

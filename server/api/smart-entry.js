@@ -1,3 +1,4 @@
+const {resolveTrainingPathway}=require('../lib/mw-training-pathway');
 const {parseResults}=require('../lib/mw-trial-results');
 const {SUPABASE_URL,SUPABASE_KEY,authenticate,getAthleteContext}=require('../lib/mw-auth');
 const {effectiveCalendar}=require('../lib/mw-season-calendar');
@@ -18,6 +19,23 @@ module.exports=async function handler(req,res){
     }
     if(req.method!=='POST')return res.status(405).json({error:'GET or POST only'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    const {companionEnabled}=require('../lib/mw-companion-runtime');
+    if(companionEnabled){
+      const {rpc}=require('../lib/mw-auth');
+      const current=await rpc('mw_training_pathway',token);
+      if(!current)return res.status(403).json({error:'Active athlete session required.'});
+      if(b.trainingPathway==='external_coach'){
+        if(current==='coach_connected')return res.status(409).json({error:'Your connected coach manages your program.'});
+        return res.status(200).json({pathway:await rpc('mw_enter_companion',token)});
+      }
+      if(current==='external_coach')return res.status(409).json({error:'Complete the return-to-Velocity assessment first.'});
+      if(b.trainingPathway!=null && b.trainingPathway!==current)return res.status(409).json({error:'Training pathway does not match current account.'});
+    }else if(b.trainingPathway!=null){
+      if(!['independent','coach_connected','external_coach'].includes(b.trainingPathway))return res.status(400).json({error:'Invalid training pathway'});
+      try{resolveTrainingPathway({access,coachConnected:c.coachRelationship?.connected,requestedPathway:b.trainingPathway});}
+      catch(e){return res.status(409).json({error:e.message});}
+      if(b.trainingPathway==='external_coach')return res.status(409).json({error:'Performance Companion onboarding is not enabled yet.'});
+    }
     const firstName=String(b.firstName||'').trim().slice(0,80),lastName=String(b.lastName||'').trim().slice(0,80);
     const dob=validDate(String(b.dateOfBirth||''));
     const events=[...new Set((Array.isArray(b.events)?b.events:[]).map(String))].filter(x=>['100m','200m','400m'].includes(x));

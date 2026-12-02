@@ -38,8 +38,7 @@ async function main(){
   const athlete=fs.readFileSync('athlete/index.html','utf8');
   assert(athlete.includes('details class="question mwOptionalDetails"'),'athlete performance data is available but not required during short setup');
   assert(athlete.includes("eyebrow:'2. TRAIN'")&&athlete.includes('When you finish, save your workout.'),'athlete onboarding teaches workout recording');
-  assert(athlete.includes('data-open-settings aria-label="Settings"'),'athlete settings are a separate gear action');
-  assert(!athlete.includes('data-open-settings role="menuitem" class="mwHomeMenuSettings"'),'athlete settings are not mixed into the Menu list');
+  assert(athlete.includes('class="mwHomeMenuSettings" data-open-settings role="menuitem"'),'athletes can reach settings from the Home menu');
   assert(athlete.includes('USE MW STANDARD CALENDAR & BUILD MY SEASON'),'athletes explicitly confirm a safe default calendar before building their season');
   const coach=fs.readFileSync('coach/app.js','utf8');
   const core=coach.slice(coach.indexOf('  core:[',coach.indexOf('const COACH_MOBILE_TOURS=')),coach.indexOf('  intelligence:[',coach.indexOf('const COACH_MOBILE_TOURS=')));

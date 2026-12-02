@@ -46,7 +46,7 @@ async function errorCases(){
 async function signupFlow(native=false){
  const t=await setup('https://mwdynasty.com/athlete/signup.html'),{w,context,calls}=t;
  w.document.write(signup.replace(/<script[\s\S]*?<\/script>/g,''));
- if(native)Object.defineProperty(w.navigator,'userAgent',{value:'MWDynasty-iOS/3.0.16'});
+ if(native)Object.defineProperty(w.navigator,'userAgent',{value:'MWDynasty-iOS/3.0.17'});
  vm.runInContext(signup.match(/<script>\s*const SUPABASE_URL[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g,''),context);
  for(const [id,value] of Object.entries({first:'Test',last:'Runner',dob:'2000-01-01',email:'runner@example.com',password:'fixture-password',confirm:'fixture-password'}))w.document.getElementById(id).value=value;
  w.document.querySelector('input[name="trainingContext"]').checked=true;w.document.querySelector('#terms').checked=true;

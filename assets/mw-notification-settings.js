@@ -4,7 +4,7 @@ if(window.MWNotificationSettings)return;
 var role=location.pathname.startsWith('/coach')?'coach':location.pathname.startsWith('/athlete')?'athlete':null;
 if(!role)return;
 var sessionKey=role==='coach'?'mwCoachSupabaseSession':'mwSupabaseSession';
-var base='https://keqgunlfwhjgcsurynef.supabase.co',key='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+var base=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co',key=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 var fields=['random_daily_reminders','inactivity_reminders','adaptive_updates','progress_summaries','scripture_encouragement','coach_mus_motivation','quiet_hours_enabled'];
 var defaults={push_enabled:false,random_daily_reminders:true,inactivity_reminders:true,adaptive_updates:true,progress_summaries:true,scripture_encouragement:true,coach_mus_motivation:true,quiet_hours_enabled:true,max_daily_pushes:3,timezone:'America/Chicago'};
 function session(){try{var s=window.MWAccountStorage||{local:localStorage,session:sessionStorage};return JSON.parse(s.local.getItem(sessionKey)||s.session.getItem(sessionKey)||'null')}catch{return null}}

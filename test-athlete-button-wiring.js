@@ -32,7 +32,7 @@ const genericFamilies=[
 ];
 
 const directIds=[
-  'mwTogglePassword','mwForgotPassword','mwAuthLogin','mwSavePassword','mwAthleteNotificationBell',
+  'mwTogglePassword','mwForgotPassword','mwAuthLogin','mwSavePassword','mwAthleteNotificationBell','mwAthleteNotificationPreferences','companionEntry',
   'mwAthleteThreadBack','mwSendReply','mwAthleteMarkNotificationsRead','clearChat','mic','go',
   'openEntry','encourageMe','faithTalk','mwEditSeasonDates','saveSeasonDatesOnly','assess','backCoach','mwPracticeLaunch',
   'askStrength','saveStrengthPerformance','finishStrengthAsPrescribed','finishStrengthModified',
@@ -151,7 +151,7 @@ assert(adaptiveLayout.includes("var train=document.getElementById('workouts')"),
 assert(adaptiveLayout.includes("focus=train.querySelector"),'Training intelligence is inserted into the Train tab instead of Home');
 assert(html.includes("const officialWeek=String(d.authoritativeProgram?.week||ps.current_week||1)"),'Athlete week display uses the authoritative season week');
 assert(html.includes("week:officialWeek"),'Athlete profile context stores the authoritative week for workout rendering');
-assert(adaptiveLayout.includes('settings.parentElement!==profile'),'Notification preferences are kept out of the Training Intelligence card');
+assert(!adaptiveLayout.includes('mwAthleteNotificationPreferences') && html.includes("getElementById('mwAthleteNotificationPreferences')?.addEventListener('click'"),'Notification preferences have their own working entry point');
 console.log('PASS: Home training guidance is explained clearly and notification settings no longer crowd that card.');
 
 

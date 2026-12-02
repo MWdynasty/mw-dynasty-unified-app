@@ -2,6 +2,8 @@
 // Keeps the public API paths stable while deploying one Node.js Function.
 const {randomUUID}=require('crypto');
 const handlers = {
+  'companion': require('../server/api/companion'),
+  'companion-bootstrap': require('../server/api/companion-bootstrap'),
   'build-info': require('../server/api/build-info'),
   'chat': require('../server/api/chat'),
   'me': require('../server/api/me'),
@@ -61,6 +63,14 @@ module.exports = async function mwGateway(req, res) {
     return res.status(404).json({ error: 'MW API route not found',requestId });
   }
   try {
+    if (require('../server/lib/mw-companion-runtime').companionEnabled &&
+        ['me','program','assigned-program','season-plan','season-calendar','pace-chat','athlete/performance'].includes(route)) {
+      const {bearer,rpc}=require('../server/lib/mw-auth');
+      const token=bearer(req);
+      if(token && await rpc('mw_training_pathway',token)==='external_coach'){
+        return res.status(409).json({error:'Your external coach manages training. Open Performance Companion.',pathway:'external_coach'});
+      }
+    }
     return await handler(req, res);
   } catch (error) {
     const status=Number(error && error.status)||500;

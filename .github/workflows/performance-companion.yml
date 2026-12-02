@@ -1,0 +1,30 @@
+name: Performance Companion QA
+on:
+  push:
+    branches: [feature/performance-companion]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pathway:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:workout-identity-db
+      - run: npm run test:coach-access
+      - run: npm run test:companion
+  iphone:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iPhone simulator app
+        run: |
+          unzip -q MW_Dynasty_iOS_V3_0_13_Codemagic_Source.zip -d "$RUNNER_TEMP/ios"
+          cp -R ios_v3_0_16_patch/. "$RUNNER_TEMP/ios/"
+          cd "$RUNNER_TEMP/ios"
+          xcodebuild -project MWDynasty.xcodeproj -scheme MWDynasty -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

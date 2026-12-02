@@ -12,10 +12,14 @@ ok(pkg.version==='3.0.16','package.json version must be 3.0.16');
 includes('manifest.webmanifest','App 3.0.16','manifest description must match 3.0.16');
 includes('assets/mw-native.js',"MW_APP_VERSION='3.0.16'",'web native bridge version mismatch');
 includes('athlete/index.html','MW Dynasty 3.0.16 · iOS Build 16','athlete visible app version mismatch');
-includes('ios_v3_0_16_patch/Config/Release.xcconfig','MARKETING_VERSION = 3.0.16','iOS marketing version mismatch');
-includes('ios_v3_0_16_patch/Config/Release.xcconfig','CURRENT_PROJECT_VERSION = 16','iOS build number mismatch');
-includes('ios_v3_0_16_patch/MWDynasty.xcodeproj/project.pbxproj','CURRENT_PROJECT_VERSION = 16;','effective Xcode build number mismatch');
-includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','MWDynasty-iOS/3.0.16','iOS user agent version mismatch');
+includes('ios_v3_0_16_patch/Config/Release.xcconfig','MARKETING_VERSION = 3.0.17','iOS marketing version mismatch');
+includes('ios_v3_0_16_patch/Config/Release.xcconfig','CURRENT_PROJECT_VERSION = 21','iOS build number mismatch');
+includes('ios_v3_0_16_patch/MWDynasty.xcodeproj/project.pbxproj','CURRENT_PROJECT_VERSION = 21;','effective Xcode build number mismatch');
+includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','MWDynasty-iOS/3.0.17','iOS user agent version mismatch');
+includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','MWCompanionPreviewHost','missing internal Companion preview gate');
+includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','guard companionPreviewHost == nil else { return }','preview origin can reach privileged native bridges');
+excludes('ios_v3_0_16_patch/MWDynasty/Info.plist','MWCompanionPreviewHost','production plist embeds the Companion preview host');
+includes('codemagic.yaml','if [ "$CM_BRANCH" = "testflight-performance-companion" ]; then','signed Companion preview is not branch constrained');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','com.mwdynasty.app.athlete.monthly','Athlete App Store product ID missing');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','com.mwdynasty.app.coach.core.monthly','Coach Core App Store product ID missing');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','com.mwdynasty.app.coach.intelligence.monthly','Coach Intelligence App Store product ID missing');
@@ -296,7 +300,7 @@ for(const f of walk(root)){if(!textExt.has(path.extname(f))&&!f.endsWith('projec
 
 // Local HTML asset/link integrity for launch pages.
 const htmlFiles=walk(root).filter(f=>f.endsWith('.html'));
-for(const f of htmlFiles){const t=fs.readFileSync(f,'utf8');const re=/(?:src|href)=["']([^"']+)["']/g;let m;while((m=re.exec(t))){const v=m[1];if(/^(?:https?:|mailto:|tel:|data:|javascript:|#)/.test(v))continue;const raw=v.split(/[?#]/)[0];if(!raw)continue;let target=raw.startsWith('/')?path.join(root,raw.slice(1)):path.resolve(path.dirname(f),raw);if(fs.existsSync(target)&&fs.statSync(target).isDirectory())target=path.join(target,'index.html');if(!fs.existsSync(target)&&raw.startsWith('/')){const response={statusCode:0,setHeader(){},end(){}};if(require('./server/lib/mw-marketing-pages').serveMarketing({method:'HEAD'},response,raw)&&response.statusCode===200)continue;}ok(fs.existsSync(target),`Missing local link from ${path.relative(root,f)} -> ${v}`);}}
+for(const f of htmlFiles){const t=fs.readFileSync(f,'utf8');const re=/(?:src|href)=["']([^"']+)["']/g;let m;while((m=re.exec(t))){const v=m[1];if(/^(?:https?:|mailto:|tel:|data:|javascript:|#)/.test(v))continue;const raw=v.split(/[?#]/)[0];if(!raw)continue;let target=raw.startsWith('/')?path.join(root,raw.slice(1)):path.resolve(path.dirname(f),raw);if(fs.existsSync(target)&&fs.statSync(target).isDirectory())target=path.join(target,'index.html');if(!fs.existsSync(target)&&fs.existsSync(target+'.html')&&require('./vercel.json').cleanUrls)target+='.html';if(raw==='/api/companion-bootstrap'&&require('./vercel.json').rewrites.some(r=>r.source===raw&&r.destination==='/api/mw?route=companion-bootstrap')&&read('api/mw.js').includes("'companion-bootstrap': require('../server/api/companion-bootstrap')"))continue;if(!fs.existsSync(target)&&raw.startsWith('/')){const response={statusCode:0,setHeader(){},end(){}};if(require('./server/lib/mw-marketing-pages').serveMarketing({method:'HEAD'},response,raw)&&response.statusCode===200)continue;}ok(fs.existsSync(target),`Missing local link from ${path.relative(root,f)} -> ${v}`);}}
 
 if(failures.length){console.error('MW launch integrity FAILED');for(const f of failures)console.error(' - '+f);process.exit(1)}
 console.log('PASS: MW Dynasty V3.0.16 launch-integrity checks');

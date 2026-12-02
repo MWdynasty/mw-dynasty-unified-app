@@ -1,6 +1,4 @@
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://keqgunlfwhjgcsurynef.supabase.co';
-const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
-
+const {SUPABASE_URL,SUPABASE_KEY}=require('./mw-auth');
 function bearer(req){
   const h=String(req.headers?.authorization||'');
   return h.toLowerCase().startsWith('bearer ')?h.slice(7).trim():'';

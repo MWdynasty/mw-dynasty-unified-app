@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {resolveTrainingPathway:resolve}=require('./server/lib/mw-training-pathway');
+const access={has_access:true,smart_entry:true,mw_training_system:true,access_mode:'individual_full'};
+const base={access,coachConnected:false};
+assert.equal(resolve(base).dashboard,'existing');
+assert.equal(resolve({...base,coachConnected:true}).dashboard,'existing');
+assert.equal(resolve({...base,requestedPathway:'external_coach'}).mwProgramming,false);
+assert.equal(resolve({...base,persistedPathway:'external_coach'}).dashboard,'performance_companion');
+assert.throws(()=>resolve({...base,coachConnected:true,requestedPathway:'external_coach'}));
+assert.throws(()=>resolve({...base,requestedPathway:'coach_connected'}));
+assert.throws(()=>resolve({...base,persistedPathway:'external_coach',requestedPathway:'independent'}));
+assert.throws(()=>resolve({...base,access:{...access,access_mode:'sponsored'},requestedPathway:'external_coach'}));
+assert.throws(()=>resolve({...base,access:{has_access:false}}));
+assert.throws(()=>resolve({access}));
+console.log('Training pathway tests passed');

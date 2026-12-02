@@ -19,6 +19,90 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var motion3DPreview: ARSCNView?
     private var pushTokenObserver: NSObjectProtocol?
 
+    private let voiceEngine = AVAudioEngine()
+    private var voiceRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var voiceTask: SFSpeechRecognitionTask?
+    private var voiceID: String?
+    private var voiceText = ""
+    private var voiceTap = false
+    private var voiceSessionActive = false
+
+    private func finishSmartLogVoice(error: String? = nil, deliver: Bool = true) {
+        guard let id = voiceID else { return }
+        voiceID = nil
+        voiceEngine.stop()
+        if voiceTap { voiceEngine.inputNode.removeTap(onBus: 0); voiceTap = false }
+        voiceRequest?.endAudio()
+        voiceTask?.cancel()
+        voiceTask = nil
+        voiceRequest = nil
+        if voiceSessionActive {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            voiceSessionActive = false
+        }
+        let text = voiceText
+        voiceText = ""
+        guard deliver, webView.url?.path == "/athlete/companion" else { return }
+        let payload = ["id": id, "text": text, "error": error ?? (text.isEmpty ? "No speech captured. Try again or type your workout." : "")]
+        webView.callAsyncJavaScript("window.mwSmartLogTranscript?.(payload)", arguments: ["payload": payload], in: nil, in: .page) { _ in }
+    }
+
+    private func smartLogVoice(_ body: [String: Any]) {
+        guard let id = body["id"] as? String, UUID(uuidString: id) != nil else { return }
+        if body["action"] as? String != "start" {
+            if id == voiceID { finishSmartLogVoice(deliver: body["action"] as? String == "finish") }
+            return
+        }
+        finishSmartLogVoice(deliver: false)
+        voiceID = id
+        AVAudioSession.sharedInstance().requestRecordPermission { [weak self] mic in
+            SFSpeechRecognizer.requestAuthorization { permission in
+                DispatchQueue.main.async {
+                    guard let self, self.voiceID == id else { return }
+                    guard mic, permission == .authorized, let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")),
+                          recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
+                        self.finishSmartLogVoice(error: "On-device dictation is unavailable. Type your workout or use keyboard dictation.")
+                        return
+                    }
+                    do {
+                        let session = AVAudioSession.sharedInstance()
+                        try session.setCategory(.record, mode: .measurement)
+                        try session.setActive(true)
+                        self.voiceSessionActive = true
+                        let request = SFSpeechAudioBufferRecognitionRequest()
+                        request.requiresOnDeviceRecognition = true
+                        request.shouldReportPartialResults = true
+                        self.voiceRequest = request
+                        let input = self.voiceEngine.inputNode
+                        let format = input.outputFormat(forBus: 0)
+                        guard format.sampleRate > 0, format.channelCount > 0 else {
+                            self.finishSmartLogVoice(error: "Microphone unavailable.")
+                            return
+                        }
+                        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
+                        self.voiceTap = true
+                        self.voiceTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                            DispatchQueue.main.async {
+                                guard let self, self.voiceID == id else { return }
+                                if let result { self.voiceText = String(result.bestTranscription.formattedString.prefix(2000)) }
+                                if result?.isFinal == true || error != nil { self.finishSmartLogVoice() }
+                            }
+                        }
+                        self.voiceEngine.prepare()
+                        try self.voiceEngine.start()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 55) { [weak self] in
+                            if self?.voiceID == id { self?.finishSmartLogVoice() }
+                        }
+                    } catch { self.finishSmartLogVoice(error: "Recording could not start. Try again or type your workout.") }
+                }
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        finishSmartLogVoice(deliver: false)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 5/255, green: 9/255, blue: 13/255, alpha: 1)
@@ -26,6 +110,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         motion3DSession.delegate = self
 
         let content = WKUserContentController()
+        content.add(self, name: "mwSmartLogVoice")
         content.add(self, name: "mwPermissions")
         content.add(self, name: "mwPurchase")
         content.add(self, name: "mwRestorePurchase")
@@ -47,7 +132,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.customUserAgent = "MWDynasty-iOS/3.0.16"
+        webView.customUserAgent = "MWDynasty-iOS/3.0.17"
         view.addSubview(webView)
         NSLayoutConstraint.activate([
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -87,7 +172,28 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         loadMWDynasty()
     }
 
+    // Simulator and explicitly configured internal TestFlight builds can select
+    // the staging branch without granting that origin access to purchases,
+    // notifications or other privileged native bridges. Public builds omit the
+    // plist key and can only load the production origin below.
+    private var companionPreviewHost: String? {
+        if let configured = Bundle.main.object(forInfoDictionaryKey: "MWCompanionPreviewHost") as? String,
+           configured == "mwdynastyunifiedappv31tiered13plusdeploy-git-f-3df147-mw-sprint.vercel.app" {
+            return configured
+        }
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["MW_COMPANION_PREVIEW"] == "1" {
+            return "mwdynastyunifiedappv31tiered13plusdeploy-git-f-3df147-mw-sprint.vercel.app"
+        }
+        #endif
+        return nil
+    }
+
     private func loadMWDynasty() {
+        if let host = companionPreviewHost, let url = URL(string: "https://" + host + "/athlete/") {
+            webView.load(URLRequest(url: url))
+            return
+        }
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "MWProductionURL") as? String,
               !raw.contains("REPLACE-WITH"),
               let url = URL(string: raw),
@@ -102,7 +208,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private func showConfigurationMessage() {
         let html = """
-        <!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#05090d;color:#fff;font-family:-apple-system;padding:48px 24px"><h1 style="color:#e9b949">MW DYNASTY</h1><h2>iPhone build is ready for your production URL.</h2><p>Set <b>MWProductionURL</b> in Info.plist to your final HTTPS Vercel/domain URL, then archive the app in Xcode.</p><p style="color:#9fb0bb">App 3.0.16 Â· Build 16</p></body></html>
+        <!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#05090d;color:#fff;font-family:-apple-system;padding:48px 24px"><h1 style="color:#e9b949">MW DYNASTY</h1><h2>iPhone build is ready for your production URL.</h2><p>Set <b>MWProductionURL</b> in Info.plist to your final HTTPS Vercel/domain URL, then archive the app in Xcode.</p><p style="color:#9fb0bb">App 3.0.17 · Build 20</p></body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
     }
@@ -110,8 +216,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame,
               let origin = message.frameInfo.request.url,
-              origin.scheme == "https", origin.host == "app.mwdynasty.com",
+              origin.scheme == "https", origin.host == (companionPreviewHost ?? "app.mwdynasty.com"),
               let body = message.body as? [String: Any] else { return }
+        if message.name == "mwSmartLogVoice" {
+            guard origin.path == "/athlete/companion", webView.url?.path == origin.path else { return }
+            smartLogVoice(body)
+            return
+        }
+        guard companionPreviewHost == nil else { return }
         if message.name == "mwManageSubscriptions" {
             Task { @MainActor [weak self] in
                 await self?.openAppStoreSubscriptionManagement()
@@ -343,10 +455,47 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         sendPurchaseResult(["ok": true, "restored": true, "planCode": planCode, "transactionId": String(transaction.id)])
     }
 
+    private func requestPreviewLink(host: String) {
+        guard presentedViewController == nil else { return }
+        let prompt = UIAlertController(title: "Open Performance Companion",
+            message: "Paste your private MW Dynasty preview link to open Athlete Home in TestFlight.",
+            preferredStyle: .alert)
+        prompt.addTextField { field in
+            field.placeholder = "Private preview link"
+            field.keyboardType = .URL
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+        }
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        prompt.addAction(UIAlertAction(title: "Open", style: .default) { [weak self, weak prompt] _ in
+            let value = prompt?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard let self, let parts = URLComponents(string: value),
+                  parts.scheme == "https", parts.host == host, parts.port == nil,
+                  parts.user == nil, parts.password == nil,
+                  let token = parts.queryItems?.first(where: { $0.name == "_vercel_share" })?.value,
+                  !token.isEmpty else { return }
+            var destination = URLComponents()
+            destination.scheme = "https"
+            destination.host = host
+            destination.path = "/athlete/"
+            destination.queryItems = [URLQueryItem(name: "_vercel_share", value: token)]
+            if let url = destination.url { self.webView.load(URLRequest(url: url)) }
+        })
+        present(prompt, animated: true)
+    }
+
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
-        if url.scheme == "about" || (url.scheme == "https" && url.host == "app.mwdynasty.com") {
+        if let host = companionPreviewHost, navigationAction.targetFrame?.isMainFrame == true,
+           url.scheme == "https", url.host == "vercel.com",
+           ["/login", "/sso-api"].contains(url.path) {
+            decisionHandler(.cancel)
+            showConnectionError("A private preview link is required. Tap Try Again to reopen the preview.")
+            requestPreviewLink(host: host)
+            return
+        }
+        if url.scheme == "about" || (url.scheme == "https" && url.host == (companionPreviewHost ?? "app.mwdynasty.com")) {
             decisionHandler(.allow)
         } else {
             decisionHandler(.cancel)
@@ -355,10 +504,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
         showConnectionError(error.localizedDescription)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard (error as NSError).code != NSURLErrorCancelled else { return }
         showConnectionError(error.localizedDescription)
     }
 
@@ -366,7 +517,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         launchIcon.isHidden = true
         launchIcon.layer.removeAnimation(forKey: "mwPulse")
         let escaped = detail.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
-        let rawURL = (Bundle.main.object(forInfoDictionaryKey: "MWProductionURL") as? String) ?? "https://app.mwdynasty.com/"
+        let rawURL = companionPreviewHost.map { "https://" + $0 + "/athlete/" } ?? (Bundle.main.object(forInfoDictionaryKey: "MWProductionURL") as? String) ?? "https://app.mwdynasty.com/"
         let retryURL = rawURL
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "'", with: "&#39;")
@@ -543,6 +694,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     deinit {
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwSmartLogVoice")
         transactionUpdatesTask?.cancel()
         if let observer = pushTokenObserver { NotificationCenter.default.removeObserver(observer) }
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwPermissions")

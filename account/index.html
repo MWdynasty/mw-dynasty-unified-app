@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><script src="/lib/mw-account-scope.js?v=1"></script>
+<head>
+<script src="/api/companion-bootstrap"></script><script src="/lib/mw-account-scope.js?v=1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050403">
@@ -151,8 +152,8 @@ html.mw-native-app .nativeIapDisclosure{display:block}
   </section>
 </div>
 <script>
-const SUPABASE_URL='https://keqgunlfwhjgcsurynef.supabase.co';
-const SUPABASE_KEY='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+const SUPABASE_URL=window.MW_COMPANION_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':'https://keqgunlfwhjgcsurynef.supabase.co';
+const SUPABASE_KEY=window.MW_COMPANION_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const SESSION_KEY=window.MWAccountScope.sessionKey;
 let session=null,account=null;
 const el=id=>document.getElementById(id);

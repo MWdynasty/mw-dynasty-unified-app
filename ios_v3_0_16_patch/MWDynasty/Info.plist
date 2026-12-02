@@ -29,11 +29,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MW Dynasty uses your location only when you choose Distance Marker to measure workout distances.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>MW Dynasty uses your microphone only when you choose voice input for Coach MW.</string>
+	<string>MW Dynasty uses your microphone when you dictate a Smart Log workout or choose voice input for Coach MW.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MW Dynasty accesses your photo library only when you choose an image to share with Coach MW.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>MW Dynasty converts your spoken Coach MW question into text when you use voice input.</string>
+	<string>MW Dynasty converts your dictated workout or Coach MW question into text when you use voice input.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
