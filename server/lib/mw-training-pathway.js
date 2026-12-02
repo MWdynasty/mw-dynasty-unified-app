@@ -15,7 +15,7 @@ function resolveTrainingPathway({access,coachConnected,requestedPathway,persiste
   const pathway=requestedPathway??persistedPathway??'independent';
   if(pathway==='coach_connected')throw new Error('Active coach connection required');
   if(pathway==='external_coach'){
-    if(access.smart_entry!==true||access.mw_training_system!==true||access.access_mode!=='individual')throw new Error('Eligible individual membership required');
+    if(access.smart_entry!==true||access.mw_training_system!==true||access.access_mode!=='individual_full')throw new Error('Eligible individual membership required');
     return {pathway,dashboard:'performance_companion',trainingAuthority:'external_coach',externalLogging:true,mwProgramming:false};
   }
   if(persistedPathway==='external_coach')throw new Error('Training transition assessment required');
