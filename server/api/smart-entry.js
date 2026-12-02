@@ -1,3 +1,4 @@
+const {resolveTrainingPathway}=require('../lib/mw-training-pathway');
 const {parseResults}=require('../lib/mw-trial-results');
 const {SUPABASE_URL,SUPABASE_KEY,authenticate,getAthleteContext}=require('../lib/mw-auth');
 const {effectiveCalendar}=require('../lib/mw-season-calendar');
@@ -18,6 +19,19 @@ module.exports=async function handler(req,res){
     }
     if(req.method!=='POST')return res.status(405).json({error:'GET or POST only'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    // Companion onboarding must not fall through into program assignment.
+    // Until persistent pathway storage and all training guards are integrated,
+    // reject the new pathway before any profile or program mutation.
+    if(b.trainingPathway!=null){
+      if(b.trainingPathway==='external_coach'){
+        try{resolveTrainingPathway({access,coachConnected:c.coachRelationship?.connected,requestedPathway:b.trainingPathway});}
+        catch(e){return res.status(403).json({error:e.message});}
+        return res.status(409).json({error:'Performance Companion onboarding is not enabled yet.',code:'companion_not_enabled'});
+      }
+      if(!['independent','coach_connected'].includes(b.trainingPathway))return res.status(400).json({error:'Invalid training pathway'});
+      try{resolveTrainingPathway({access,coachConnected:c.coachRelationship?.connected,requestedPathway:b.trainingPathway});}
+      catch(e){return res.status(409).json({error:e.message});}
+    }
     const firstName=String(b.firstName||'').trim().slice(0,80),lastName=String(b.lastName||'').trim().slice(0,80);
     const dob=validDate(String(b.dateOfBirth||''));
     const events=[...new Set((Array.isArray(b.events)?b.events:[]).map(String))].filter(x=>['100m','200m','400m'].includes(x));
