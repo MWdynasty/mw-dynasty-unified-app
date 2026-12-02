@@ -87,12 +87,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         loadMWDynasty()
     }
 
-    func openAthleteSignIn() {
+    enum SignInRole: String { case athlete, coach }
+
+    func openSignIn(for role: SignInRole) {
         loadViewIfNeeded()
-        loadMWDynasty(athleteSignIn: true)
+        loadMWDynasty(signInRole: role)
     }
 
-    private func loadMWDynasty(athleteSignIn: Bool = false) {
+    private func loadMWDynasty(signInRole: SignInRole? = nil) {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "MWProductionURL") as? String,
               !raw.contains("REPLACE-WITH"),
               let url = URL(string: raw),
@@ -100,7 +102,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             showConfigurationMessage()
             return
         }
-        let destination = athleteSignIn ? url.appendingPathComponent("athlete", isDirectory: true) : url
+        let destination = signInRole.map { url.appendingPathComponent($0.rawValue, isDirectory: true) } ?? url
         var request = URLRequest(url: destination)
         request.cachePolicy = .reloadRevalidatingCacheData
         webView.load(request)
