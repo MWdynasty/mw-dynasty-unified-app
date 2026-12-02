@@ -538,6 +538,7 @@
       const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({email,password})});
       const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error_description||d.msg||d.error||'Sign-in failed'),{code:d.error_code||d.code||''});
       authenticated=true;
+      document.querySelector('#mwAuthPassword').value='';
       saveSession(d,document.querySelector('#mwRememberMe')?.checked===true);
       if(websiteCheckoutPlan){await beginWebsiteCheckout(d.access_token);return}
       const enterStarted=performance.now();
