@@ -1539,7 +1539,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 .mwOptionalDetailsBody{padding:0 10px 10px}
 .mwOptionalDetailsBody>.question{margin:8px 0}
 </style>
-<link rel="stylesheet" href="/assets/mw-practice-rest.css?v=20260928"><script src="/assets/mw-practice-rest.js?v=20261109"></script><link rel="stylesheet" href="/assets/mw-auth-unified-live-20261004-r1.css"><link rel="stylesheet" href="/assets/mw-signin-v3.css"><script src="/assets/mw-signin-v3.js"></script><script src="/assets/mw-ai-sharing.js?v=20261109-consent"></script><script src="/lib/mw-pace-model.js?v=trial-pacing-1"></script><script>function mwResultDetails(prefix){return Object.fromEntries([60,100,150,200,300,400,500].map(d=>[d+'m',{mark_type:document.getElementById(prefix+d+'Type')?.value||'unspecified',timing_method:document.getElementById(prefix+d+'Timing')?.value||'unknown',date_recorded:document.getElementById(prefix+d+'Date')?.value||null}]))}</script>
+<link rel="stylesheet" href="/assets/mw-practice-rest.css?v=20260928"><script src="/assets/mw-practice-rest.js?v=20261109"></script><link rel="stylesheet" href="/assets/mw-auth-unified-live-20261004-r1.css"><link rel="stylesheet" href="/assets/mw-signin-v3.css"><script src="/assets/mw-signin-v3.js?v=20261202-dashboard-handoff"></script><script src="/assets/mw-ai-sharing.js?v=20261109-consent"></script><script src="/lib/mw-pace-model.js?v=trial-pacing-1"></script><script>function mwResultDetails(prefix){return Object.fromEntries([60,100,150,200,300,400,500].map(d=>[d+'m',{mark_type:document.getElementById(prefix+d+'Type')?.value||'unspecified',timing_method:document.getElementById(prefix+d+'Timing')?.value||'unknown',date_recorded:document.getElementById(prefix+d+'Date')?.value||null}]))}</script>
 <style id="mw-athlete-readable-train">
 @media (max-width: 700px) {
   #workouts .card { padding: 18px !important; }
@@ -3826,7 +3826,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   const SESSION_KEY='mwSupabaseSession';
   let mwSession=null;
   function safeApplyCoachVisual(choice){
-    try{if(typeof window.applyCoachVisual==='function')window.safeApplyCoachVisual(choice)}
+    try{if(typeof window.applyCoachVisual==='function')window.applyCoachVisual(choice)}
     catch(error){console.warn('[MW Athlete] coach visual update skipped',error)}
   }
 
@@ -4406,6 +4406,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({email,password})});
       const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error_description||d.msg||d.error||'Sign-in failed'),{code:d.error_code||d.code||''});
       authenticated=true;
+      document.querySelector('#mwAuthPassword').value='';
       saveSession(d,document.querySelector('#mwRememberMe')?.checked===true);
       if(websiteCheckoutPlan){await beginWebsiteCheckout(d.access_token);return}
       const enterStarted=performance.now();
