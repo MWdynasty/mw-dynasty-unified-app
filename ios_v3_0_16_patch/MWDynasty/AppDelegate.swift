@@ -19,9 +19,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
     }
 
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        guard url.absoluteString == "mwdynasty://athlete/sign-in",
-              let controller = window?.rootViewController as? WebViewController else { return false }
-        controller.openAthleteSignIn()
+        guard let controller = window?.rootViewController as? WebViewController else { return false }
+        switch url.absoluteString {
+        case "mwdynasty://athlete/sign-in": controller.openSignIn(for: .athlete)
+        case "mwdynasty://coach/sign-in": controller.openSignIn(for: .coach)
+        default: return false
+        }
         return true
     }
 
