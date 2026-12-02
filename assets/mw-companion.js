@@ -218,12 +218,12 @@
   }
   el('month').onchange=()=>history().catch(error=>status(error.message));
   el('log').hidden=true;
-  api('/api/companion').then(async({pathway})=>{
+  api('/api/companion').then(async({pathway,available})=>{
     if(pathway!=='external_coach'){
       const params=new URLSearchParams(location.search);
       if(!params.has('home')&&(!pathway||!params.has('history'))){location.replace('/athlete/');return;}
       for(const id of ['log','ask','transition'])el(id).closest('section').hidden=true;
-      if(params.has('home') && window.MW_COMPANION_PREVIEW===true){
+      if(params.has('home') && (available===true || window.MW_COMPANION_PREVIEW===true)){
         el('setup').hidden=false;
         const account=await api('/api/me');
         const eligible=pathway==='independent'&&account.features?.access?.access_mode==='individual_full';
