@@ -218,7 +218,7 @@
   }
   el('month').onchange=()=>history().catch(error=>status(error.message));
   el('log').hidden=true;
-  api('/api/companion').then(async({pathway,available})=>{
+  api('/api/companion').then(async({pathway,available,canEnroll})=>{
     if(pathway!=='external_coach'){
       const params=new URLSearchParams(location.search);
       if(!params.has('home')&&(!pathway||!params.has('history'))){location.replace('/athlete/');return;}
@@ -226,7 +226,7 @@
       if(params.has('home') && (available===true || window.MW_COMPANION_PREVIEW===true)){
         el('setup').hidden=false;
         const account=await api('/api/me');
-        const eligible=pathway==='independent'&&account.features?.access?.access_mode==='individual_full';
+        const eligible=canEnroll ?? (pathway==='independent'&&account.features?.access?.access_mode==='individual_full');
         el('setupMessage').textContent=eligible
           ? 'Choose this when a coach outside MW Dynasty sets your workouts. You can keep your training history.'
           : 'Try Smart Log below. You can review a practice entry here. Saving requires an independent Athlete account with full individual access.';
