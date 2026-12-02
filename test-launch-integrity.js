@@ -16,6 +16,10 @@ includes('ios_v3_0_16_patch/Config/Release.xcconfig','MARKETING_VERSION = 3.0.17
 includes('ios_v3_0_16_patch/Config/Release.xcconfig','CURRENT_PROJECT_VERSION = 20','iOS build number mismatch');
 includes('ios_v3_0_16_patch/MWDynasty.xcodeproj/project.pbxproj','CURRENT_PROJECT_VERSION = 20;','effective Xcode build number mismatch');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','MWDynasty-iOS/3.0.17','iOS user agent version mismatch');
+includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','MWCompanionPreviewHost','missing internal Companion preview gate');
+includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','guard companionPreviewHost == nil else { return }','preview origin can reach privileged native bridges');
+excludes('ios_v3_0_16_patch/MWDynasty/Info.plist','MWCompanionPreviewHost','production plist embeds the Companion preview host');
+includes('codemagic.yaml','if [ "$CM_BRANCH" = "testflight-performance-companion" ]; then','signed Companion preview is not branch constrained');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','com.mwdynasty.app.athlete.monthly','Athlete App Store product ID missing');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','com.mwdynasty.app.coach.core.monthly','Coach Core App Store product ID missing');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','com.mwdynasty.app.coach.intelligence.monthly','Coach Intelligence App Store product ID missing');
