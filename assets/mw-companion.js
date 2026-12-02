@@ -49,6 +49,7 @@
   }
   async function history(){
     const request=++requestNumber;
+    for(const line of document.querySelectorAll('[data-companion-change]'))line.remove();
     el('history').replaceChildren();el('calendar').replaceChildren();
     for(const id of ['totals','season','progress','answer'])el(id).textContent='';
     const {history:entries,evidence}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
@@ -58,6 +59,11 @@
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
       el('progress').textContent=evidence.fastestRecorded.map(r=>r.label+' · '+r.seconds+' s on '+r.date).join(' • ')||'No timed repetitions recorded this month.';
+      for(const change of [...(evidence.trackChanges||[]),...(evidence.strengthChanges||[])]){
+        const line=document.createElement('p');
+        line.textContent=change.label+': '+change.first+' on '+change.firstDate+' → '+change.last+' on '+change.lastDate+'.';
+        el('progress').after(line);line.dataset.companionChange='true';
+      }
       el('season').textContent=evidence.practiceDays+' practice days logged this month, including '+evidence.strengthSets+' strength sets.';
     }
     for(const w of entries){

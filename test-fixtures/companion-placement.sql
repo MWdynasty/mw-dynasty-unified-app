@@ -3,3 +3,8 @@ create table public.athlete_entry_assessments(id uuid primary key default gen_ra
 create table public.athlete_season_plans(id uuid,athlete_id uuid,plan_status text);
 create table public.workout_completions(athlete_id uuid);
 create function private.mw_athlete_feature_enabled(text) returns boolean language sql as $$select (public.mw_my_feature_access()->>$1)::boolean$$;
+
+create table public.athlete_strength_checkins(athlete_id uuid);
+create table public.athlete_strength_session_logs(athlete_id uuid);
+create table public.athlete_practice_rep_results(athlete_id uuid);
+grant insert on public.athlete_strength_checkins, public.athlete_strength_session_logs, public.athlete_practice_rep_results to authenticated;

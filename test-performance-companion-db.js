@@ -20,6 +20,7 @@ async function run() {
     await db.exec(smart.slice(smart.indexOf('create or replace function'),smart.indexOf('to authenticated;')+17));
     await db.exec(read('supabase/migrations/20261202000001_companion_transitions.sql'));
     await db.exec(read('supabase/migrations/20261202000002_companion_first_velocity_placement.sql'));
+    await db.exec(read('supabase/migrations/20261202000003_companion_legacy_training_guards.sql'));
     const access = { has_access:true, smart_entry:true, mw_training_system:true, access_mode:'individual_full' };
     const users = [];
     for (let i=0;i<2;i++) {
@@ -30,6 +31,7 @@ async function run() {
       await db.query('insert into public.athletes(user_id) values($1)',[user]);
       users.push({sub:user,session_id:session,role:'authenticated'});
     }
+    const firstAthlete=(await db.query('select id from public.athletes where user_id=$1',[users[0].sub])).rows[0].id;
     const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
     // This athlete has never received a Velocity program-state row.
     await db.query("insert into public.athlete_entry_assessments(athlete_id,status) select id,'LEGACY LOCKED' from public.athletes");
@@ -49,6 +51,9 @@ async function run() {
     await entitlement(access);
     await scalar('select public.mw_enter_companion()');
     assert.equal(await scalar('select public.mw_training_pathway()'),'external_coach');
+    for(const table of ['athlete_strength_checkins','athlete_strength_session_logs','athlete_practice_rep_results']){
+      await assert.rejects(db.query('insert into public.'+table+'(athlete_id) values($1)',[firstAthlete]),{code:'42501'});
+    }
     await assert.rejects(save(details,false),{code:'22023'});
     await assert.rejects(save({...details,reps:[{}]}),{code:'22023'});
     await assert.rejects(save({...details,verified:true}),{code:'22023'});
