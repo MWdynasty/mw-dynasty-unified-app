@@ -1,4 +1,5 @@
 (() => {
+  if(document.querySelector('#mwAthleteLoginForm')?.dataset.mwAuthOwner==='shell')return;
   const SUPABASE_URL=window.MW_SUPABASE_URL+'';
   const SUPABASE_KEY=window.MW_SUPABASE_KEY;
   const SESSION_KEY='mwSupabaseSession';
@@ -425,6 +426,10 @@
     const r=await fetch(SUPABASE_URL+'/rest/v1/athlete_settings?on_conflict=athlete_id',{method:'POST',headers:strengthHeaders({'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify(payload)});const d=await r.json().catch(()=>[]);if(!r.ok)throw new Error(d?.message||'Settings save failed.');mwRemoteProfile.coachType=payload.coach_visual;applyCoachVisual(payload.coach_visual);localStorage.setItem('mwPrefs',JSON.stringify({voiceSpeed:payload.voice_speed,voiceMode:payload.voice_mode,autoVoice:payload.auto_voice?'on':'off',workoutReminders:payload.workout_reminders?'on':'off',meetReminders:payload.meet_reminders?'on':'off',messageAlerts:payload.message_alerts?'on':'off'}));return d;
   }
   async function loadMe(){
+    if(window.MW_COMPANION_ENABLED){
+      const current=await api('/api/companion',{cache:'no-store'}).catch(()=>null);
+      if(current?.pathway==='external_coach'){location.replace('/athlete/companion');return}
+    }
     const d=await api('/api/me',{cache:'no-store'});
     try{
       hydrate(d);
