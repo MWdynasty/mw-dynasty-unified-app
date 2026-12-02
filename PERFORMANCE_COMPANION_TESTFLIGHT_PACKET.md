@@ -46,5 +46,8 @@ Use an internal test account, never a customer account.
 ## Current hold points
 
 - Physical iPhone microphone, permission-denial, cancellation and background/foreground behavior are unverified.
-- App Store Connect processing and TestFlight receipt are unverified until Codemagic completes the signed branch build.
+- The founder’s Codemagic build overview shows build index **39** finished on `testflight-performance-companion` at `303a7a6`, with a signed IPA artifact and App Store distribution step. Codemagic’s index is distinct from the app’s bundle build number. App Store Connect processing, receipt, and physical installation still need independent evidence.
+- Feature commit `7c8d6ea` adds individual rep and set editing, preserves explicit recovery in the spoken checklist example, and discards cancelled browser dictation callbacks. For the internal archive, verify that its preview web origin serves this feature revision or a descendant before running items 4–8.
+- Local regression commands passed: `npm test`, `npm run test:companion`, `npm run test:workout-identity-db`, and `npm run test:coach-access`. The Companion UI fixture simulated speech input, discarded a stale transcript, checked 120 seconds of recovery, edited one rep from 12.5 to 12.7 seconds, and checked that the retry sent the same reviewed payload. The disposable PostgreSQL suite separately exercised retry and authorization behavior.
+- Physical checklist items 1–14 remain open. Record device, iOS version, build, preview revision, tester, date, and per-item result. Use a disposable sandbox identity for item 14 and keep live customer data outside the test.
 - Public production rollout remains intentionally blocked.
