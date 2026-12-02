@@ -4430,7 +4430,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       if(authenticated&&mwSession?.access_token){
         console.error('MW post-auth startup issue',e);
         window.MWDiag?.event('athlete_post_auth_startup_error',{severity:'error',code:'post_auth_startup',context:{message:String(e?.message||e).slice(0,180)}});
-        authStatus(`You are signed in, but Athlete setup could not finish: ${msg||'profile access could not be loaded'}. Your session is safe; tap Sign In again after fixing the issue.`,true);
+        authStatus('Your sign-in succeeded, but your athlete dashboard could not finish loading. Reopen MW Dynasty to try again.',true);
         return
       }
       if(transientProblem(e)&&mwSession?.access_token){
@@ -4651,7 +4651,9 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
 
   const pwToggle=document.querySelector('#mwTogglePassword');
   if(pwToggle) pwToggle.onclick=()=>{const f=document.querySelector('#mwAuthPassword');const show=f.type==='password';f.type=show?'text':'password';pwToggle.textContent=show?'Hide':'Show';pwToggle.setAttribute('aria-label',show?'Hide password':'Show password');pwToggle.setAttribute('aria-pressed',String(show))};
-  document.querySelector('#mwAthleteLoginForm').onsubmit=e=>{e.preventDefault();login()};
+  const loginForm=document.querySelector('#mwAthleteLoginForm');
+  loginForm.onsubmit=e=>{e.preventDefault();login()};
+  loginForm.dataset.mwAuthOwner='shell';
   document.querySelector('#mwForgotPassword').onclick=requestPasswordReset;document.querySelector('#mwAuthLogin').style.display='';authStatus('');
   document.querySelector('#mwSavePassword').onclick=saveRecoveredPassword;
   const out=document.querySelector('#mwSignOut');if(out)out.onclick=async()=>{out.disabled=true;out.textContent='SIGNING OUT…';await window.MWAccountScope.signOut(SUPABASE_URL,SUPABASE_KEY,token())};
