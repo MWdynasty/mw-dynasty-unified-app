@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {resolveTrainingPathway:resolve}=require('./server/lib/mw-training-pathway');
-const access={has_access:true,smart_entry:true,mw_training_system:true,access_mode:'individual'};
+const access={has_access:true,smart_entry:true,mw_training_system:true,access_mode:'individual_full'};
 const base={access,coachConnected:false};
 assert.equal(resolve(base).dashboard,'existing');
 assert.equal(resolve({...base,coachConnected:true}).dashboard,'existing');
