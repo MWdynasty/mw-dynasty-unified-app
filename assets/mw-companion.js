@@ -11,8 +11,8 @@
     const scope=window.MWAccountScope,token=scope.session()?.access_token;
     if(!token||!scope.check())throw Error('Sign in to your athlete account.');
     const current=scope.leaseForToken(token);
-    const response=await fetch(url,{...options,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
-    if(!current())throw Error('Your account changed. Reopen Performance Companion.');
+    const response=await fetch(url,{...options,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-MW-Time-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone}});
+    if(!current?.())throw Error('Your account changed. Reopen Performance Companion.');
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'Request failed. Try again.');
     return data;
@@ -27,10 +27,14 @@
   async function history(){
     const request=++requestNumber;
     el('history').replaceChildren();el('totals').textContent='';
-    const {history:entries}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
+    const {history:entries,evidence}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
     if(request!==requestNumber)return;
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
+    if(evidence){
+      el('progress').textContent=evidence.fastestRecorded.map(r=>r.label+' · '+r.seconds+' s on '+r.date).join(' • ')||'No timed repetitions recorded this month.';
+      el('season').textContent=evidence.practiceDays+' practice days logged this month, including '+evidence.strengthSets+' strength sets.';
+    }
     for(const w of entries){
       const row=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p'),numbers=document.createElement('p');
       title.textContent=w.date+' · '+w.details.category;
@@ -58,6 +62,23 @@
       status('Workout saved.');await history();
     }catch(error){status(error.message);}finally{el('confirm').disabled=el('edit').disabled=false;}
   };
+  el('ask').onclick=async()=>{
+    el('ask').disabled=true;
+    try{
+      if(!await window.MWAISharing.ensure(window.MWAccountScope.session()?.access_token))return;
+      const answer=await api('/api/chat',{method:'POST',body:JSON.stringify({month:el('month').value,messages:[{role:'user',content:'Summarize what my training records show this month and suggest one question I could ask my coach.'}]})});
+      el('answer').textContent=answer.text;
+    }catch(error){el('answer').textContent=error.message;}finally{el('ask').disabled=false;}
+  };
+  el('transition').onsubmit=async event=>{
+    event.preventDefault();const form=el('transition'),fields=new FormData(form),button=form.querySelector('button');button.disabled=true;
+    try{
+      const data=Object.fromEntries(fields);
+      for(const key of ['years','continuity','speed','race','lifting'])data[key]=Number(data[key]);
+      await api('/api/companion',{method:'POST',body:JSON.stringify({...data,externalEnded:fields.has('ended'),action:'return_to_velocity'})});
+      location.replace('/athlete/');
+    }catch(error){el('transitionStatus').textContent=error.message;}finally{button.disabled=false;}
+  };
   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(Speech){
     dictation=new Speech();dictation.lang='en-US';el('voice').hidden=false;
@@ -69,7 +90,11 @@
   el('month').onchange=()=>history().catch(error=>status(error.message));
   el('log').hidden=true;
   api('/api/companion').then(({pathway})=>{
-    if(pathway!=='external_coach'){location.replace('/athlete/');return;}
+    if(pathway!=='external_coach'){
+      if(!pathway||!new URLSearchParams(location.search).has('history')){location.replace('/athlete/');return;}
+      for(const id of ['log','ask','transition'])el(id).closest('section').hidden=true;
+      return history();
+    }
     el('log').hidden=false;return history();
   }).catch(error=>status(error.message));
 })();

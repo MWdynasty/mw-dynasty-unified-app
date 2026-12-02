@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {companionEvidence}=require('./server/lib/mw-companion-evidence');
+const reps=[12,11,13].map((time_seconds,i)=>({distance_m:100,time_seconds,timing_method:i===2?'electronic':'hand',intent:'unknown'}));
+const result=companionEvidence([{date:'2026-12-01',details:{reps,sets:[]}},{date:'2026-12-01',details:{reps:[],sets:[{}]}}]);
+assert.equal(result.sessions,2);
+assert.equal(result.practiceDays,1);
+assert.equal(result.distanceMeters,300);
+assert.equal(result.strengthSets,1);
+assert.deepEqual(result.fastestRecorded.map(r=>r.seconds),[13,11]);
+assert.equal(companionEvidence([]).fastestRecorded.length,0);
+console.log('Monthly evidence: sessions, distinct days, distance, strength and comparable timing groups passed.');

@@ -72,6 +72,16 @@ module.exports=async function handler(req,res){
     const athleteName=c.profile?.first_name||'Athlete';
     const fullMW=access.mw_training_system===true;
     const intelligence=access.ai_intelligence===true;
+    const external=require('../lib/mw-companion-runtime').companionPreview && await rpc('mw_training_pathway',c.token)==='external_coach';
+    let instructions='';
+    if(external){
+      const month=String(body.month||new Date().toISOString().slice(0,7));
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:'Invalid month'});
+      const history=await rpc('mw_external_workout_history',c.token,{p_month:month+'-01'});
+      const evidence=require('../lib/mw-companion-evidence').companionEvidence(history);
+      instructions='You are Coach Mus. Explain athlete-reported external practice records for '+month+
+        '. The external coach owns all training. Do not prescribe workouts or changes. Distinguish self-reported practice times from verified race results. A blank day means no log. Monthly evidence: '+JSON.stringify(evidence);
+    }else{
     const assigned=await assignedCoachPrograms(c.token);
     const schedule=await athleteScheduleContext(c.token);
     const scheduleMode=String(schedule?.mode||'limited');
@@ -80,8 +90,6 @@ module.exports=async function handler(req,res){
       : scheduleMode==='independent_full'
         ? 'This athlete has full MW Velocity access and no active coach assignment, so they own their personal availability calendar. Use saved availability to recommend how to protect the 41-week sprint + synchronized strength sequence. The athlete may approve MW schedule recommendations in My Schedule, but approval is not the same as silently rewriting official program state.'
         : 'Schedule-management authority is limited for this account. Do not claim the athlete can independently change an official training calendar.';
-    let instructions='';
-
     if(fullMW){
       if(!ps.onboarding_assessment_completed_at){
         instructions=`You are Coach MW AI inside MW Dynasty for an athlete whose MW Velocity Athlete Evaluation is not finished yet.
@@ -129,6 +137,7 @@ ${sharedSafety()}`;
 - For coach-managed athletes, indoor alternatives are recommendations only; meaningful changes to the official coach-controlled workout require coach approval. For independent full-access athletes, clearly distinguish the original MW prescription from the temporary environmental alternative.
 - Treat the reason as an environmental modification so it is not described as a failed or skipped original session.\n\nSCHEDULE_CONTEXT:\n${JSON.stringify(schedule)}`;
 
+    }
     const input=messages.map(m=>{const assistant=m.role==='assistant';const content=[{type:assistant?'output_text':'input_text',text:String(m.content||'').slice(0,12000)}];if(!assistant&&typeof m.imageDataUrl==='string'&&/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(m.imageDataUrl)&&m.imageDataUrl.length<8000000)content.push({type:'input_image',image_url:m.imageDataUrl});return {role:assistant?'assistant':'user',content}});
     instructions+='\n\n'+replyInstructions('athlete');
     const model=process.env.OPENAI_MODEL||'gpt-5.6-luna';
@@ -149,7 +158,7 @@ ${sharedSafety()}`;
       return res.status(502).json({error:'Coach MW received an empty AI response. Please try again.'});
     }
     console.info('MW_ATHLETE_AI_OK',{durationMs:Date.now()-upstreamStarted,model,chars:text.length,responseId:data?.id||null});
-    return res.status(200).json({text,accessMode:access.access_mode||'limited',capabilities:{aiIntelligence:intelligence,mwTrainingSystem:fullMW}});
+    return res.status(200).json({text,accessMode:access.access_mode||'limited',capabilities:{aiIntelligence:intelligence,mwTrainingSystem:fullMW&&!external}});
   }catch(e){
     const status=e.status||500;
     const message=e?.message||'Coach MW server error.';

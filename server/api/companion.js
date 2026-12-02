@@ -10,10 +10,18 @@ module.exports = async (req,res) => {
     const month=req.query.month;
     if (month===undefined) return res.json({pathway:await rpc('mw_training_pathway',token)});
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({error:'Choose a calendar month.'});
-    return res.json({history:await rpc('mw_external_workout_history',token,{p_month:month+'-01'})});
+    const history=await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
+    return res.json({history,evidence:require('../lib/mw-companion-evidence').companionEvidence(history)});
   }
   if (req.method!=='POST') return res.status(405).json({error:'GET or POST required'});
   const input=req.body;
+  if(input?.action==='return_to_velocity'){
+    const {effectiveCalendar}=require('../lib/mw-season-calendar');
+    const calendar=await effectiveCalendar(token,{timeZone:req.headers['x-mw-time-zone']});
+    const phase=calendar.phaseCode||['foundation','strength_speed','pre_competition','competition','peak'][Number(calendar.phase)-1];
+    const placement=await rpc('mw_return_to_velocity',token,{p_external_ended:input.externalEnded===true,p_week:calendar.week,p_phase:phase,p_event:input.event,p_years:input.years,p_continuity:input.continuity,p_speed:input.speed,p_race:input.race,p_lifting:input.lifting,p_health:input.health});
+    return res.json({pathway:'independent',placement});
+  }
   let workout;
   try {
     workout=validateExternalWorkout(input);

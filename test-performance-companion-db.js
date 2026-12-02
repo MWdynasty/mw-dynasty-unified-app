@@ -15,6 +15,10 @@ async function run() {
     // coach-pilot suite exercises the actual membership implementation.
     await db.exec("create function public.mw_my_feature_access() returns jsonb language sql as $$ select current_setting('test.access')::jsonb $$");
     await db.exec(read('supabase/migrations/20261202000000_performance_companion.sql'));
+    await db.exec(read('test-fixtures/companion-placement.sql'));
+    const smart=read('supabase/migrations/20260925_season_intelligence_authority_v2.sql');
+    await db.exec(smart.slice(smart.indexOf('create or replace function'),smart.indexOf('to authenticated;')+17));
+    await db.exec(read('supabase/migrations/20261202000001_companion_transitions.sql'));
     const access = { has_access:true, smart_entry:true, mw_training_system:true, access_mode:'individual_full' };
     const users = [];
     for (let i=0;i<2;i++) {
@@ -26,6 +30,8 @@ async function run() {
       users.push({sub:user,session_id:session,role:'authenticated'});
     }
     const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
+    await db.query("insert into public.athlete_program_state(athlete_id) select id from public.athletes");
+    await db.query("insert into public.athlete_entry_assessments(athlete_id,status) select id,'LEGACY LOCKED' from public.athletes");
     const login=claims=>db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(claims)]);
     const entitlement=value=>db.query("select set_config('test.access',$1,false)",[JSON.stringify(value)]);
     const id=randomUUID();
@@ -49,6 +55,14 @@ async function run() {
     assert.equal(await save(),id);
     await assert.rejects(save(details,true,'Different practice'),{code:'23505'});
     assert.equal(await history(),1);
+    const moveBack=health=>scalar("select public.mw_return_to_velocity(true,2,'foundation','short',2,2,2,0,1,$1)",[health]);
+    await assert.rejects(moveBack('pain'),{code:'22023'});
+    assert.equal(await scalar('select public.mw_training_pathway()'),'external_coach');
+    const returned=await moveBack('clear');
+    assert.equal(returned.locked,false);
+    assert.equal(await scalar('select public.mw_training_pathway()'),'independent');
+    assert.equal(await history(),1);
+    await assert.rejects(save(),{code:'42501'});
     await login(users[1]);
     assert.equal(await history(),0);
     await assert.rejects(db.exec('select * from private.mw_external_workouts'),{code:'42501'});

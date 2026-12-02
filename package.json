@@ -18,6 +18,7 @@
     "test:coach-timing": "node test-coach-timing-tools.js",
     "test:account-isolation": "node test-account-isolation-client.js",
     "test:coach-pilot": "node test-coach-pilot.js && node test-coach-pilot-db.js",
+    "test:companion": "node test-training-pathway.js && node test-external-workout-validation.js && node test-performance-companion-db.js && node test-performance-companion-ui.js && node test-companion-evidence.js",
     "test:motion": "node test-motion-tracking.js"
   },
   "devDependencies": {
