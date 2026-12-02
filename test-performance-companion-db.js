@@ -61,6 +61,22 @@ async function run() {
     assert.equal(await save(),id);
     await assert.rejects(save(details,true,'Different practice'),{code:'23505'});
     assert.equal(await history(),1);
+    // A newly connected MW coach immediately becomes the training authority.
+    // The dormant Companion enrollment and its history remain available if the
+    // relationship later ends, so the athlete does not lose prior records.
+    const coach=randomUUID();
+    await db.exec('reset role');
+    await db.query('insert into auth.users(id) values($1)',[coach]);
+    await db.query("insert into public.profiles(user_id,role,account_status) values($1,'coach','active')",[coach]);
+    await db.exec('set role authenticated');
+    await login(users[0]);
+    await db.query("select public.test_set_coach_assignment($1,$2,'active')",[coach,firstAthlete]);
+    assert.equal(await scalar('select public.mw_training_pathway()'),'coach_connected');
+    await assert.rejects(save(),{code:'42501'});
+    assert.equal(await history(),1);
+    await db.query("select public.test_set_coach_assignment($1,$2,'ended')",[coach,firstAthlete]);
+    assert.equal(await scalar('select public.mw_training_pathway()'),'external_coach');
+    assert.equal(await history(),1);
     const moveBack=health=>scalar("select public.mw_return_to_velocity(true,2,'foundation','short',2,2,2,0,1,$1)",[health]);
     await assert.rejects(moveBack('pain'),{code:'22023'});
     assert.equal(await scalar('select public.mw_training_pathway()'),'external_coach');
