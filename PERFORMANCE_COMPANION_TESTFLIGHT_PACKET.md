@@ -1,6 +1,6 @@
 # Performance Companion — TestFlight and App Store handoff
 
-Candidate: MW Dynasty 3.0.17 (Build 20)  
+Candidate: MW Dynasty 3.0.17 (Build 21)
 Branch: `feature/performance-companion`  
 Public production release: **not approved**
 
@@ -17,7 +17,7 @@ The staging origin is accepted only when the signed archive contains the exact `
 
 Use an internal test account, never a customer account.
 
-1. Install 3.0.17 (20) from TestFlight and confirm the app opens the Companion preview.
+1. Install 3.0.17 (21) from TestFlight. If the private preview asks for a link, paste the active Vercel share link for this branch. Confirm Athlete Home shows **Performance Companion** after sign-in.
 2. Sign in with an entitled synthetic athlete and select **I train with a coach outside MW Dynasty**.
 3. Deny microphone or speech permission once. Confirm Smart Log explains that typed entry is still available and does not save a workout.
 4. Enable both permissions in iPhone Settings, start voice entry, speak “four by one hundred meters in twelve point five seconds with two minutes rest,” and stop recording.
@@ -34,7 +34,7 @@ Use an internal test account, never a customer account.
 
 ## Evidence required before App Store submission
 
-- Codemagic signed archive succeeded and App Store Connect processed Build 20.
+- Codemagic signed archive succeeded and App Store Connect processed the candidate build.
 - The physical checklist above is recorded with device model, iOS version, tester, date and screenshots for failures.
 - StoreKit sandbox purchase, restore, plan change and subscription-management regression passed on a production-origin release candidate.
 - App Privacy answers include workout/performance data and voice transcription behavior as implemented.
@@ -51,3 +51,5 @@ Use an internal test account, never a customer account.
 - Local regression commands passed: `npm test`, `npm run test:companion`, `npm run test:workout-identity-db`, and `npm run test:coach-access`. The Companion UI fixture simulated speech input, discarded a stale transcript, checked 120 seconds of recovery, edited one rep from 12.5 to 12.7 seconds, and checked that the retry sent the same reviewed payload. The disposable PostgreSQL suite separately exercised retry and authorization behavior.
 - Physical checklist items 1–14 remain open. Record device, iOS version, build, preview revision, tester, date, and per-item result. Use a disposable sandbox identity for item 14 and keep live customer data outside the test.
 - Public production rollout remains intentionally blocked.
+
+Build 20 appeared in the founder’s TestFlight screenshot. The iPhone recording showed the athlete evaluation without the Companion option. The founder also reported that External practice history was absent in Settings. The protected preview serves Companion, while unauthenticated navigation redirects to Vercel sign-in. Build 21 adds in-app access via a private preview link; physical verification is pending. Opening the new Home button does not switch training plans. Eligible athletes can opt in, and other signed-in preview athletes can try a Smart Log entry without saving it.
