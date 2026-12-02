@@ -10,3 +10,11 @@ assert.equal(result.strengthSets,1);
 assert.deepEqual(result.fastestRecorded.map(r=>r.seconds),[13,11]);
 assert.equal(companionEvidence([]).fastestRecorded.length,0);
 console.log('Monthly evidence: sessions, distinct days, distance, strength and comparable timing groups passed.');
+const vm=require('node:vm'),fs=require('node:fs');
+const config=fs.readFileSync('server/lib/mw-companion-runtime.js','utf8');
+function flags(env){const ctx={process:{env},module:{exports:{}}};vm.runInNewContext(config,ctx);return ctx.module.exports;}
+assert.equal(flags({VERCEL_ENV:'production'}).companionEnabled,false);
+assert.equal(flags({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'unrelated',MW_PERFORMANCE_COMPANION_ENABLED:'true'}).companionEnabled,false);
+assert.equal(flags({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'feature/performance-companion'}).companionEnabled,true);
+assert.equal(flags({VERCEL_ENV:'production',MW_PERFORMANCE_COMPANION_ENABLED:'true'}).companionPreview,false);
+assert.equal(flags({VERCEL_ENV:'production',MW_PERFORMANCE_COMPANION_ENABLED:'true'}).companionEnabled,true);

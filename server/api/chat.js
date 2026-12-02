@@ -72,7 +72,7 @@ module.exports=async function handler(req,res){
     const athleteName=c.profile?.first_name||'Athlete';
     const fullMW=access.mw_training_system===true;
     const intelligence=access.ai_intelligence===true;
-    const external=require('../lib/mw-companion-runtime').companionPreview && await rpc('mw_training_pathway',c.token)==='external_coach';
+    const external=require('../lib/mw-companion-runtime').companionEnabled && await rpc('mw_training_pathway',c.token)==='external_coach';
     let instructions='';
     if(external){
       const month=String(body.month||new Date().toISOString().slice(0,7));

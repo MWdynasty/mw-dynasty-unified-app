@@ -63,7 +63,7 @@ module.exports = async function mwGateway(req, res) {
     return res.status(404).json({ error: 'MW API route not found',requestId });
   }
   try {
-    if (require('../server/lib/mw-companion-runtime').companionPreview &&
+    if (require('../server/lib/mw-companion-runtime').companionEnabled &&
         ['me','program','assigned-program','season-plan','season-calendar','pace-chat','athlete/performance'].includes(route)) {
       const {bearer,rpc}=require('../server/lib/mw-auth');
       const token=bearer(req);

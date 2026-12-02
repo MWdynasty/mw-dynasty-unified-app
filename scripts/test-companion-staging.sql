@@ -9,7 +9,7 @@ begin
  insert into public.profiles(user_id,role,account_status) values(uid,'athlete','active') on conflict(user_id) do update set role='athlete',account_status='active';
  insert into public.athletes(user_id,date_of_birth) values(uid,'2002-02-02') on conflict(user_id) do update set date_of_birth=excluded.date_of_birth;
  insert into public.membership_entitlements(source,email,email_normalized,user_id,plan_code,status) values('stripe',email,email,uid,'mw_athlete','active');
- insert into public.athlete_program_state(athlete_id) select id from public.athletes where user_id=uid on conflict(athlete_id) do nothing;
+ delete from public.athlete_program_state where athlete_id in (select id from public.athletes where user_id=uid);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',uid,'session_id',sid,'role','authenticated')::text,true);
 end $qa$;
 set local role authenticated;
@@ -24,5 +24,5 @@ begin
  perform public.mw_return_to_velocity(true,2,'foundation','short',2,2,2,0,1,'clear');
  if public.mw_training_pathway() is distinct from 'independent' or (select count(*) from public.mw_external_workout_history(current_date))<>1 then raise exception 'Transition failed'; end if;
 end $qa$;
-select 'Staging entitlement, enrollment, confirmation and monthly readback, return and history retention passed' as result;
+select 'Staging entitlement, enrollment, confirmation and monthly readback, first-time Velocity placement and history retention passed' as result;
 rollback;

@@ -19,8 +19,8 @@ module.exports=async function handler(req,res){
     }
     if(req.method!=='POST')return res.status(405).json({error:'GET or POST only'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
-    const {companionPreview}=require('../lib/mw-companion-runtime');
-    if(companionPreview){
+    const {companionEnabled}=require('../lib/mw-companion-runtime');
+    if(companionEnabled){
       const {rpc}=require('../lib/mw-auth');
       const current=await rpc('mw_training_pathway',token);
       if(!current)return res.status(403).json({error:'Active athlete session required.'});

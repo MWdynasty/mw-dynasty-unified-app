@@ -1,10 +1,10 @@
 'use strict';
 const {authenticate,rpc} = require('../lib/mw-auth');
-const {companionPreview} = require('../lib/mw-companion-runtime');
+const {companionEnabled} = require('../lib/mw-companion-runtime');
 const {validateExternalWorkout} = require('../lib/mw-external-workout-validation');
 module.exports = async (req,res) => {
   res.setHeader('Cache-Control','private, no-store');
-  if (!companionPreview) return res.status(404).json({error:'Pathway unavailable'});
+  if (!companionEnabled) return res.status(404).json({error:'Pathway unavailable'});
   const {token} = await authenticate(req);
   if (req.method==='GET') {
     const month=req.query.month;

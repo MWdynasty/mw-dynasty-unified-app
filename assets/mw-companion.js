@@ -5,7 +5,7 @@
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
   el('month').value=date.slice(0,7);
-  let draft, dictation, source='manual', requestNumber=0;
+  let draft, dictation, retryID, source='manual', requestNumber=0;
   const status=message=>{el('status').textContent=message;};
   async function api(url,options={}) {
     const scope=window.MWAccountScope,token=scope.session()?.access_token;
@@ -72,7 +72,8 @@
     try {
       const summary=el('summary').value.trim();
       if(!summary)throw Error('Describe your workout first.');
-      draft={...extractWorkout(summary),id:crypto.randomUUID(),date:el('date').value,summary,source};
+      draft={...extractWorkout(summary),id:retryID||crypto.randomUUID(),date:el('date').value,summary,source};
+      el('trackContext').hidden=!draft.reps.length;el('timing').disabled=el('intent').disabled=false;el('timing').value='unknown';el('intent').value='unknown';
       el('preview').textContent=draft.date+' · '+summary;el('quantities').textContent=describe(draft);
       el('log').hidden=true;el('review').hidden=false;status('');
     }catch(error){status(error.message);}
@@ -81,9 +82,16 @@
   el('confirm').onclick=async()=>{
     if(!draft)return;
     el('confirm').disabled=el('edit').disabled=true;
+    // Freeze the reviewed payload after the first attempt, even if its response was lost.
+    retryID=draft.id;
+    if(!draft.confirmed){
+      draft.reps=draft.reps.map(rep=>({...rep,timing_method:el('timing').value,intent:el('intent').value}));
+      draft.confirmed=true;
+    }
+    el('timing').disabled=el('intent').disabled=true;
     try{
       await api('/api/companion',{method:'POST',body:JSON.stringify({...draft,confirmed:true})});
-      el('month').value=draft.date.slice(0,7);el('summary').value='';source='manual';el('edit').onclick();
+      retryID=null;el('month').value=draft.date.slice(0,7);el('summary').value='';source='manual';el('edit').onclick();
       status('Workout saved.');await history();
     }catch(error){status(error.message);}finally{el('confirm').disabled=el('edit').disabled=false;}
   };
