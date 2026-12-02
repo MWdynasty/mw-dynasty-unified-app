@@ -1,6 +1,6 @@
 (function(){
  'use strict';
- const base='https://keqgunlfwhjgcsurynef.supabase.co',key='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+ const base=window.MW_COMPANION_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':'https://keqgunlfwhjgcsurynef.supabase.co',key=window.MW_COMPANION_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
  const invite=new URLSearchParams(location.search).get('invite')||'';
  const $=id=>document.getElementById(id),status=$('status'),sessionKey='mwSupabaseSession';
  const originalStorage=[localStorage.getItem(sessionKey),sessionStorage.getItem(sessionKey)];

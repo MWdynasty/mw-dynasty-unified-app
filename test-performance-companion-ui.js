@@ -1,0 +1,33 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {extractWorkout}=require('./lib/mw-smart-log');
+async function run(){
+  const {Window}=await import('happy-dom');
+  const w=new Window({url:'https://preview.example/athlete/companion',settings:{disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
+  w.document.write(fs.readFileSync('athlete/companion.html','utf8').replace(/<script[^>]*><\/script>|<link[^>]*>/g,''));
+  w.MWAccountScope={session:()=>({access_token:'synthetic'}),check:()=>true,leaseForToken:()=>()=>true};
+  const writes=[];let retry=true;
+  w.fetch=async(url,options)=>{
+    if(options.method==='POST'){
+      writes.push(JSON.parse(options.body));
+      if(retry){retry=false;throw Error('Interrupted');}
+    }
+    return {ok:true,json:async()=>url.includes('month=')?{history:[]}:{pathway:'external_coach'}};
+  };
+  const el=id=>w.document.getElementById(id);
+  w.extractWorkout=extractWorkout;
+  w.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
+  await new Promise(resolve=>setImmediate(resolve));
+  el('summary').value='4 x 100m; squat 3 x 5 at 95 lb';
+  el('log').onsubmit({preventDefault(){}});
+  assert.equal(writes.length,0);assert.match(el('quantities').textContent,/4 × 100 m/);
+  await el('confirm').onclick();await el('confirm').onclick();
+  assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
+  assert.equal(writes[0].sets.length,3);assert.equal(writes[0].confirmed,true);
+  assert.equal(extractWorkout('Easy jog').category,'other');
+  assert.throws(()=>extractWorkout('999 x 200m'));
+  assert.equal(el('status').textContent,'Workout saved.');
+  await w.happyDOM.abort();console.log('Smart Log review, extraction, calendar load and retry identity passed.');
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

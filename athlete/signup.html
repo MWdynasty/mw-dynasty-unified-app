@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="/api/companion-bootstrap"></script>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/assets/mw-email-verification.css?v=20261128">
 <script src="/assets/mw-email-verification.js?v=20261128"></script>
@@ -111,8 +112,8 @@ body{min-height:100dvh;overflow-x:hidden}
   </main>
 </div>
 <script>
-const SUPABASE_URL='https://keqgunlfwhjgcsurynef.supabase.co';
-const SUPABASE_KEY='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+const SUPABASE_URL=window.MW_COMPANION_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':'https://keqgunlfwhjgcsurynef.supabase.co';
+const SUPABASE_KEY=window.MW_COMPANION_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const statusEl=document.getElementById('status'),btn=document.getElementById('create'),dobInput=document.getElementById('dob');
 const isNative=/MWDynasty-iOS\//i.test(navigator.userAgent||'');
 function msg(t,e=false){statusEl.textContent=t;statusEl.className='mwSignupStatus'+(e?' err':'')}

@@ -83,6 +83,8 @@
     }
   ],
   "rewrites": [
+    {"source":"/api/companion","destination":"/api/mw?route=companion"},
+    {"source":"/api/companion-bootstrap","destination":"/api/mw?route=companion-bootstrap"},
     {"source":"/mw-site/:path*","destination":"/api/public-site?path=mw-site/:path*"},
     {"source":"/athletes","destination":"/api/public-site?path=athletes"},
     {"source":"/athletes.html","destination":"/api/public-site?path=athletes.html"},

@@ -5,8 +5,9 @@
 <link rel="stylesheet" href="/assets/mw-email-verification.css?v=20261128">
 <script src="/assets/mw-email-verification.js?v=20261128"></script><script src="/lib/mw-account-scope.js?v=1"></script><script src="/assets/mw-account-activity.js?v=1"></script>
 <meta charset="utf-8">
+<script src="/api/companion-bootstrap"></script>
 <script>
-window.MW_QA_PREVIEW=location.hostname.includes('-git-f-bc0584-');
+window.MW_QA_PREVIEW=window.MW_COMPANION_PREVIEW===true||location.hostname.includes('-git-f-bc0584-');
 window.MW_SUPABASE_URL=window.MW_QA_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':'https://keqgunlfwhjgcsurynef.supabase.co';
 window.MW_SUPABASE_KEY=window.MW_QA_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 </script>
@@ -1669,6 +1670,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 <p id="mwPersonalBuildFeedback" role="status" class="lockNote" style="margin-top:8px"></p>
 </div>
 <div class="assessment">
+<button type="button" id="companionEntry" hidden>My coach provides my workouts · Use Performance Companion</button><p id="companionEntryError" role="status"></p>
 <div class="question"><label for="entryFirstName">First name <span style="color:#f6cf65">*</span></label><input id="entryFirstName" type="text" autocomplete="given-name" maxlength="80" required placeholder="Enter athlete first name"></div>
 <div class="question"><label for="entryLastName">Last name <span style="color:#f6cf65">*</span></label><input id="entryLastName" type="text" autocomplete="family-name" maxlength="80" required placeholder="Enter athlete last name"><small>Your name is prefilled from your account when available and saved with your evaluation.</small></div>
 <div class="question"><label>Date of birth <span style="color:#f6cf65">*</span></label><div style="display:grid;grid-template-columns:1.25fr .8fr 1fr;gap:8px;margin-top:8px"><label for="entryDobMonth" style="font-size:.85em">Month<select id="entryDobMonth" autocomplete="bday-month" required aria-describedby="entryDobHelp" style="width:100%;min-height:48px"><option value="">Month</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label><label for="entryDobDay" style="font-size:.85em">Day<select id="entryDobDay" autocomplete="bday-day" required aria-describedby="entryDobHelp" style="width:100%;min-height:48px"><option value="">Day</option><option value="01">1</option><option value="02">2</option><option value="03">3</option><option value="04">4</option><option value="05">5</option><option value="06">6</option><option value="07">7</option><option value="08">8</option><option value="09">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option></select></label><label for="entryDobYear" style="font-size:.85em">Year<input id="entryDobYear" type="text" inputmode="numeric" autocomplete="bday-year" maxlength="4" pattern="[0-9]{4}" placeholder="YYYY" required aria-describedby="entryDobHelp" style="width:100%;min-height:48px"></label></div><input id="entryDob" type="hidden" autocomplete="bday"><p id="entryDobHelp" class="lockNote" style="margin:8px 0 0">Select your birth month and day, then enter the full four-digit year (for example, 2011).</p></div>
@@ -3930,6 +3932,15 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     const officialSourceWeek=String(d.authoritativeProgram?.sourceWeek||ps.source_program_week||officialWeek);
     const featureAccess=d.features?.access||{};window.mwFeatureAccess=featureAccess;
     window.mwCoachConnected=d.coachRelationship?.connected===true;
+    const companionOption=document.getElementById('companionEntry');
+    companionOption.hidden=!(window.MW_COMPANION_PREVIEW && window.mwCompanionPathway==='independent' && d.features?.access?.access_mode==='individual_full');
+    companionOption.onclick=async()=>{
+      companionOption.disabled=true;
+      try{
+        await api('/api/smart-entry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trainingPathway:'external_coach'})});
+        location.replace('/athlete/companion');
+      }catch(error){document.getElementById('companionEntryError').textContent=error.message;companionOption.disabled=false;}
+    };
     window.MWDiag?.snapshot({audience:'athlete',role,access_mode:String(featureAccess.access_mode||''),has_access:featureAccess.has_access===true,current_week:Number(officialWeek),program_status:String(ps.program_status||''),evaluation_complete:Boolean(ps.onboarding_assessment_completed_at)});
     window.mwAssessmentComplete=Boolean(ps.onboarding_assessment_completed_at);
     window.mwAssessmentRequired=hasAthlete&&featureAccess.smart_entry===true&&!window.mwAssessmentComplete;
@@ -4267,6 +4278,11 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   }
   async function loadMe(){
     let d;
+    if(window.MW_COMPANION_PREVIEW){
+      const current=await api('/api/companion',{cache:'no-store'});
+      if(current.pathway==='external_coach'){location.replace('/athlete/companion');return}
+      window.mwCompanionPathway=current.pathway;
+    }
     for(let attempt=1;attempt<=3;attempt++){
       try{d=await api('/api/me',{cache:'no-store'});break}catch(e){
         const status=Number(e?.status||0);

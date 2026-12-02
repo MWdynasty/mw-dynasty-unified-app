@@ -19,18 +19,22 @@ module.exports=async function handler(req,res){
     }
     if(req.method!=='POST')return res.status(405).json({error:'GET or POST only'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
-    // Companion onboarding must not fall through into program assignment.
-    // Until persistent pathway storage and all training guards are integrated,
-    // reject the new pathway before any profile or program mutation.
-    if(b.trainingPathway!=null){
+    const {companionPreview}=require('../lib/mw-companion-runtime');
+    if(companionPreview){
+      const {rpc}=require('../lib/mw-auth');
+      const current=await rpc('mw_training_pathway',token);
+      if(!current)return res.status(403).json({error:'Active athlete session required.'});
       if(b.trainingPathway==='external_coach'){
-        try{resolveTrainingPathway({access,coachConnected:c.coachRelationship?.connected,requestedPathway:b.trainingPathway});}
-        catch(e){return res.status(403).json({error:e.message});}
-        return res.status(409).json({error:'Performance Companion onboarding is not enabled yet.',code:'companion_not_enabled'});
+        if(current==='coach_connected')return res.status(409).json({error:'Your connected coach manages your program.'});
+        return res.status(200).json({pathway:await rpc('mw_enter_companion',token)});
       }
-      if(!['independent','coach_connected'].includes(b.trainingPathway))return res.status(400).json({error:'Invalid training pathway'});
+      if(current==='external_coach')return res.status(409).json({error:'Complete the return-to-Velocity assessment first.'});
+      if(b.trainingPathway!=null && b.trainingPathway!==current)return res.status(409).json({error:'Training pathway does not match current account.'});
+    }else if(b.trainingPathway!=null){
+      if(!['independent','coach_connected','external_coach'].includes(b.trainingPathway))return res.status(400).json({error:'Invalid training pathway'});
       try{resolveTrainingPathway({access,coachConnected:c.coachRelationship?.connected,requestedPathway:b.trainingPathway});}
       catch(e){return res.status(409).json({error:e.message});}
+      if(b.trainingPathway==='external_coach')return res.status(409).json({error:'Performance Companion onboarding is not enabled yet.'});
     }
     const firstName=String(b.firstName||'').trim().slice(0,80),lastName=String(b.lastName||'').trim().slice(0,80);
     const dob=validDate(String(b.dateOfBirth||''));
