@@ -3932,10 +3932,10 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     const officialSourceWeek=String(d.authoritativeProgram?.sourceWeek||ps.source_program_week||officialWeek);
     const featureAccess=d.features?.access||{};window.mwFeatureAccess=featureAccess;
     window.mwCoachConnected=d.coachRelationship?.connected===true;
-    document.getElementById('homeCompanion').hidden=!window.MW_COMPANION_PREVIEW;
-    document.getElementById('companionHistory').hidden=!window.MW_COMPANION_ENABLED;
+    document.getElementById('homeCompanion').hidden=!(window.MW_COMPANION_PREVIEW || window.mwCompanionAvailable);
+    document.getElementById('companionHistory').hidden=!window.mwCompanionAvailable;
     const companionOption=document.getElementById('companionEntry');
-    companionOption.hidden=!(window.MW_COMPANION_ENABLED && window.mwCompanionPathway==='independent' && d.features?.access?.access_mode==='individual_full');
+    companionOption.hidden=!(window.mwCompanionAvailable && window.mwCompanionPathway==='independent' && d.features?.access?.access_mode==='individual_full');
     companionOption.onclick=async()=>{
       companionOption.disabled=true;
       try{
@@ -4280,8 +4280,11 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   }
   async function loadMe(){
     let d;
+    window.mwCompanionAvailable=false;
+    window.mwCompanionPathway=null;
     if(window.MW_COMPANION_ENABLED){
-      const current=await api('/api/companion',{cache:'no-store'});
+      const current=await api('/api/companion',{cache:'no-store'}).catch(()=>({}));
+      window.mwCompanionAvailable=current.available===true || (window.MW_COMPANION_PREVIEW && !!current.pathway);
       if(current.pathway==='external_coach'){location.replace('/athlete/companion');return}
       window.mwCompanionPathway=current.pathway;
     }
