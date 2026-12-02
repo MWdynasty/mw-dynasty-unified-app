@@ -132,7 +132,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.customUserAgent = "MWDynasty-iOS/3.0.16"
+        webView.customUserAgent = "MWDynasty-iOS/3.0.17"
         view.addSubview(webView)
         NSLayoutConstraint.activate([
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -172,9 +172,15 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         loadMWDynasty()
     }
 
-    // Simulator UI testing can select the staging branch without granting
-    // a preview origin access to purchases, notifications or other native bridges.
+    // Simulator and explicitly configured internal TestFlight builds can select
+    // the staging branch without granting that origin access to purchases,
+    // notifications or other privileged native bridges. Public builds omit the
+    // plist key and can only load the production origin below.
     private var companionPreviewHost: String? {
+        if let configured = Bundle.main.object(forInfoDictionaryKey: "MWCompanionPreviewHost") as? String,
+           configured == "mwdynastyunifiedappv31tiered13plusdeploy-git-f-3df147-mw-sprint.vercel.app" {
+            return configured
+        }
         #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.environment["MW_COMPANION_PREVIEW"] == "1" {
             return "mwdynastyunifiedappv31tiered13plusdeploy-git-f-3df147-mw-sprint.vercel.app"
@@ -202,7 +208,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private func showConfigurationMessage() {
         let html = """
-        <!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#05090d;color:#fff;font-family:-apple-system;padding:48px 24px"><h1 style="color:#e9b949">MW DYNASTY</h1><h2>iPhone build is ready for your production URL.</h2><p>Set <b>MWProductionURL</b> in Info.plist to your final HTTPS Vercel/domain URL, then archive the app in Xcode.</p><p style="color:#9fb0bb">App 3.0.16 Â· Build 16</p></body></html>
+        <!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#05090d;color:#fff;font-family:-apple-system;padding:48px 24px"><h1 style="color:#e9b949">MW DYNASTY</h1><h2>iPhone build is ready for your production URL.</h2><p>Set <b>MWProductionURL</b> in Info.plist to your final HTTPS Vercel/domain URL, then archive the app in Xcode.</p><p style="color:#9fb0bb">App 3.0.17 · Build 20</p></body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
     }

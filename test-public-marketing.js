@@ -20,7 +20,7 @@ async function main(){
  try{
   for(const path of ['athlete-system','coach-system','athletes.html','coaches.html','mw-site/athlete.css']){const r=response();await publicSite({method:'GET',headers:{},query:{path}},r);assert.equal(r.statusCode,200)}
   assert.equal(fetches,0);
-  const native=response();await publicSite({method:'GET',headers:{'user-agent':'MWDynasty-iOS/3.0.16'},query:{path:'athlete',source:'native'}},native);assert.equal(native.statusCode,307);assert.equal(native.headers.location,'https://app.mwdynasty.com/athlete?source=native');
+  const native=response();await publicSite({method:'GET',headers:{'user-agent':'MWDynasty-iOS/3.0.17'},query:{path:'athlete',source:'native'}},native);assert.equal(native.statusCode,307);assert.equal(native.headers.location,'https://app.mwdynasty.com/athlete?source=native');
  }finally{global.fetch=originalFetch}
  for(const role of ['athlete','coach']){const r=response();await membership({headers:{},query:{role}},r);assert.equal(r.statusCode,302);assert.equal(r.headers.location,'https://mwdynasty.com/'+(role==='coach'?'coaches':'athletes'));const n=response();await membership({headers:{'user-agent':'MWDynasty-iOS/3'},query:{role}},n);assert.equal(n.headers.location,'https://app.mwdynasty.com/'+role+'/')}
  const hostile=response();await membership({headers:{},query:{role:'https://attacker.example'}},hostile);assert.equal(hostile.headers.location,'https://mwdynasty.com/athletes');
