@@ -87,7 +87,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         loadMWDynasty()
     }
 
-    private func loadMWDynasty() {
+    func openAthleteSignIn() {
+        loadViewIfNeeded()
+        loadMWDynasty(athleteSignIn: true)
+    }
+
+    private func loadMWDynasty(athleteSignIn: Bool = false) {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "MWProductionURL") as? String,
               !raw.contains("REPLACE-WITH"),
               let url = URL(string: raw),
@@ -95,7 +100,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             showConfigurationMessage()
             return
         }
-        var request = URLRequest(url: url)
+        let destination = athleteSignIn ? url.appendingPathComponent("athlete", isDirectory: true) : url
+        var request = URLRequest(url: destination)
         request.cachePolicy = .reloadRevalidatingCacheData
         webView.load(request)
     }
@@ -355,10 +361,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        let failure = error as NSError
+        guard failure.domain != NSURLErrorDomain || failure.code != NSURLErrorCancelled else { return }
         showConnectionError(error.localizedDescription)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let failure = error as NSError
+        guard failure.domain != NSURLErrorDomain || failure.code != NSURLErrorCancelled else { return }
         showConnectionError(error.localizedDescription)
     }
 
