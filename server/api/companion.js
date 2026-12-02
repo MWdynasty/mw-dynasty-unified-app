@@ -13,7 +13,7 @@ module.exports = async (req,res) => {
   }
   if (req.method==='GET') {
     const month=req.query.month;
-    if (month===undefined) return res.json({available:true,pathway:await rpc('mw_training_pathway',token)});
+    if (month===undefined) return res.json({available:true,pathway:await rpc('mw_training_pathway',token),canEnroll:require('../lib/mw-companion-runtime').companionPreview ? undefined : await rpc('mw_companion_can_enroll',token)});
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({error:'Choose a calendar month.'});
     const history=await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
     return res.json({history,evidence:require('../lib/mw-companion-evidence').companionEvidence(history)});

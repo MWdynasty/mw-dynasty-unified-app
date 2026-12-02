@@ -3935,7 +3935,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     document.getElementById('homeCompanion').hidden=!(window.MW_COMPANION_PREVIEW || window.mwCompanionAvailable);
     document.getElementById('companionHistory').hidden=!window.mwCompanionAvailable;
     const companionOption=document.getElementById('companionEntry');
-    companionOption.hidden=!(window.mwCompanionAvailable && window.mwCompanionPathway==='independent' && d.features?.access?.access_mode==='individual_full');
+    companionOption.hidden=!(window.mwCompanionAvailable && (window.mwCompanionCanEnroll ?? (window.mwCompanionPathway==='independent' && d.features?.access?.access_mode==='individual_full')));
     companionOption.onclick=async()=>{
       companionOption.disabled=true;
       try{
@@ -4286,6 +4286,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       const current=await api('/api/companion',{cache:'no-store'}).catch(()=>({}));
       window.mwCompanionAvailable=current.available===true || (window.MW_COMPANION_PREVIEW && !!current.pathway);
       if(current.pathway==='external_coach'){location.replace('/athlete/companion');return}
+      window.mwCompanionCanEnroll=current.canEnroll;
       window.mwCompanionPathway=current.pathway;
     }
     for(let attempt=1;attempt<=3;attempt++){
