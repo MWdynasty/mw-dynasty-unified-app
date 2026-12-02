@@ -16,14 +16,39 @@ async function run(){
     return {ok:true,json:async()=>url.includes('month=')?{history:[]}:{pathway:'external_coach'}};
   };
   const el=id=>w.document.getElementById(id);
+  let recognition;
+  w.SpeechRecognition=class {
+    constructor(){recognition=this;}
+    start(){}
+    stop(){this.onend();}
+    abort(){this.aborted=true;this.onend();}
+  };
   w.extractWorkout=extractWorkout;
   w.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
   await new Promise(resolve=>setImmediate(resolve));
-  el('summary').value='4 x 100m; squat 3 x 5 at 95 lb';
+  el('voice').onclick();
+  const cancelled=recognition;
+  w.dispatchEvent(new w.Event('pagehide'));
+  assert.equal(cancelled.aborted,true);
+  el('voice').onclick();
+  cancelled.onresult({results:[[{transcript:'stale recording'}]]});
+  assert.equal(el('summary').value,'');
+  recognition.onresult({results:[[{transcript:'four by one hundred meters in twelve point five seconds with two minutes rest; squat 3 x 5 at 95 lb'}]]});
+  el('voice').onclick();
   el('log').onsubmit({preventDefault(){}});
   assert.equal(writes.length,0);assert.match(el('quantities').textContent,/4 × 100 m/);
-  await el('confirm').onclick();await el('confirm').onclick();
+  const repFields=el('entryFields').querySelector('details').querySelectorAll('input');
+  assert.equal(repFields[2].value,'120');
+  repFields[1].value='12.7';repFields[1].oninput();
+  assert.equal(writes.length,0);
+  await el('confirm').onclick();
+  assert.equal(repFields[1].disabled,true);
+  await el('confirm').onclick();
   assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
+  assert.equal(writes[0].source,'voice');
+  assert.equal(writes[0].reps[0].time_seconds,12.7);
+  assert.equal(writes[0].reps[1].time_seconds,12.5);
+  assert.equal(writes[0].reps[3].recovery_seconds,120);
   assert.equal(writes[0].sets.length,3);assert.equal(writes[0].confirmed,true);
   assert.equal(extractWorkout('four by one hundred meters in twelve point five seconds').reps[3].time_seconds,12.5);
   assert.equal(extractWorkout('6x200m').reps.length,6);
