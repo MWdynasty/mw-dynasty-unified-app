@@ -24,9 +24,29 @@
     }
     return Array.from(groups,([label,count])=>count+' × '+label).join(' • ')||'Description only. Add distances or sets above to track them separately.';
   }
+  function drawReview(workout){
+    const box=el('reviewCards');box.replaceChildren();
+    function card(title,lines){
+      const section=document.createElement('div');section.className='reviewCard';
+      const h=document.createElement('h3');h.textContent=title;section.append(h);
+      for(const line of lines){const p=document.createElement('p');p.textContent=line;section.append(p);}
+      box.append(section);
+    }
+    const times=workout.reps.map(r=>r.time_seconds).filter(t=>Number.isFinite(t)&&t>0);
+    if(workout.reps.length)card('Sprint / track training',[
+      workout.reps.length+' repetitions · '+workout.reps.reduce((n,r)=>n+(r.distance_m||0),0).toFixed(2).replace(/\.00$/,'')+' m total',
+      times.length===workout.reps.length&&times.length?'Average time: '+(times.reduce((n,t)=>n+t,0)/times.length).toFixed(2)+' s':'Average time: incomplete timing',
+      ...workout.reps.map((r,i)=>'Rep '+(i+1)+' · '+(r.distance_m??'—')+' m · '+(r.time_seconds==null?'Time not recorded':r.time_seconds+' s')+(r.recovery_seconds==null?'':' · '+(r.recovery_seconds/60).toFixed(2).replace(/\.00$/,'')+' min rest'))
+    ]);
+    const groups=new Map();
+    for(const s of workout.sets){const key=s.exercise+' · '+s.reps+' reps at '+s.weight+' '+s.unit;const g=groups.get(key)||{count:0,volume:0,unit:s.unit};g.count++;g.volume+=(s.reps||0)*(s.weight||0);groups.set(key,g);}
+    if(groups.size)card('Strength training',[...Array.from(groups,([k,g])=>g.count+' sets · '+k+' · '+g.volume.toLocaleString()+' '+g.unit+' volume')]);
+    card('Athlete notes',[workout.summary,'Athlete reported · not independently verified']);
+    if(!workout.reps.length&&!workout.sets.length)card('No structured entries detected',['Edit your description or add entries before saving if you want measured performance recorded.']);
+  }
   function reviewEntries(workout){
     const container=el('entryFields');
-    container.replaceChildren();
+    container.replaceChildren();drawReview(workout);
     function editor(entry,title,fields){
       const group=document.createElement('details'), heading=document.createElement('summary');
       heading.textContent=title;
@@ -47,7 +67,7 @@
         input.value=entry[key]??'';
         input.oninput=()=>{
           entry[key]=input.type==='number'?(input.value===''?null:Number(input.value)):input.value;
-          el('quantities').textContent=describe(workout);
+          el('quantities').textContent=describe(workout);drawReview(workout);
         };
         label.append(labelText,input);group.append(label);
       }
@@ -60,29 +80,36 @@
     workout.sets.forEach((set,i)=>editor(set,'Edit set '+(i+1),[
       ['exercise','Exercise'],['reps','Repetitions',1,100,1],['weight','Weight',0,2000],['unit','Unit']
     ]));
+    for(const [label,entries,blank] of [['Add running repetition',workout.reps,{distance_m:null,time_seconds:null,recovery_seconds:null,timing_method:'unknown',intent:'unknown'}],['Add strength set',workout.sets,{exercise:'',reps:null,weight:null,unit:'lb'}]]){
+      const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if(workout.confirmed||entries.length>=200)return;entries.push({...blank});reviewEntries(workout);};container.append(b);
+    }
   }
   function drawCalendar(entries,month){
     const grid=el('calendar'),days=new Map();
-    for(const w of entries)days.set(w.date,(days.get(w.date)||0)+1);
-    grid.replaceChildren();el('allDates').hidden=true;
+    for(const w of entries){const list=days.get(w.date)||[];list.push(w);days.set(w.date,list);}
+    grid.replaceChildren();el('dateResult').textContent='';el('allDates').hidden=true;
     for(const label of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']){
       const title=document.createElement('small');title.textContent=label;grid.append(title);
     }
     const [year,index]=month.split('-').map(Number);
     for(let pad=0;pad<new Date(year,index-1,1).getDay();pad++)grid.append(document.createElement('span'));
     for(let day=1;day<=new Date(year,index,0).getDate();day++){
-      const key=month+'-'+String(day).padStart(2,'0'), count=days.get(key)||0;
-      const cell=document.createElement(count?'button':'span');cell.textContent=String(day);
-      if(count){
-        cell.setAttribute('aria-label',key+' · '+count+' logged practices');
-        cell.onclick=()=>{
-          for(const row of el('history').children){row.hidden=row.dataset.date!==key;row.open=!row.hidden;}
-          el('allDates').hidden=false;
-        };
-      }
+      const key=month+'-'+String(day).padStart(2,'0'), list=days.get(key)||[],count=list.length;
+      const cell=document.createElement('button');cell.type='button';cell.textContent=String(day);
+      cell.dataset.logged=String(count>0);cell.dataset.today=String(key===date);cell.setAttribute('aria-pressed','false');
+      const marks=new Set();
+      for(const w of list){const d=w.details||{};if(d.reps?.length)marks.add('S');if(d.sets?.length)marks.add('L');if(d.category==='recovery')marks.add('R');if(d.reps?.some(r=>r.intent==='competition'))marks.add('C');}
+      if(marks.size){const mark=document.createElement('small');mark.textContent=Array.from(marks).join(' ');cell.append(mark);}
+      const label=count?count+' logged practices':'No practice recorded';
+      cell.setAttribute('aria-label',key+' · '+label);
+      cell.onclick=()=>{
+        for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===cell));
+        for(const row of el('history').children){row.hidden=row.dataset.date!==key;row.open=!row.hidden;}
+        el('dateResult').textContent=key+' · '+label;el('allDates').hidden=false;
+      };
       grid.append(cell);
     }
-    el('allDates').onclick=()=>{for(const row of el('history').children){row.hidden=false;row.open=false;}el('allDates').hidden=true;};
+    el('allDates').onclick=()=>{el('dateResult').textContent='';for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed','false');for(const row of el('history').children){row.hidden=false;row.open=false;}el('allDates').hidden=true;};
   }
   async function history(){
     const request=++requestNumber;
@@ -93,7 +120,9 @@
     if(request!==requestNumber)return;
     drawCalendar(entries,el('month').value);
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
-    el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
+    const volumes={lb:0,kg:0};let setCount=0;
+    for(const w of entries)for(const s of w.details.sets){setCount++;volumes[s.unit]+=s.reps*s.weight;}
+    el('totals').textContent=entries.length+' logged sessions · '+Number(meters.toFixed(2))+' m of recorded running · '+setCount+' strength sets'+Object.entries(volumes).filter(([,v])=>v>0).map(([u,v])=>' · '+Number(v.toFixed(2)).toLocaleString()+' '+u+' lifted').join('');
     if(evidence){
       el('progress').textContent=evidence.fastestRecorded.map(r=>r.label+' · '+r.seconds+' s on '+r.date).join(' • ')||'No timed repetitions recorded this month.';
       for(const change of [...(evidence.trackChanges||[]),...(evidence.strengthChanges||[])]){
@@ -130,6 +159,7 @@
         field.closest('details').open=true;field.reportValidity();return;
       }
     }
+    draft.category=draft.reps.length?(draft.sets.length?'combined':'track'):(draft.sets.length?'strength':draft.category==='recovery'?'recovery':'other');
     el('confirm').disabled=el('edit').disabled=true;
     // Freeze the reviewed payload after the first attempt, even if its response was lost.
     retryID=draft.id;
@@ -171,14 +201,15 @@
       active.abort();
     }
     if(recording){bridge?.postMessage({action:'cancel',id:recording});recording=null;}
-    el('voice').textContent='Dictate workout';
+    el('voice').textContent='Speak your workout';el('voice').disabled=false;el('cancelVoice').hidden=true;
   }
+  el('cancelVoice').onclick=()=>{cancelDictation();status('Recording cancelled.');};
   window.addEventListener('pagehide',cancelDictation);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDictation();});
   window.addEventListener('mw:account-changed',cancelDictation);
   window.mwSmartLogTranscript=result=>{
     if(!recording||result.id!==recording)return;
-    recording=null;el('voice').textContent='Dictate workout';
+    recording=null;el('voice').textContent='Speak your workout';el('voice').disabled=false;el('cancelVoice').hidden=true;
     if(result.error){status(result.error);return;}
     if(el('log').hidden||!result.text)return;
     el('summary').value=(el('summary').value+' '+result.text).trim().slice(0,2000);source='voice';
@@ -188,14 +219,14 @@
   if(bridge){
     el('voice').hidden=false;
     el('voice').onclick=()=>{
-      if(recording){bridge.postMessage({action:'finish',id:recording});return;}
-      recording=crypto.randomUUID();el('voice').textContent='Finish dictation';
+      if(recording){el('voice').disabled=true;status('Processing recording…');bridge.postMessage({action:'finish',id:recording});return;}
+      recording=crypto.randomUUID();el('voice').textContent='Stop recording';el('cancelVoice').hidden=false;
       bridge.postMessage({action:'start',id:recording});status('Listening…');
     };
   }else if(Speech){
     el('voice').hidden=false;
     el('voice').onclick=()=>{
-      if(dictation){dictation.stop();return;}
+      if(dictation){status('Processing recording…');dictation.stop();return;}
       const active=new Speech();
       dictation=active;active.lang='en-US';
       active.onresult=event=>{
@@ -209,10 +240,10 @@
       };
       active.onend=()=>{
         if(dictation!==active)return;
-        dictation=null;el('voice').textContent='Dictate workout';
+        dictation=null;el('voice').textContent='Speak your workout';el('cancelVoice').hidden=true;
       };
       try{
-        active.start();el('voice').textContent='Finish dictation';status('Listening…');
+        active.start();el('voice').textContent='Stop recording';el('cancelVoice').hidden=false;status('Listening…');
       }catch(error){active.onend();status(error.message);}
     };
   }

@@ -26,10 +26,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var voiceText = ""
     private var voiceTap = false
     private var voiceSessionActive = false
+    private var voiceFinishing = false
 
     private func finishSmartLogVoice(error: String? = nil, deliver: Bool = true) {
         guard let id = voiceID else { return }
         voiceID = nil
+        voiceFinishing = false
         voiceEngine.stop()
         if voiceTap { voiceEngine.inputNode.removeTap(onBus: 0); voiceTap = false }
         voiceRequest?.endAudio()
@@ -42,15 +44,34 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
         let text = voiceText
         voiceText = ""
-        guard deliver, webView.url?.path == "/athlete/companion" else { return }
+        guard deliver, let url = webView.url, url.scheme == "https", url.host == (companionPreviewHost ?? "app.mwdynasty.com"), isCompanionPath(url.path) else { return }
         let payload = ["id": id, "text": text, "error": error ?? (text.isEmpty ? "No speech captured. Try again or type your workout." : "")]
         webView.callAsyncJavaScript("window.mwSmartLogTranscript?.(payload)", arguments: ["payload": payload], in: nil, in: .page) { _ in }
+    }
+
+    private func isCompanionPath(_ path: String) -> Bool {
+        return ["/athlete/companion", "/athlete/companion.html", "/athlete/companion/"].contains(path)
+    }
+
+    private func stopSmartLogVoice(id: String) {
+        guard voiceID == id, !voiceFinishing else { return }
+        voiceFinishing = true
+        voiceEngine.stop()
+        if voiceTap { voiceEngine.inputNode.removeTap(onBus: 0); voiceTap = false }
+        guard let request = voiceRequest else { finishSmartLogVoice(); return }
+        request.endAudio()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            if self?.voiceID == id { self?.finishSmartLogVoice() }
+        }
     }
 
     private func smartLogVoice(_ body: [String: Any]) {
         guard let id = body["id"] as? String, UUID(uuidString: id) != nil else { return }
         if body["action"] as? String != "start" {
-            if id == voiceID { finishSmartLogVoice(deliver: body["action"] as? String == "finish") }
+            if id == voiceID {
+                if body["action"] as? String == "finish" { stopSmartLogVoice(id: id) }
+                else { finishSmartLogVoice(deliver: false) }
+            }
             return
         }
         finishSmartLogVoice(deliver: false)
@@ -59,9 +80,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             SFSpeechRecognizer.requestAuthorization { permission in
                 DispatchQueue.main.async {
                     guard let self, self.voiceID == id else { return }
-                    guard mic, permission == .authorized, let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")),
-                          recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
-                        self.finishSmartLogVoice(error: "On-device dictation is unavailable. Type your workout or use keyboard dictation.")
+                    guard mic else { self.finishSmartLogVoice(error: "Microphone access is off. Enable it in iPhone Settings or use keyboard dictation."); return }
+                    guard permission == .authorized else { self.finishSmartLogVoice(error: "Speech Recognition access is off. Enable it in iPhone Settings or use keyboard dictation."); return }
+                    guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
+                        self.finishSmartLogVoice(error: "Private on-device speech is unavailable right now. Use the keyboard microphone or type your workout.")
                         return
                     }
                     do {
@@ -85,13 +107,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                             DispatchQueue.main.async {
                                 guard let self, self.voiceID == id else { return }
                                 if let result { self.voiceText = String(result.bestTranscription.formattedString.prefix(2000)) }
-                                if result?.isFinal == true || error != nil { self.finishSmartLogVoice() }
+                                if result?.isFinal == true { self.finishSmartLogVoice() }
+                                else if error != nil { self.finishSmartLogVoice(error: "Speech recognition was interrupted. Try again or use keyboard dictation.") }
                             }
                         }
                         self.voiceEngine.prepare()
                         try self.voiceEngine.start()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 55) { [weak self] in
-                            if self?.voiceID == id { self?.finishSmartLogVoice() }
+                            if self?.voiceID == id { self?.stopSmartLogVoice(id: id) }
                         }
                     } catch { self.finishSmartLogVoice(error: "Recording could not start. Try again or type your workout.") }
                 }
@@ -219,7 +242,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
               origin.scheme == "https", origin.host == (companionPreviewHost ?? "app.mwdynasty.com"),
               let body = message.body as? [String: Any] else { return }
         if message.name == "mwSmartLogVoice" {
-            guard origin.path == "/athlete/companion", webView.url?.path == origin.path else { return }
+            guard isCompanionPath(origin.path), webView.url?.path == origin.path else { return }
             smartLogVoice(body)
             return
         }
