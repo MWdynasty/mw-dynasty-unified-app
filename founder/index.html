@@ -1507,6 +1507,7 @@ async function renderLaunch(){
   const [d,a]=await Promise.all([api("launch",true),api("ai_company",true)]),gates=d.gates||[],health=d.health||{},website=health.website||{},app=health.app||{};
   const launchTasks=(a.tasks||[]).filter(x=>String(x.source_key||"").startsWith("launch_gate:"));
   const required=gates.filter(x=>x.required),blocked=required.filter(x=>x.status==="blocked"),pending=required.filter(x=>x.status==="pending");
+  const approvalBlockers=required.filter(x=>x.gate_code!=="founder_go_live"&&x.status!=="verified");
   const pct=d.required_total?Math.round((Number(d.required_verified||0)/Number(d.required_total))*100):0;
   const byCategory={};gates.forEach(g=>(byCategory[g.category]||(byCategory[g.category]=[])).push(g));
   $("content").innerHTML='<section class="hero"><div class="brand">FULL LAUNCH READINESS</div><h2>Nothing gets called “ready” until every required gate is verified.</h2><p>This center combines code, billing, website, security, App Store, TestFlight, real-device testing, and final Founder approval into one release decision.</p></section>'+
@@ -1520,7 +1521,7 @@ async function renderLaunch(){
       stat("Founder Gate",d.ready_for_founder_go_live?"READY FOR FINAL APPROVAL":"NOT YET")+
       stat("Full Launch",d.fully_launch_ready?"READY":"NOT READY")+
     '</div>'+
-    '<div class="card" style="margin-top:14px;border-color:'+(d.fully_launch_ready?'#315f42':'#73572a')+'"><div class="brand">'+(d.fully_launch_ready?'GO-LIVE STATUS':'CURRENT RELEASE STATUS')+'</div><h3>'+(d.fully_launch_ready?'MW Dynasty is fully launch-ready.':'MW Dynasty still has required launch gates open.')+'</h3><p class="muted">'+(d.ready_for_founder_go_live?'Every required gate except final Founder approval is verified. The last action is your explicit go-live approval.':'Blocked or pending gates below must be verified with evidence. Automated gates recalculate from live MW data and cannot be manually overridden.')+'</p></div>'+
+    '<div class="card" style="margin-top:14px;border-color:'+(d.fully_launch_ready?'#315f42':'#73572a')+'"><div class="brand">'+(d.fully_launch_ready?'GO-LIVE STATUS':'CURRENT RELEASE STATUS')+'</div><h3>'+(d.fully_launch_ready?'MW Dynasty is fully launch-ready.':'MW Dynasty still has required launch gates open.')+'</h3><p class="muted">'+(d.ready_for_founder_go_live?'Every required gate except final Founder approval is verified. The last action is your explicit go-live approval.':'Approval is unavailable: '+approvalBlockers.length+' required gate'+(approvalBlockers.length===1?' is':'s are')+' still unverified. Review the named blockers below; the final approval button stays disabled until they pass.')+'</p><small>Readiness refreshed '+date(d.generated_at||new Date().toISOString())+'</small></div>'+
     Object.keys(byCategory).map(cat=>sectionHead(cat,"Launch gates for "+cat+".")+
       '<div class="list">'+byCategory[cat].map(g=>{
         const type=g.status==="verified"?"good":g.status==="blocked"?"bad":g.status==="pending"?"warn":"blue";
@@ -1538,7 +1539,8 @@ async function renderLaunch(){
           '</div><div class="heroActions">'+
           (prep&&["queued","in_progress","blocked"].includes(prep.status)&&!prep.requires_approval?'<button class="btn small blue" data-launch-ai="'+esc(prep.id)+'">Run AI Prep</button>':"")+
           (prep&&prep.output_summary?'<button class="btn small" data-launch-ai-view="'+esc(prep.id)+'">View AI Prep</button>':"")+
-          (canEdit&&g.status!=="verified"?'<button class="btn small '+(isFinal?'primary':'good')+'" data-launch-verify="'+esc(g.gate_code)+'" '+(verifyDisabled?'disabled':'')+'>'+(isFinal?'Approve Go-Live':'Record Verification')+'</button>':"")+
+          (canEdit&&g.status!=="verified"?'<button class="btn small '+(isFinal?'primary':'good')+'" data-launch-verify="'+esc(g.gate_code)+'" '+(verifyDisabled?'disabled title="'+esc(approvalBlockers.length+' required gates remain unverified')+'"':'')+'>'+(isFinal?(verifyDisabled?'Approval blocked · '+approvalBlockers.length+' gates remain':'Approve Go-Live'):'Record Verification')+'</button>':"")+
+          (isFinal&&verifyDisabled?'<small class="muted">Resolve all '+approvalBlockers.length+' blockers before approval.</small>':"")+
           (canEdit&&g.status==="verified"&&g.gate_code!=="founder_go_live"?'<button class="btn small" data-launch-reopen="'+esc(g.gate_code)+'">Reopen</button>':"")+
           '</div></div></div>';
       }).join("")+'</div>').join("");
