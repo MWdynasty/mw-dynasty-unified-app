@@ -16,3 +16,8 @@ nav img{width:38px;height:38px;object-fit:contain;border-radius:9px}nav a[href="
 :focus-visible{outline:3px solid #80d2fc;outline-offset:2px}
 
 #voice:not([hidden]) + #keyboardVoice{display:none}#keyboardVoice{color:var(--muted)}#optionalEdits{margin:12px 0}#quantities{color:#f2cd78;font-weight:700}
+
+#calendar button{min-height:44px;background:#101b25;color:inherit;border:1px solid var(--border);font-weight:600}
+#calendar button[data-logged="true"]{color:var(--gold);border-color:var(--gold)}
+#calendar button[aria-pressed="true"]{background:var(--gold);color:#101319}
+html.mw-native,html.mw-native body{touch-action:pan-x pan-y}
