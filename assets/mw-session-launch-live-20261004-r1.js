@@ -8,6 +8,8 @@
   };
   if (!sessionKey || !hasSession()) return;
 
+  const tab = role === 'athlete' && new URLSearchParams(location.search).get('companionView');
+  const sharedTab = tab === 'coach' || tab === 'athlete';
   const css = `
     #mwSessionLaunch{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:
       radial-gradient(circle at 50% 35%,rgba(42,126,171,.22),transparent 28%),
@@ -35,7 +37,7 @@
   `;
   const style = document.createElement('style');
   style.id = 'mw-session-launch-styles';
-  style.textContent = css;
+  style.textContent = css + (sharedTab ? '#mwEnteringLoader{visibility:hidden}#mwSessionLaunch{background:#081119;transition:none}#mwSessionLaunch .mwSessionLaunchOrb,#mwSessionLaunch .mwSessionLaunchTitle,#mwSessionLaunch .mwSessionLaunchLine{display:none}' : '');
   (document.head || document.documentElement).appendChild(style);
   const overlay = document.createElement('div');
   overlay.id = 'mwSessionLaunch';
@@ -48,6 +50,7 @@
     <div class="mwSessionLaunchLine" aria-hidden="true"><i></i></div>
     <button class="mwSessionLaunchRetry" type="button">RETRY LOADING</button>
   </div>`;
+  if (sharedTab) overlay.querySelector('.mwSessionLaunchSub').textContent = tab === 'coach' ? 'Opening Coach Mus…' : 'Opening Profile…';
   (document.body || document.documentElement).appendChild(overlay);
 
   const started = performance.now();
@@ -55,6 +58,7 @@
   const close = () => {
     if (finished) return;
     finished = true;
+    if (sharedTab) { overlay.remove(); style.remove(); return; }
     const wait = Math.max(0, 360 - (performance.now() - started));
     window.setTimeout(() => {
       overlay.classList.add('is-done');
