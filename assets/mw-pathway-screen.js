@@ -27,10 +27,14 @@ window.MWPathwayScreen=(()=>{
     d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt=""><h2 id="modeTitle">Opening your dashboard…</h2>';
     setTimeout(()=>location.replace(destination),matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);
   }
-  function choose(save){
+  function choose(save,current){
     const d=screen();if(d.className==='wait')return;
     d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt="MW Dynasty"><h2 id="modeTitle">Who plans your training?</h2><button data-mode="independent">MW Velocity<small>Follow your MW Dynasty training plan.</small></button><button data-mode="external_coach">Performance Companion<small>Follow your own coach’s plan and log your practice.</small></button><p role="status"></p>';
-    for(const button of d.querySelectorAll('button'))button.onclick=async()=>{
+    if(current){
+      const cancel=document.createElement('button');cancel.textContent='Keep current dashboard';
+      cancel.onclick=()=>d.close();d.append(cancel);
+    }
+    for(const button of d.querySelectorAll('[data-mode]'))button.onclick=async()=>{
       const buttons=d.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
       try{await save(button.dataset.mode);enter(button.dataset.mode==='independent'?'/athlete/':'/athlete/companion');}
       catch(error){d.querySelector('[role=status]').textContent=error.message;buttons.forEach(b=>b.disabled=false);}
