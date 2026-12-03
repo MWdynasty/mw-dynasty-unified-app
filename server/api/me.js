@@ -1,4 +1,4 @@
-const {SUPABASE_URL,SUPABASE_KEY,authenticate,getAccountContext}=require('../lib/mw-auth');
+const {SUPABASE_URL,SUPABASE_KEY,authenticate,getAccountContext,bearer,rpc}=require('../lib/mw-auth');
 const {programWeek}=require('../lib/mw-program-service');
 const {reconcileSeasonPlan,positionForPlan}=require('../lib/mw-season-intelligence');
 const {resolveAuthoritativeState,applyAuthoritativeState}=require('../lib/mw-authoritative-state');
@@ -79,7 +79,10 @@ module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='GET')return res.status(405).json({error:'GET only'});
   try{
-    await refresh(req);
+    const sessionToken=bearer(req);
+    const companion=sessionToken && require('../lib/mw-companion-runtime').companionEnabled &&
+      await rpc('mw_training_pathway',sessionToken)==='external_coach';
+    if(!companion)await refresh(req);
     // /api/me is the Athlete identity endpoint. Authenticate the MW account first,
     // then provide a friendly handoff if it belongs to another MW workspace.
     const c=await getAccountContext(req);
@@ -101,6 +104,10 @@ module.exports=async function handler(req,res){
           coach:isCoach?'/coach/':null
         }
       });
+    }
+    if(companion){
+      const {token,programState,...identity}=c;
+      return res.status(200).json({...identity,programState:null,trainingPathway:'external_coach'});
     }
     if(c.athlete&&c.token){
       // The identity endpoint must remain available even if optional Season

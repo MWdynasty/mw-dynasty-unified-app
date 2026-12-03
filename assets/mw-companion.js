@@ -1,6 +1,20 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
+  function showPanel(){
+    const shared={'#coach':'coach','#profile':'athlete'}[location.hash];
+    if(shared){location.replace('/athlete/?companionView='+shared);return;}
+    const tabs=document.querySelectorAll('nav a');
+    const active=Array.from(tabs).find(tab=>tab.hash===location.hash)?.hash || '#home';
+    for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active.slice(1);
+    for(const tab of tabs){
+      if(tab.hash===active)tab.setAttribute('aria-current','page');
+      else tab.removeAttribute('aria-current');
+    }
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',showPanel);
+  showPanel();
   const day=new Date();
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
@@ -114,6 +128,7 @@
   async function history(){
     const request=++requestNumber;
     for(const line of document.querySelectorAll('[data-companion-change]'))line.remove();
+    el('allDates').hidden=true;el('dateResult').textContent='';
     el('history').replaceChildren();el('calendar').replaceChildren();
     for(const id of ['totals','season','progress','answer'])el(id).textContent='';
     const {history:entries,evidence}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
@@ -145,8 +160,10 @@
       const summary=el('summary').value.trim();
       if(!summary)throw Error('Describe your workout first.');
       draft={...extractWorkout(summary),id:retryID||crypto.randomUUID(),date:el('date').value,summary,source};
-      reviewEntries(draft);
-      el('trackContext').hidden=!draft.reps.length;el('timing').disabled=el('intent').disabled=false;el('timing').value='unknown';el('intent').value='unknown';
+      el('optionalEdits').open=false;reviewEntries(draft);
+      el('trackContext').hidden=!draft.reps.length;el('timing').disabled=el('intent').disabled=false;el('timing').value=/\bhand[- ]timed\b/i.test(summary)?'hand':/\b(electronically timed|electronic timing|fully automatic timing)\b/i.test(summary)?'electronic':'unknown';
+      const intents={'speed endurance':'speed_endurance','top speed':'maximum_velocity','maximum velocity':'maximum_velocity',tempo:'tempo',acceleration:'acceleration',technique:'technical',competition:'competition',recovery:'recovery'};
+      el('intent').value=Object.entries(intents).find(([word])=>summary.toLowerCase().includes(word) && (word!=='recovery'||/recovery (day|run|session)/i.test(summary)))?.[1]||'unknown';
       el('preview').textContent=draft.date+' · '+summary;el('quantities').textContent=describe(draft);
       el('log').hidden=true;el('review').hidden=false;status('');
     }catch(error){status(error.message);}
@@ -159,7 +176,7 @@
         field.closest('details').open=true;field.reportValidity();return;
       }
     }
-    draft.category=draft.reps.length?(draft.sets.length?'combined':'track'):(draft.sets.length?'strength':draft.category==='recovery'?'recovery':'other');
+    if(!draft.confirmed)draft.category=draft.reps.length?(draft.sets.length?'combined':'track'):(draft.sets.length?'strength':draft.category==='recovery'?'recovery':'other');
     el('confirm').disabled=el('edit').disabled=true;
     // Freeze the reviewed payload after the first attempt, even if its response was lost.
     retryID=draft.id;
@@ -172,24 +189,22 @@
     try{
       await api('/api/companion',{method:'POST',body:JSON.stringify({...draft,confirmed:true})});
       retryID=null;el('month').value=draft.date.slice(0,7);el('summary').value='';source='manual';el('edit').onclick();
-      status('Workout saved.');await history();
-    }catch(error){status(error.message);}finally{el('confirm').disabled=el('edit').disabled=false;}
+      status('Workout saved.');await history().catch(()=>status('Workout saved. Reopen Home to refresh your history.'));
+    }catch(error){status('Save was not confirmed. Tap Save practice to retry this same entry. '+error.message);}finally{el('confirm').disabled=false;el('edit').disabled=!!retryID;}
   };
   el('ask').onclick=async()=>{
     el('ask').disabled=true;
     try{
       if(!await window.MWAISharing.ensure(window.MWAccountScope.session()?.access_token))return;
-      const answer=await api('/api/chat',{method:'POST',body:JSON.stringify({month:el('month').value,messages:[{role:'user',content:'Summarize what my training records show this month and suggest one question I could ask my coach.'}]})});
+      const answer=await api('/api/chat',{method:'POST',body:JSON.stringify({month:el('month').value,messages:[{role:'user',content:el('coachQuestion').value.trim() || 'Summarize what my training records show this month and suggest one question I could ask my coach.'}]})});
       el('answer').textContent=answer.text;
     }catch(error){el('answer').textContent=error.message;}finally{el('ask').disabled=false;}
   };
   el('transition').onsubmit=async event=>{
-    event.preventDefault();const form=el('transition'),fields=new FormData(form),button=form.querySelector('button');button.disabled=true;
+    event.preventDefault();const form=el('transition'),button=form.querySelector('button');button.disabled=true;
     try{
-      const data=Object.fromEntries(fields);
-      for(const key of ['years','continuity','speed','race','lifting'])data[key]=Number(data[key]);
-      await api('/api/companion',{method:'POST',body:JSON.stringify({...data,externalEnded:fields.has('ended'),action:'return_to_velocity'})});
-      location.replace('/athlete/');
+      await api('/api/companion',{method:'POST',body:JSON.stringify({action:'choose_mode',mode:'independent'})});
+      window.MWPathwayScreen.enter('/athlete/');
     }catch(error){el('transitionStatus').textContent=error.message;}finally{button.disabled=false;}
   };
   const bridge=window.webkit?.messageHandlers?.mwSmartLogVoice;
@@ -249,7 +264,9 @@
   }
   el('month').onchange=()=>history().catch(error=>status(error.message));
   el('log').hidden=true;
-  api('/api/companion').then(async({pathway,available})=>{
+  api('/api/companion').then(async({pathway,available,canEnroll})=>{
+    el('practiceFocus').hidden=pathway!=='external_coach';
+    for(const note of document.querySelectorAll('.locked'))note.hidden=pathway==='external_coach';
     if(pathway!=='external_coach'){
       const params=new URLSearchParams(location.search);
       if(!params.has('home')&&(!pathway||!params.has('history'))){location.replace('/athlete/');return;}
@@ -257,7 +274,7 @@
       if(params.has('home') && (available===true || window.MW_COMPANION_PREVIEW===true)){
         el('setup').hidden=false;
         const account=await api('/api/me');
-        const eligible=pathway==='independent'&&account.features?.access?.access_mode==='individual_full';
+        const eligible=canEnroll ?? (pathway==='independent'&&account.features?.access?.access_mode==='individual_full');
         el('setupMessage').textContent=eligible
           ? 'Choose this when a coach outside MW Dynasty sets your workouts. You can keep your training history.'
           : 'Try Smart Log below. You can review a practice entry here. Saving requires an independent Athlete account with full individual access.';
@@ -271,13 +288,16 @@
         el('startCompanion').onclick=async()=>{
           el('startCompanion').disabled=true;
           try{
+            if(!window.MW_COMPANION_PREVIEW){location.replace('/athlete/');return;}
             await api('/api/smart-entry',{method:'POST',body:JSON.stringify({trainingPathway:'external_coach'})});
             location.replace('/athlete/companion');
           }catch(error){el('setupMessage').textContent=error.message;el('startCompanion').disabled=false;}
         };
       }
+      if(!el('log').hidden)document.querySelector('[data-panel=log] .locked').hidden=true;
       return history();
     }
-    el('log').hidden=false;return history();
+    el('log').hidden=false;return history().catch(()=>status('History could not load. You can still record practice.'));
   }).catch(error=>status(error.message));
 })();
+
