@@ -70,6 +70,14 @@ module.exports=async function handler(req,res){
       const managementSections=new Set(['finance_costs','people','risk','operations']);
       let data;
       if(section==='programs') data=await rpc(token,'mw_founder_program_control',{});
+      else if(section==='sponsorships'){
+        const [snapshot,seatDetails]=await Promise.all([
+          rpc(token,'mw_founder_os_snapshot',{p_section:'sponsorships'}),
+          rpc(token,'mw_founder_sponsor_seat_detail_snapshot',{})
+        ]);
+        const byPackage=new Map((seatDetails.items||[]).map(x=>[String(x.package_id),Array.isArray(x.seats)?x.seats:[]]));
+        data={...snapshot,items:(snapshot.items||[]).map(x=>({...x,seats:byPackage.get(String(x.id))||[]}))};
+      }
       else if(section==='finance'){
         const [snapshot,stripeResult]=await Promise.all([
           rpc(token,'mw_founder_finance_snapshot',{}),
@@ -123,9 +131,13 @@ module.exports=async function handler(req,res){
         data={...data,release_integrations:{checked_at:new Date().toISOString(),vercel:deploymentSnapshot(),github,app_store_connect:{credentials_present:appStoreCredentialsPresent,mode:appStoreCredentialsPresent?'credentials_configured_unverified':'manual_evidence_only',note:appStoreCredentialsPresent?'Credentials are present, but this dashboard has not verified an App Store Connect API response.':'App Store Connect API is not connected; TestFlight and App Store gates require Founder-entered evidence.'}}};
       }
       if(section==='coaches'||section==='athletes'){
-        const activity=await rpc(token,'mw_founder_account_activity',{});
+        const [activity,identities]=await Promise.all([
+          rpc(token,'mw_founder_account_activity',{}),
+          rpc(token,'mw_founder_account_identity_snapshot',{p_role:section==='coaches'?'coach':'athlete'})
+        ]);
         const byUser=new Map((activity.items||[]).map(x=>[x.user_id,x]));
-        data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byUser.get(x.user_id)||{})}))};
+        const byIdentity=new Map((identities.items||[]).map(x=>[x.user_id,x]));
+        data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byIdentity.get(x.user_id)||{}),...(byUser.get(x.user_id)||{})}))};
       }
       if(section==='website'){
         const [site,app,projects]=await Promise.all([
