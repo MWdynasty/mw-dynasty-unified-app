@@ -143,6 +143,11 @@ includes('server/api/founder.js',"section==='kpi_history'",'Founder KPI history 
 includes('founder/index.html','Run AI Triage','Founder support AI triage control missing');
 includes('founder/index.html','Operating Contribution','Founder finance contribution view missing');
 includes('founder/index.html','Visit → Signup','Founder website conversion funnel missing');
+includes('founder/index.html','Cancellation scheduled','Coach cancellation status must be visible');
+includes('founder/index.html','Access End','Athlete membership access end must be visible');
+includes('founder/index.html','Scheduled to End','Sponsored seat ending status must be visible');
+includes('server/api/founder.js','mw_founder_sponsor_seat_detail_snapshot','Founder sponsorship directory must load individual sponsored-seat details');
+includes('supabase/migrations/20261203000004_founder_account_identity_directory.sql','mw_founder_account_identity_snapshot','Founder account directory identity RPC missing');
 includes('founder/index.html','WEBSITE & GROWTH CENTER','Founder Website & Growth Center missing');
 includes('founder/index.html','MW Website Design Team','Founder Website Design Studio request flow missing');
 includes('founder/index.html','production publishing are not connected yet','Founder website execution connection gap must be visible');

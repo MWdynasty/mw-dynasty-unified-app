@@ -92,6 +92,7 @@ async function api(){
     else if(path.includes('/rest/v1/profiles?'))data=[{user_id:ids.founder,role:'founder_owner',account_status:'active'}];
     else if(path.endsWith('/rpc/mw_founder_os_snapshot'))data={items:[{user_id:ids.coach,name:'Coach Fixture'},{user_id:ids.unused,name:'Unused Fixture'}]};
     else if(path.endsWith('/rpc/mw_founder_account_activity'))data={generated_at:'2026-10-15T12:00Z',items:[{user_id:ids.coach,last_sign_in_at:'2026-10-01T12:00Z',last_active_at:'2026-10-15T11:55Z'},{user_id:ids.unused,last_sign_in_at:null,last_active_at:null},{user_id:ids.athlete,last_active_at:'2026-10-15T11:59Z'}]};
+    else if(path.endsWith('/rpc/mw_founder_account_identity_snapshot'))data={items:[]};
     else throw Error('Unexpected path '+path);
     return {ok:true,json:async()=>data};
    };
