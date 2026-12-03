@@ -64,7 +64,7 @@ module.exports = async function mwGateway(req, res) {
   }
   try {
     if (require('../server/lib/mw-companion-runtime').companionEnabled &&
-        ['me','program','assigned-program','season-plan','season-calendar','pace-chat','athlete/performance'].includes(route)) {
+        ['program','assigned-program','season-plan','season-calendar','pace-chat','athlete/performance'].includes(route)) {
       const {bearer,rpc}=require('../server/lib/mw-auth');
       const token=bearer(req);
       if(token && await rpc('mw_training_pathway',token)==='external_coach'){

@@ -31,6 +31,35 @@ async function checkUrl(url){
     return {url,ok:false,status:0,latency_ms:Date.now()-started,error:e?.name==='AbortError'?'timeout':'unreachable',checked_at:new Date().toISOString()};
   }finally{clearTimeout(timer)}
 }
+async function githubActionsSnapshot(){
+  const checkedAt=new Date().toISOString();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  try{
+    const url='https://api.github.com/repos/MWdynasty/mw-dynasty-unified-app/actions/runs?branch=main&per_page=8';
+    const r=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'MW-Dynasty-Founder-OS/1.0'},signal:controller.signal});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)return {connected:false,checked_at:checkedAt,http_status:r.status,error:r.status===403?'GitHub Actions status is rate limited or requires authorization.':'GitHub Actions status is temporarily unavailable.',runs:[]};
+    const runs=Array.isArray(d.workflow_runs)?d.workflow_runs:[];
+    return {connected:true,checked_at:checkedAt,runs:runs.map(x=>({
+      id:x.id,name:x.name||x.display_title||'GitHub Actions run',event:x.event||null,
+      status:x.status||'unknown',conclusion:x.conclusion||null,branch:x.head_branch||null,
+      commit_sha:x.head_sha||null,created_at:x.created_at||null,updated_at:x.updated_at||null,
+      url:x.html_url||null
+    }))};
+  }catch(e){
+    return {connected:false,checked_at:checkedAt,error:e?.name==='AbortError'?'GitHub Actions status check timed out.':'GitHub Actions status is unreachable.',runs:[]};
+  }finally{clearTimeout(timer)}
+}
+function deploymentSnapshot(){
+  return {
+    environment:process.env.VERCEL_ENV||'unknown',
+    git_ref:process.env.VERCEL_GIT_COMMIT_REF||null,
+    git_sha:process.env.VERCEL_GIT_COMMIT_SHA||null,
+    deployment_id:process.env.VERCEL_DEPLOYMENT_ID||null,
+    url:process.env.VERCEL_URL?`https://${process.env.VERCEL_URL}`:null
+  };
+}
 
 module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
@@ -41,6 +70,14 @@ module.exports=async function handler(req,res){
       const managementSections=new Set(['finance_costs','people','risk','operations']);
       let data;
       if(section==='programs') data=await rpc(token,'mw_founder_program_control',{});
+      else if(section==='sponsorships'){
+        const [snapshot,seatDetails]=await Promise.all([
+          rpc(token,'mw_founder_os_snapshot',{p_section:'sponsorships'}),
+          rpc(token,'mw_founder_sponsor_seat_detail_snapshot',{})
+        ]);
+        const byPackage=new Map((seatDetails.items||[]).map(x=>[String(x.package_id),Array.isArray(x.seats)?x.seats:[]]));
+        data={...snapshot,items:(snapshot.items||[]).map(x=>({...x,seats:byPackage.get(String(x.id))||[]}))};
+      }
       else if(section==='finance'){
         const [snapshot,stripeResult]=await Promise.all([
           rpc(token,'mw_founder_finance_snapshot',{}),
@@ -88,10 +125,19 @@ module.exports=async function handler(req,res){
         data=await rpc(token,'mw_founder_kpi_history',{p_days:90});
       }else if(managementSections.has(section)) data=await rpc(token,'mw_founder_management_snapshot',{p_section:section});
       else data=await rpc(token,'mw_founder_os_snapshot',{p_section:section});
+      if(section==='system'){
+        const github=await githubActionsSnapshot();
+        const appStoreCredentialsPresent=!!(process.env.APP_STORE_CONNECT_ISSUER_ID&&process.env.APP_STORE_CONNECT_KEY_ID&&process.env.APP_STORE_CONNECT_PRIVATE_KEY);
+        data={...data,release_integrations:{checked_at:new Date().toISOString(),vercel:deploymentSnapshot(),github,app_store_connect:{credentials_present:appStoreCredentialsPresent,mode:appStoreCredentialsPresent?'credentials_configured_unverified':'manual_evidence_only',note:appStoreCredentialsPresent?'Credentials are present, but this dashboard has not verified an App Store Connect API response.':'App Store Connect API is not connected; TestFlight and App Store gates require Founder-entered evidence.'}}};
+      }
       if(section==='coaches'||section==='athletes'){
-        const activity=await rpc(token,'mw_founder_account_activity',{});
+        const [activity,identities]=await Promise.all([
+          rpc(token,'mw_founder_account_activity',{}),
+          rpc(token,'mw_founder_account_identity_snapshot',{p_role:section==='coaches'?'coach':'athlete'})
+        ]);
         const byUser=new Map((activity.items||[]).map(x=>[x.user_id,x]));
-        data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byUser.get(x.user_id)||{})}))};
+        const byIdentity=new Map((identities.items||[]).map(x=>[x.user_id,x]));
+        data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byIdentity.get(x.user_id)||{}),...(byUser.get(x.user_id)||{})}))};
       }
       if(section==='website'){
         const [site,app,projects]=await Promise.all([
@@ -223,20 +269,12 @@ module.exports=async function handler(req,res){
     if(action==='review_website_project'){
       const id=clean(b.id,80),decision=clean(b.decision,40);
       if(!id||!['approve_build','approve_publish','cancel','retry_build'].includes(decision))return res.status(400).json({error:'Valid website project decision required.'});
-      const auth=await founderAuth(req);
+      if(['approve_build','retry_build'].includes(decision))return res.status(501).json({error:'Website preview build execution is not connected. This proposal remains a draft; no build was queued.'});
+      if(decision==='approve_publish')return res.status(501).json({error:'Website production publishing is not connected. No production change was approved or deployed.'});
       const existing=one(await rest(token,`founder_website_projects?id=eq.${encodeURIComponent(id)}&select=id,status,preview_url,source_system&limit=1`));
       if(!existing)return res.status(404).json({error:'Website project not found.'});
       const patch={updated_at:new Date().toISOString()};
-      if(decision==='approve_build'){
-        if(!['proposal_ready','failed','blocked_external_editor'].includes(existing.status))return res.status(409).json({error:'This website project is not waiting for build approval.'});
-        patch.status='approved_for_build';patch.approved_build_by=auth.user.id;patch.approved_build_at=new Date().toISOString();patch.last_error=null;
-      }else if(decision==='retry_build'){
-        if(!['failed','blocked_external_editor'].includes(existing.status))return res.status(409).json({error:'Only a blocked or failed website build can be retried.'});
-        patch.status='approved_for_build';patch.approved_build_by=auth.user.id;patch.approved_build_at=new Date().toISOString();patch.last_error=null;
-      }else if(decision==='approve_publish'){
-        if(existing.status!=='preview_ready'||!existing.preview_url)return res.status(409).json({error:'A verified preview must be ready before production publish approval.'});
-        patch.status='approved_for_publish';patch.approved_publish_by=auth.user.id;patch.approved_publish_at=new Date().toISOString();
-      }else if(decision==='cancel'){
+      if(decision==='cancel'){
         if(existing.status==='published')return res.status(409).json({error:'A published website project cannot be cancelled.'});
         patch.status='cancelled';
       }

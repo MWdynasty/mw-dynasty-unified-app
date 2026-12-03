@@ -1,4 +1,5 @@
 (() => {
+  if(document.querySelector('#mwAthleteLoginForm')?.dataset.mwAuthOwner==='shell')return;
   const SUPABASE_URL=window.MW_SUPABASE_URL+'';
   const SUPABASE_KEY=window.MW_SUPABASE_KEY;
   const SESSION_KEY='mwSupabaseSession';
@@ -425,7 +426,13 @@
     const r=await fetch(SUPABASE_URL+'/rest/v1/athlete_settings?on_conflict=athlete_id',{method:'POST',headers:strengthHeaders({'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=representation'}),body:JSON.stringify(payload)});const d=await r.json().catch(()=>[]);if(!r.ok)throw new Error(d?.message||'Settings save failed.');mwRemoteProfile.coachType=payload.coach_visual;applyCoachVisual(payload.coach_visual);localStorage.setItem('mwPrefs',JSON.stringify({voiceSpeed:payload.voice_speed,voiceMode:payload.voice_mode,autoVoice:payload.auto_voice?'on':'off',workoutReminders:payload.workout_reminders?'on':'off',meetReminders:payload.meet_reminders?'on':'off',messageAlerts:payload.message_alerts?'on':'off'}));return d;
   }
   async function loadMe(){
+    if(window.MW_COMPANION_ENABLED){
+      const current=await api('/api/companion',{cache:'no-store'}).catch(()=>null);
+      if(current?.pathway==='external_coach' && !['athlete','coach'].includes(new URLSearchParams(location.search).get('companionView'))){location.replace('/athlete/companion');return}
+    }
     const d=await api('/api/me',{cache:'no-store'});
+    const shared=new URLSearchParams(location.search).get('companionView');
+    if(d.trainingPathway==='external_coach' && !['athlete','coach'].includes(shared)){location.replace('/athlete/companion');return}
     try{
       hydrate(d);
     }catch(e){
@@ -433,6 +440,7 @@
       window.MWDiag?.event('athlete_post_auth_hydration_error',{severity:'error',code:'post_auth_hydration',context:{detail:String(e?.message||e).slice(0,180),errorName:String(e?.name||'Error')}});
       window.mwAthleteBootWarning='Some Athlete features are still loading.';
     }
+    if(d.trainingPathway==='external_coach'){openView(shared);return d;}
     try{await loadSeasonCalendar()}catch(e){console.warn('MW training-year calendar unavailable',e)}
     try{await loadSmartEntry()}catch(e){console.warn('MW Smart Entry sync unavailable',e)}
     try{await loadAthleteSettings()}catch(e){console.warn('MW settings sync unavailable',e)}
@@ -533,6 +541,7 @@
       const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({email,password})});
       const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error_description||d.msg||d.error||'Sign-in failed'),{code:d.error_code||d.code||''});
       authenticated=true;
+      document.querySelector('#mwAuthPassword').value='';
       saveSession(d,document.querySelector('#mwRememberMe')?.checked===true);
       if(websiteCheckoutPlan){await beginWebsiteCheckout(d.access_token);return}
       const enterStarted=performance.now();

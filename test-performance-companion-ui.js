@@ -53,7 +53,18 @@ async function run(){
   assert.equal(extractWorkout('four by one hundred meters in twelve point five seconds').reps[3].time_seconds,12.5);
   assert.equal(extractWorkout('6x200m').reps.length,6);
   assert.equal(extractWorkout('Squat three sets of five at ninety-five pounds').sets[2].weight,95);
+  const spoken=extractWorkout('I had three sets of 200 m and ran 24.5 25.6 and 23.9 with two minutes rest in between');
+  assert.deepEqual(spoken.reps.map(rep=>[rep.distance_m,rep.time_seconds,rep.recovery_seconds]),[[200,24.5,120],[200,25.6,120],[200,23.9,120]]);
   assert.equal(extractWorkout('Easy jog').category,'other');
+  const mixed=extractWorkout('Today I ran three 150-meter sprints in 16.8, 17.1 and 17.3 seconds with six minutes of rest between each rep. I also completed four sets of five squats at 225 pounds. I felt good today.');
+  assert.equal(mixed.category,'combined');
+  assert.deepEqual(mixed.reps.map(r=>r.time_seconds),[16.8,17.1,17.3]);
+  assert.equal(mixed.reps.reduce((n,r)=>n+r.distance_m,0),450);
+  assert.equal((mixed.reps.reduce((n,r)=>n+r.time_seconds,0)/3).toFixed(2),'17.07');
+  assert(mixed.reps.every(r=>r.recovery_seconds===360));
+  assert.equal(mixed.sets.length,4);
+  assert.equal(mixed.sets.reduce((n,s)=>n+s.reps*s.weight,0),4500);
+  assert.equal(extractWorkout('three 150m sprints in 17 seconds').reps[1].time_seconds,null);
   assert.throws(()=>extractWorkout('999 x 200m'));
   assert.equal(el('status').textContent,'Workout saved.');
   for(const [pathway,mode,eligible] of [
