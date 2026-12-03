@@ -257,20 +257,12 @@ module.exports=async function handler(req,res){
     if(action==='review_website_project'){
       const id=clean(b.id,80),decision=clean(b.decision,40);
       if(!id||!['approve_build','approve_publish','cancel','retry_build'].includes(decision))return res.status(400).json({error:'Valid website project decision required.'});
-      const auth=await founderAuth(req);
+      if(['approve_build','retry_build'].includes(decision))return res.status(501).json({error:'Website preview build execution is not connected. This proposal remains a draft; no build was queued.'});
+      if(decision==='approve_publish')return res.status(501).json({error:'Website production publishing is not connected. No production change was approved or deployed.'});
       const existing=one(await rest(token,`founder_website_projects?id=eq.${encodeURIComponent(id)}&select=id,status,preview_url,source_system&limit=1`));
       if(!existing)return res.status(404).json({error:'Website project not found.'});
       const patch={updated_at:new Date().toISOString()};
-      if(decision==='approve_build'){
-        if(!['proposal_ready','failed','blocked_external_editor'].includes(existing.status))return res.status(409).json({error:'This website project is not waiting for build approval.'});
-        patch.status='approved_for_build';patch.approved_build_by=auth.user.id;patch.approved_build_at=new Date().toISOString();patch.last_error=null;
-      }else if(decision==='retry_build'){
-        if(!['failed','blocked_external_editor'].includes(existing.status))return res.status(409).json({error:'Only a blocked or failed website build can be retried.'});
-        patch.status='approved_for_build';patch.approved_build_by=auth.user.id;patch.approved_build_at=new Date().toISOString();patch.last_error=null;
-      }else if(decision==='approve_publish'){
-        if(existing.status!=='preview_ready'||!existing.preview_url)return res.status(409).json({error:'A verified preview must be ready before production publish approval.'});
-        patch.status='approved_for_publish';patch.approved_publish_by=auth.user.id;patch.approved_publish_at=new Date().toISOString();
-      }else if(decision==='cancel'){
+      if(decision==='cancel'){
         if(existing.status==='published')return res.status(409).json({error:'A published website project cannot be cancelled.'});
         patch.status='cancelled';
       }

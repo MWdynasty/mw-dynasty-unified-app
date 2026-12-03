@@ -734,19 +734,19 @@ async function renderWebsite(){
       stat("Page Views",d.page_views_30d||0,"30 days")+
       stat("Website Projects",projects.filter(x=>!["published","cancelled"].includes(x.status)).length,"Active redesign/build work")+
     '</div>'+
-    sectionHead("Website Design Studio","Tell the AI website team what you want. They prepare the redesign, you approve the build, QA verifies a preview, and production publishing stays behind your approval.")+
+    sectionHead("Website Design Studio","The AI team can prepare a proposal. Automated preview builds and production publishing are not connected yet, so approvals here will not change a live website.")+
     '<div class="list">'+(projects.length?projects.map(x=>{
       const changes=Array.isArray(x.proposed_changes)?x.proposed_changes:[];
       const criteria=Array.isArray(x.acceptance_criteria)?x.acceptance_criteria:[];
       let actions='';
-      if(x.status==="proposal_ready")actions+='<button class="btn small good" data-website-decision="approve_build" data-website-id="'+esc(x.id)+'">Approve Build</button>';
-      if(["failed","blocked_external_editor"].includes(x.status))actions+='<button class="btn small blue" data-website-decision="retry_build" data-website-id="'+esc(x.id)+'">Retry Build</button>';
-      if(x.status==="preview_ready"&&x.preview_url)actions+='<a class="btn small blue" href="'+esc(x.preview_url)+'" target="_blank" rel="noopener">Open Preview</a><button class="btn small good" data-website-decision="approve_publish" data-website-id="'+esc(x.id)+'">Approve & Publish</button>';
+      if(x.status==="preview_ready"&&x.preview_url)actions+='<a class="btn small blue" href="'+esc(x.preview_url)+'" target="_blank" rel="noopener">Open Preview</a>';
       if(x.status==="published"&&x.production_url)actions+='<a class="btn small blue" href="'+esc(x.production_url)+'" target="_blank" rel="noopener">Open Live Site</a>';
       if(!["published","cancelled","publishing"].includes(x.status))actions+='<button class="btn small danger" data-website-decision="cancel" data-website-id="'+esc(x.id)+'">Cancel</button>';
+      const executionNote=x.status==="preview_ready"?"Preview is available. Production publishing is not connected.":x.status==="published"?"Published status requires verified production deployment evidence.":x.status==="cancelled"?"This proposal was cancelled.":"Proposal only. The preview build worker is not connected, so no website code has been changed.";
       return '<div class="card"><div class="row" style="padding:0;border:0;background:transparent"><div><div class="brand">'+esc((x.target_scope||"Website").toUpperCase())+'</div><h3 style="margin:6px 0">'+esc(x.title)+'</h3><p class="muted">'+esc(x.proposal_summary||x.request_text||"")+'</p></div><div class="right">'+badge(String(x.status||"requested").replaceAll("_"," "),websiteStatusType(x.status))+'<small>'+date(x.updated_at)+'</small></div></div>'+
         (changes.length?'<div class="card" style="margin-top:10px"><b>Proposed changes</b><p class="muted">'+esc(changes.slice(0,6).map(v=>(v.area?v.area+": ":"")+(v.change||v.reason||"")).join(" · "))+(changes.length>6?" …":"")+'</p></div>':"")+
         (criteria.length?'<small>Acceptance criteria: '+esc(criteria.slice(0,4).join(" · "))+(criteria.length>4?" …":"")+'</small>':"")+
+        '<p class="muted">'+esc(executionNote)+'</p>'+
         (x.last_error?'<p class="status error">'+esc(x.last_error)+'</p>':"")+
         (actions?'<div class="heroActions">'+actions+'</div>':"")+
       '</div>';
@@ -754,7 +754,7 @@ async function renderWebsite(){
     '<div class="grid2" style="margin-top:14px">'+
       '<div>'+sectionHead("Top Pages","Page traffic collected by MW Growth analytics.")+'<div class="list">'+(pages.length?pages.map(x=>'<div class="row"><div><b>'+esc(x.page)+'</b><small>'+esc(x.sessions)+" unique sessions"+'</small></div><div class="right"><b>'+esc(x.views)+'</b><small>views</small></div></div>').join(""):'<div class="card empty">Website analytics will populate as tracked traffic arrives.</div>')+'</div></div>'+
       '<div>'+sectionHead("Funnel Events","Tracked actions across the website and app-entry flow.")+'<div class="list">'+(events.length?events.map(x=>'<div class="row"><div><b>'+esc(String(x.event).replaceAll("_"," "))+'</b></div><div class="right"><b>'+esc(x.count)+'</b></div></div>').join(""):'<div class="card empty">No tracked events yet.</div>')+'</div></div></div>'+
-    '<div class="card" style="margin-top:14px"><b>Production publishing rule</b><p class="muted">AI employees may research, redesign, code, test, and prepare a non-production preview. They may not publish a customer-facing production website change until you approve the verified preview.</p></div>';
+    '<div class="card" style="margin-top:14px"><b>External connections needed</b><p class="muted">The proposal generator is available. The website build worker and production publish connection are not configured, so proposals cannot change public pages yet.</p></div>';
   $("requestWebsiteRedesign").onclick=openWebsiteRedesignModal;
   document.querySelectorAll("[data-website-decision]").forEach(b=>b.onclick=()=>reviewWebsiteProject(b.dataset.websiteId,b.dataset.websiteDecision,b));
 }

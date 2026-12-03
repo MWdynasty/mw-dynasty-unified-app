@@ -145,7 +145,9 @@ includes('founder/index.html','Operating Contribution','Founder finance contribu
 includes('founder/index.html','Visit → Signup','Founder website conversion funnel missing');
 includes('founder/index.html','WEBSITE & GROWTH CENTER','Founder Website & Growth Center missing');
 includes('founder/index.html','MW Website Design Team','Founder Website Design Studio request flow missing');
-includes('founder/index.html','Approve & Publish','Founder website publish approval control missing');
+includes('founder/index.html','production publishing are not connected yet','Founder website execution connection gap must be visible');
+excludes('founder/index.html','data-website-decision="approve_publish"','Website Studio must not present a publish action without a connected publisher');
+includes('server/api/founder.js','Website production publishing is not connected','Website publish API must fail closed without its integration');
 includes('server/api/founder-ai.js',"mode==='website_redesign'",'Founder AI website redesign mode missing');
 includes('server/api/founder-ai.js','Website Design Studio exists inside Founder OS → Website & Growth.','Founder AI capability map missing Website Design Studio');
 includes('server/api/founder-ai.js','Skool Content Center exists inside Founder OS → Skool Content.','Founder AI capability map missing Skool Content Center');
