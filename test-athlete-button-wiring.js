@@ -32,7 +32,7 @@ const genericFamilies=[
 ];
 
 const directIds=[
-  'mwTogglePassword','mwForgotPassword','mwAuthLogin','mwSavePassword','mwAthleteNotificationBell','mwAthleteNotificationPreferences','companionEntry',
+  'mwTogglePassword','mwForgotPassword','mwAuthLogin','mwSavePassword','mwAthleteNotificationBell','mwAthleteNotificationPreferences','changeTrainingMode',
   'mwAthleteThreadBack','mwSendReply','mwAthleteMarkNotificationsRead','clearChat','mic','go',
   'openEntry','encourageMe','faithTalk','mwEditSeasonDates','saveSeasonDatesOnly','assess','backCoach','mwPracticeLaunch',
   'askStrength','saveStrengthPerformance','finishStrengthAsPrescribed','finishStrengthModified',

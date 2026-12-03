@@ -31,6 +31,35 @@ async function checkUrl(url){
     return {url,ok:false,status:0,latency_ms:Date.now()-started,error:e?.name==='AbortError'?'timeout':'unreachable',checked_at:new Date().toISOString()};
   }finally{clearTimeout(timer)}
 }
+async function githubActionsSnapshot(){
+  const checkedAt=new Date().toISOString();
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  try{
+    const url='https://api.github.com/repos/MWdynasty/mw-dynasty-unified-app/actions/runs?branch=main&per_page=8';
+    const r=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'MW-Dynasty-Founder-OS/1.0'},signal:controller.signal});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)return {connected:false,checked_at:checkedAt,http_status:r.status,error:r.status===403?'GitHub Actions status is rate limited or requires authorization.':'GitHub Actions status is temporarily unavailable.',runs:[]};
+    const runs=Array.isArray(d.workflow_runs)?d.workflow_runs:[];
+    return {connected:true,checked_at:checkedAt,runs:runs.map(x=>({
+      id:x.id,name:x.name||x.display_title||'GitHub Actions run',event:x.event||null,
+      status:x.status||'unknown',conclusion:x.conclusion||null,branch:x.head_branch||null,
+      commit_sha:x.head_sha||null,created_at:x.created_at||null,updated_at:x.updated_at||null,
+      url:x.html_url||null
+    }))};
+  }catch(e){
+    return {connected:false,checked_at:checkedAt,error:e?.name==='AbortError'?'GitHub Actions status check timed out.':'GitHub Actions status is unreachable.',runs:[]};
+  }finally{clearTimeout(timer)}
+}
+function deploymentSnapshot(){
+  return {
+    environment:process.env.VERCEL_ENV||'unknown',
+    git_ref:process.env.VERCEL_GIT_COMMIT_REF||null,
+    git_sha:process.env.VERCEL_GIT_COMMIT_SHA||null,
+    deployment_id:process.env.VERCEL_DEPLOYMENT_ID||null,
+    url:process.env.VERCEL_URL?`https://${process.env.VERCEL_URL}`:null
+  };
+}
 
 module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
@@ -88,6 +117,11 @@ module.exports=async function handler(req,res){
         data=await rpc(token,'mw_founder_kpi_history',{p_days:90});
       }else if(managementSections.has(section)) data=await rpc(token,'mw_founder_management_snapshot',{p_section:section});
       else data=await rpc(token,'mw_founder_os_snapshot',{p_section:section});
+      if(section==='system'){
+        const github=await githubActionsSnapshot();
+        const appStoreCredentialsPresent=!!(process.env.APP_STORE_CONNECT_ISSUER_ID&&process.env.APP_STORE_CONNECT_KEY_ID&&process.env.APP_STORE_CONNECT_PRIVATE_KEY);
+        data={...data,release_integrations:{checked_at:new Date().toISOString(),vercel:deploymentSnapshot(),github,app_store_connect:{credentials_present:appStoreCredentialsPresent,mode:appStoreCredentialsPresent?'credentials_configured_unverified':'manual_evidence_only',note:appStoreCredentialsPresent?'Credentials are present, but this dashboard has not verified an App Store Connect API response.':'App Store Connect API is not connected; TestFlight and App Store gates require Founder-entered evidence.'}}};
+      }
       if(section==='coaches'||section==='athletes'){
         const activity=await rpc(token,'mw_founder_account_activity',{});
         const byUser=new Map((activity.items||[]).map(x=>[x.user_id,x]));
