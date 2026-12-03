@@ -1770,6 +1770,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
   <div><small>MW VELOCITY — ATHLETE</small><h2 id="mwProfileDisplayName">Athlete</h2><span id="mwProfileEventLine">SPRINT PERFORMANCE</span></div>
 </div>
 
+<section class="mwProfileSection" id="profileTrainingMode" hidden><h3>Training dashboard</h3><p id="currentTrainingMode"></p><button class="save" type="button" id="changeTrainingMode">Switch dashboard</button></section>
 <details class="mwProfileSection" open>
 <summary><span>ATHLETE DETAILS</span><small>EDIT</small></summary>
 <div class="profilegrid">
@@ -1953,7 +1954,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 #progress .mwKidAction span{font-size:24px;line-height:1}
 #progress .mwKidDetailsContent .mwVelocityInsights{margin-top:0}
 #progress .mwKidDetailsContent .mwProgressSection{margin-top:12px}
-</style><section class="view" id="settings"><div class="top"><div><div class="logo"><b>MW</b> SETTINGS</div><div class="sub">YOUR MW EXPERIENCE</div><button type="button" id="changeTrainingMode" hidden>Change training mode</button><a id="companionHistory" hidden href="/athlete/companion?history=1">External practice history</a></div><button class="gearBtn" data-open="home">×</button></div><div class="settingGroup"><h3>YOUR COACH MUS</h3><button type="button" class="accountLink" id="mwAISharingSettings">AI &amp; DATA SHARING</button><div class="lockNote">Coach Mus uses the MW male voice.</div></div><div class="settingGroup"><h3>COACH MUS VOICE</h3><div class="settingRow"><label>VOICE SPEED</label><select id="voiceSpeed"><option value="0.9">0.9× Relaxed</option><option value="1" selected>1.0× Natural</option><option value="1.1">1.1× Quick</option><option value="1.2">1.2× Fast</option></select></div><div class="settingRow"><label>VOICE RESPONSE</label><select id="voiceMode"><option value="fast" selected>Fast — start speaking sooner</option><option value="standard">Standard — full response audio</option></select></div><div class="settingRow"><label>COACH VOICE</label><select id="autoVoice"><option value="off">Read Aloud only</option></select></div></div><div class="settingGroup"><h3>ACCOUNT & ALERTS</h3><div class="settingRow" style="display:none"><label>WORKOUT REMINDERS</label><select id="workoutReminders"><option value="on" selected>On</option><option value="off">Off</option></select></div><div class="settingRow" style="display:none"><label>MEET REMINDERS</label><select id="meetReminders"><option value="on" selected>On</option><option value="off">Off</option></select></div><div class="settingRow"><label>IN-APP MESSAGE ALERTS</label><select id="messageAlerts"><option value="on" selected>On</option><option value="off">Off</option></select><small>Controls unread Coach-message alerts inside MW Dynasty.</small></div></div><div class="settingGroup"><h3>MEMBERSHIP</h3><div class="lockNote"><b id="mwAthleteMembershipPrice">MW Athlete · $19/month</b><br><span id="mwAthleteBillingStatus">Loading secure membership status…</span></div><button type="button" class="accountLink" id="mwContinueSelfPay" style="display:none;margin-top:10px">CONTINUE ON MY OWN</button><div class="lockNote" id="mwBillingTransitionNote" style="display:none;margin-top:10px"></div></div><div class="settingGroup"><h3>HELP & ACCOUNT</h3><div class="lockNote">MW Dynasty 3.0.16 · iOS Build 16</div><div class="accountLinkGrid"><button type="button" class="accountLink" id="helpCenterBtn">HELP CENTER</button><button type="button" class="accountLink" id="reportIssueBtn">REPORT A PROBLEM</button><button type="button" class="accountLink" id="privacyBtn">PRIVACY</button><button type="button" class="accountLink" id="termsBtn">TERMS</button><button type="button" class="accountLink" id="deleteAccountBtn">DELETE ACCOUNT</button></div></div><div class="settingGroup"><h3>LAUNCH DIAGNOSTICS</h3><div class="lockNote" id="mwDiagnosticsStatus">TestFlight diagnostics are active on iPhone builds. MW records only non-sensitive technical events.</div><button type="button" class="accountLink" id="mwDiagnosticsSend" style="margin-top:10px">SEND DIAGNOSTICS NOW</button></div><div class="settingGroup"><h3>PROGRAM PROGRESSION</h3><div class="lockNote"><b>MW-controlled progression.</b><br>Your official week is synced from MW Dynasty. Athletes cannot unlock future weeks or change progression rules.</div></div><button id="saveSettings" class="save">SAVE SETTINGS</button><button id="replayTour" class="entryGhost">REPLAY APP TUTORIAL</button><button id="mwSignOut" class="mwSignOut">SIGN OUT</button></section>
+</style><section class="view" id="settings"><div class="top"><div><div class="logo"><b>MW</b> SETTINGS</div><div class="sub">YOUR MW EXPERIENCE</div><a id="companionHistory" hidden href="/athlete/companion?history=1">External practice history</a></div><button class="gearBtn" data-open="home">×</button></div><div class="settingGroup"><h3>YOUR COACH MUS</h3><button type="button" class="accountLink" id="mwAISharingSettings">AI &amp; DATA SHARING</button><div class="lockNote">Coach Mus uses the MW male voice.</div></div><div class="settingGroup"><h3>COACH MUS VOICE</h3><div class="settingRow"><label>VOICE SPEED</label><select id="voiceSpeed"><option value="0.9">0.9× Relaxed</option><option value="1" selected>1.0× Natural</option><option value="1.1">1.1× Quick</option><option value="1.2">1.2× Fast</option></select></div><div class="settingRow"><label>VOICE RESPONSE</label><select id="voiceMode"><option value="fast" selected>Fast — start speaking sooner</option><option value="standard">Standard — full response audio</option></select></div><div class="settingRow"><label>COACH VOICE</label><select id="autoVoice"><option value="off">Read Aloud only</option></select></div></div><div class="settingGroup"><h3>ACCOUNT & ALERTS</h3><div class="settingRow" style="display:none"><label>WORKOUT REMINDERS</label><select id="workoutReminders"><option value="on" selected>On</option><option value="off">Off</option></select></div><div class="settingRow" style="display:none"><label>MEET REMINDERS</label><select id="meetReminders"><option value="on" selected>On</option><option value="off">Off</option></select></div><div class="settingRow"><label>IN-APP MESSAGE ALERTS</label><select id="messageAlerts"><option value="on" selected>On</option><option value="off">Off</option></select><small>Controls unread Coach-message alerts inside MW Dynasty.</small></div></div><div class="settingGroup"><h3>MEMBERSHIP</h3><div class="lockNote"><b id="mwAthleteMembershipPrice">MW Athlete · $19/month</b><br><span id="mwAthleteBillingStatus">Loading secure membership status…</span></div><button type="button" class="accountLink" id="mwContinueSelfPay" style="display:none;margin-top:10px">CONTINUE ON MY OWN</button><div class="lockNote" id="mwBillingTransitionNote" style="display:none;margin-top:10px"></div></div><div class="settingGroup"><h3>HELP & ACCOUNT</h3><div class="lockNote">MW Dynasty 3.0.16 · iOS Build 16</div><div class="accountLinkGrid"><button type="button" class="accountLink" id="helpCenterBtn">HELP CENTER</button><button type="button" class="accountLink" id="reportIssueBtn">REPORT A PROBLEM</button><button type="button" class="accountLink" id="privacyBtn">PRIVACY</button><button type="button" class="accountLink" id="termsBtn">TERMS</button><button type="button" class="accountLink" id="deleteAccountBtn">DELETE ACCOUNT</button></div></div><div class="settingGroup"><h3>LAUNCH DIAGNOSTICS</h3><div class="lockNote" id="mwDiagnosticsStatus">TestFlight diagnostics are active on iPhone builds. MW records only non-sensitive technical events.</div><button type="button" class="accountLink" id="mwDiagnosticsSend" style="margin-top:10px">SEND DIAGNOSTICS NOW</button></div><div class="settingGroup"><h3>PROGRAM PROGRESSION</h3><div class="lockNote"><b>MW-controlled progression.</b><br>Your official week is synced from MW Dynasty. Athletes cannot unlock future weeks or change progression rules.</div></div><button id="saveSettings" class="save">SAVE SETTINGS</button><button id="replayTour" class="entryGhost">REPLAY APP TUTORIAL</button><button id="mwSignOut" class="mwSignOut">SIGN OUT</button></section>
 </main>
 
 <div class="tourOverlay" id="mwTour" aria-modal="true" role="dialog" aria-label="MW Dynasty guided app tour">
@@ -2233,6 +2234,10 @@ async function mwRenderAthleteSchedule(){
   }catch(e){root.innerHTML=`<div class="card"><h2>Schedule unavailable</h2><p class="muted">${mwEsc(e.message||'Please try again.')}</p><button class="save" onclick="mwRenderAthleteSchedule()">TRY AGAIN</button></div>`}
 }
 function openView(id,pushHistory=false){
+  if(window.mwSharedAthleteView){
+    const destination={home:'home',workouts:'log',progress:'progress'}[id];
+    if(destination){location.assign('/athlete/companion#'+destination);return;}
+  }
   if(id!=='coach')window.mwStopAthleteVoice?.();
   window.mwCloseAthleteHomeMenu?.();
   const access=window.mwFeatureAccess||{};
@@ -3935,9 +3940,12 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     window.mwCoachConnected=d.coachRelationship?.connected===true;
     const modeButton=document.getElementById('changeTrainingMode');
     const canChoose=window.mwCompanionAvailable && window.mwCompanionCanEnroll===true;
-    modeButton.hidden=!canChoose;
-    window.mwChooseTrainingMode=()=>window.MWPathwayScreen.choose(mode=>api('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'choose_mode',mode})}));
-    modeButton.onclick=()=>window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode();
+    const companion=d.trainingPathway==='external_coach';
+    document.getElementById('profileTrainingMode').hidden=!(canChoose||companion);
+    document.getElementById('currentTrainingMode').textContent=companion?'Performance Companion':'MW Velocity';
+    if(companion){document.querySelector('#athlete .mwProfileIdentity small').textContent='PERFORMANCE COMPANION · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
+    window.mwChooseTrainingMode=(current)=>window.MWPathwayScreen.choose(mode=>api('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'choose_mode',mode})}),current);
+    modeButton.onclick=()=>!companion && window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode(companion?'external_coach':'independent');
     document.getElementById('companionHistory').hidden=!window.mwCompanionAvailable;
     window.MWDiag?.snapshot({audience:'athlete',role,access_mode:String(featureAccess.access_mode||''),has_access:featureAccess.has_access===true,current_week:Number(officialWeek),program_status:String(ps.program_status||''),evaluation_complete:Boolean(ps.onboarding_assessment_completed_at)});
     window.mwAssessmentComplete=Boolean(ps.onboarding_assessment_completed_at);
@@ -4131,6 +4139,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     }
 
     // First paid entry: identity is already created. Evaluation comes before the tutorial.
+    if(companion && window.mwSharedAthleteView){openView(window.mwSharedAthleteView);return;}
     if(!restoredToolView){
       if(hasAthlete&&window.mwDobRequired)setTimeout(()=>mwPromptDobVerification(),350);
       else if(hasAthlete&&featureAccess.mw_training_system===true&&window.mwAssessmentRequired){
@@ -4283,7 +4292,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     if(window.MW_COMPANION_ENABLED){
       const current=await api('/api/companion',{cache:'no-store'}).catch(()=>({}));
       window.mwCompanionAvailable=current.available===true || (window.MW_COMPANION_PREVIEW && !!current.pathway);
-      if(current.pathway==='external_coach'){location.replace('/athlete/companion');return}
+
       window.mwVelocityChosen=current.velocityChosen;
       window.mwCompanionCanEnroll=current.canEnroll;
       window.mwCompanionPathway=current.pathway;
@@ -4295,6 +4304,13 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
         await new Promise(r=>setTimeout(r,350*attempt));
       }
     }
+    const companion=d.trainingPathway==='external_coach'||window.mwCompanionPathway==='external_coach';
+    window.mwSharedAthleteView=null;
+    if(companion){
+      const requested=new URLSearchParams(location.search).get('companionView');
+      if(!['coach','athlete'].includes(requested)){location.replace('/athlete/companion');return;}
+      window.mwSharedAthleteView=requested;d.trainingPathway='external_coach';
+    }
     window.MWAccountActivity?.start(d.profile?.role);
     try{
       hydrate(d);
@@ -4302,6 +4318,12 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       console.error('MW post-auth hydration issue',e);
       window.MWDiag?.event('athlete_post_auth_hydration_error',{severity:'error',code:'post_auth_hydration',context:{message:String(e?.message||e).slice(0,180)}});
       window.mwAthleteBootWarning='Some Athlete features are still loading.';
+    }
+    if(companion){
+      openView(window.mwSharedAthleteView);
+      document.querySelector('#coach .mwPlacementLine')?.setAttribute('hidden','');
+      document.querySelector('#coach .mwSmartEntryOneBox')?.setAttribute('hidden','');
+      return d;
     }
     try{await loadSeasonCalendar()}catch(e){console.warn('MW training-year calendar unavailable',e)}
     try{await loadSmartEntry()}catch(e){console.warn('MW Smart Entry sync unavailable',e)}
