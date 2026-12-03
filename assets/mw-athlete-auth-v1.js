@@ -428,9 +428,11 @@
   async function loadMe(){
     if(window.MW_COMPANION_ENABLED){
       const current=await api('/api/companion',{cache:'no-store'}).catch(()=>null);
-      if(current?.pathway==='external_coach'){location.replace('/athlete/companion');return}
+      if(current?.pathway==='external_coach' && !['athlete','coach'].includes(new URLSearchParams(location.search).get('companionView'))){location.replace('/athlete/companion');return}
     }
     const d=await api('/api/me',{cache:'no-store'});
+    const shared=new URLSearchParams(location.search).get('companionView');
+    if(d.trainingPathway==='external_coach' && !['athlete','coach'].includes(shared)){location.replace('/athlete/companion');return}
     try{
       hydrate(d);
     }catch(e){
@@ -438,6 +440,7 @@
       window.MWDiag?.event('athlete_post_auth_hydration_error',{severity:'error',code:'post_auth_hydration',context:{detail:String(e?.message||e).slice(0,180),errorName:String(e?.name||'Error')}});
       window.mwAthleteBootWarning='Some Athlete features are still loading.';
     }
+    if(d.trainingPathway==='external_coach'){openView(shared);return d;}
     try{await loadSeasonCalendar()}catch(e){console.warn('MW training-year calendar unavailable',e)}
     try{await loadSmartEntry()}catch(e){console.warn('MW Smart Entry sync unavailable',e)}
     try{await loadAthleteSettings()}catch(e){console.warn('MW settings sync unavailable',e)}
