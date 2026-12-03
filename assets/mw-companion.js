@@ -2,6 +2,8 @@
 (() => {
   const el=id=>document.getElementById(id);
   function showPanel(){
+    const shared={'#coach':'coach','#profile':'athlete'}[location.hash];
+    if(shared){location.replace('/athlete/?companionView='+shared);return;}
     const tabs=document.querySelectorAll('nav a');
     const active=Array.from(tabs).find(tab=>tab.hash===location.hash)?.hash || '#home';
     for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active.slice(1);
