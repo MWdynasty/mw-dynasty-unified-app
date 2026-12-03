@@ -2124,8 +2124,8 @@ function mwPromptDobVerification(){
     if(dob>mwMaxEligibleDob()){state.style.display='block';state.textContent='MW Dynasty athlete accounts require age 13 or older.';return}
     btn.disabled=true;btn.textContent='VERIFYING…';state.style.display='block';state.textContent='';
     try{
-      const s=sess();if(!s?.access_token)throw new Error('Sign in again to verify your age.');
-      const r=await fetch(window.MW_SUPABASE_URL+'/rest/v1/rpc/mw_set_athlete_date_of_birth',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({p_date_of_birth:dob})});
+      const token=window.mwGetSessionToken?.()||'';if(!token)throw new Error('Sign in again to verify your age.');
+      const r=await fetch(window.MW_SUPABASE_URL+'/rest/v1/rpc/mw_set_athlete_date_of_birth',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({p_date_of_birth:dob})});
       const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||d.error||'Age verification failed.');
       window.mwDobRequired=false;if(window.mwRemoteProfile)window.mwRemoteProfile.dateOfBirth=dob;
       state.textContent='✓ Age verified.';setTimeout(()=>c(),450)
@@ -2591,9 +2591,9 @@ function mwTrackSessionSamples(rows){
 }
 async function loadAthletePerformanceIntelligence(){
  const trackSignal=document.getElementById('mwAthleteTrackSignal'),strengthSignal=document.getElementById('mwAthleteStrengthSignal');
- const session=sess();if(!session?.access_token)return;
+ const token=window.mwGetSessionToken?.()||'';if(!token)return;
  try{
-  const response=await fetch('/api/athlete/performance',{headers:{Authorization:'Bearer '+session.access_token}});
+  const response=await fetch('/api/athlete/performance',{headers:{Authorization:'Bearer '+token}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)return;
   if(trackSignal&&data.track){trackSignal.textContent=data.track.label||'Building a baseline';trackSignal.dataset.status=data.track.status||'need_data';}
