@@ -86,21 +86,26 @@
     for(let pad=0;pad<new Date(year,index-1,1).getDay();pad++)grid.append(document.createElement('span'));
     for(let day=1;day<=new Date(year,index,0).getDate();day++){
       const key=month+'-'+String(day).padStart(2,'0'), count=days.get(key)||0;
-      const cell=document.createElement(count?'button':'span');cell.textContent=String(day);
-      if(count){
-        cell.setAttribute('aria-label',key+' · '+count+' logged practices');
-        cell.onclick=()=>{
-          for(const row of el('history').children){row.hidden=row.dataset.date!==key;row.open=!row.hidden;}
-          el('allDates').hidden=false;
-        };
-      }
+      const cell=document.createElement('button');cell.type='button';cell.textContent=String(day);
+      const label=new Date(year,index-1,day).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
+      const result=count ? count+' logged '+(count===1?'practice':'practices') : 'No practice logged';
+      cell.dataset.logged=String(count>0);
+      cell.setAttribute('aria-label',label+' · '+result);
+      cell.setAttribute('aria-pressed','false');
+      cell.onclick=()=>{
+        for(const button of grid.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===cell));
+        for(const row of el('history').children){row.hidden=row.dataset.date!==key;row.open=!row.hidden;}
+        el('dateResult').textContent=result+' on '+label+'.';
+        el('allDates').hidden=false;
+      };
       grid.append(cell);
     }
-    el('allDates').onclick=()=>{for(const row of el('history').children){row.hidden=false;row.open=false;}el('allDates').hidden=true;};
+    el('allDates').onclick=()=>{el('dateResult').textContent='';for(const button of grid.querySelectorAll('button'))button.setAttribute('aria-pressed','false');for(const row of el('history').children){row.hidden=false;row.open=false;}el('allDates').hidden=true;};
   }
   async function history(){
     const request=++requestNumber;
     for(const line of document.querySelectorAll('[data-companion-change]'))line.remove();
+    el('allDates').hidden=true;el('dateResult').textContent='';
     el('history').replaceChildren();el('calendar').replaceChildren();
     for(const id of ['totals','season','progress','answer'])el(id).textContent='';
     const {history:entries,evidence}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
