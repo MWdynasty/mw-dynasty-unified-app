@@ -91,15 +91,17 @@ Deno.serve(async(req:Request)=>{
         });
         const d=await r.json().catch(()=>({}));
         if(!r.ok)throw new Error(d?.error||`Worker failed (${r.status})`);
+        const dispositions=["completed_internal","blocked_evidence","founder_required","specialist_required"];
+        const disposition=dispositions.includes(String(d?.disposition))?String(d.disposition):"blocked_evidence";
         await rpc("mw_autonomy_record_task_result",{
           p_task_id:String(task.id),
           p_cycle_id:cycleId,
           p_output:String(d?.answer||""),
           p_model:String(d?.model||"gpt-5.6-sol"),
           p_review:d?.review||null,
-          p_disposition:String(d?.disposition||"blocked_evidence")
+          p_disposition:disposition
         });
-        return {task_id:task.id,status:"completed"};
+        return {task_id:task.id,status:disposition};
       }catch(e){
         const message=e instanceof Error?e.message:"Autonomous task failed";
         await rpc("mw_autonomy_fail_task",{
@@ -112,9 +114,12 @@ Deno.serve(async(req:Request)=>{
     };
 
     const results=await Promise.all(tasks.map(runOne));
-    const completed=results.filter(x=>x.status==="completed").length;
-    const failed=results.length-completed;
-    return J({ok:failed===0,status:failed?"partial":"completed",cycle_id:cycleId,claimed:tasks.length,completed,failed,results});
+    const completed=results.filter(x=>x.status==="completed_internal").length;
+    const failed=results.filter(x=>x.status==="failed").length;
+    const blocked=results.filter(x=>x.status==="blocked_evidence").length;
+    const founder_required=results.filter(x=>x.status==="founder_required").length;
+    const specialist_required=results.filter(x=>x.status==="specialist_required").length;
+    return J({ok:failed===0,status:completed===tasks.length?"completed":"partial",cycle_id:cycleId,claimed:tasks.length,completed,failed,blocked,founder_required,specialist_required,results});
   }catch(e){
     console.error("MW Founder autonomy loop error",e);
     return J({ok:false,error:e instanceof Error?e.message:"Autonomy loop failed."},500);
