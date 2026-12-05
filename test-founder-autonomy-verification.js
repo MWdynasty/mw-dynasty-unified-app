@@ -21,3 +21,9 @@ test('loop separates blocked and approval-required tasks from completions',()=>{
   }
   assert.match(loop,/status:completed===tasks.length\?"completed":"partial"/);
 });
+
+test('Chief of Staff review is assigned to QA and empty work fails closed',()=>{
+  assert.ok(source.includes("if(agent?.code==='chief_of_staff')return {code:'release_qa'"));
+  assert.ok(source.includes("if(!usableOutput&&disposition==='completed_internal')disposition='blocked_evidence'"));
+  assert.ok(source.includes("typeof primaryResult?.output==='string'"));
+});
