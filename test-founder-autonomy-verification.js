@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const worker=require('./server/api/founder-autonomous-task');
-const source=fs.readFileSync(require.resolve('./server/api/founder-autonomous-task'),'utf8');
+const source=fs.readFileSync(require.resolve('./supabase/functions/_shared/founder-autonomous-task.mjs'),'utf8');
 const loop=fs.readFileSync('supabase/functions/mw-founder-autonomy-loop/index.ts','utf8');
 test('worker is loadable and required peer review fails closed',()=>{
   assert.equal(typeof worker,'function');
@@ -43,7 +43,9 @@ test('Chief of Staff review is assigned to QA and empty work fails closed',()=>{
      if(reply instanceof Error)throw reply;
      return {ok:true,json:async()=>({output_text:typeof reply==='string'?reply:JSON.stringify(reply)})};
    }};
-   vm.runInNewContext(isolatedSource,sandbox);
+   const vmSource=isolatedSource.replace(/^import .*;$/gm,'').replace('export default ','module.exports=').replace('export const forWorkerDigest=','module.exports.forWorkerDigest=');
+   Object.assign(sandbox,{createHash:crypto.createHash,timingSafeEqual:crypto.timingSafeEqual});
+   vm.runInNewContext(vmSource,sandbox);
    let status,body;
    const res={setHeader(){},status(n){status=n;return this},json(x){body=x;return this}};
    await sandbox.module.exports({method:'POST',headers:{authorization:'Bearer '+secret},body:{task:{id:'test-task',title:'Prepare internal briefing',priority:'high',...taskOverrides},agent:{code:'chief_of_staff',title:'Chief of Staff AI'}}},res);
@@ -77,7 +79,7 @@ test('Chief of Staff review is assigned to QA and empty work fails closed',()=>{
 test('scheduler refuses mismatched or unverified worker completions',()=>{
   // Exercise the exact validation block used before the database RPC.
   const start=loop.indexOf('if(d?.ok!==true');
-  const end=loop.indexOf('await rpc("mw_autonomy_record_task_result"',start);
+  const end=loop.indexOf('const recorded=await rpc("mw_autonomy_record_task_result"',start);
   assert.ok(start>=0&&end>start);
   const validate=new Function('d','task','item','dispositions',loop.slice(start,end)+'return {disposition,answer};');
   const task={id:'task-1',priority:'high'};
@@ -92,4 +94,22 @@ test('scheduler refuses mismatched or unverified worker completions',()=>{
     assert.equal(run({...good,...bad}).disposition,'blocked_evidence');
   }
   assert.equal(run({...good,disposition:'founder_required'}).disposition,'founder_required');
+});
+
+test('shared employee rejects missing or wrong credentials before accessing the provider',async()=>{
+  const {forWorkerDigest}=await import('./supabase/functions/_shared/founder-autonomous-task.mjs');
+  const handle=forWorkerDigest(crypto.createHash('sha256').update('isolated-worker').digest('hex'));
+  for(const authorization of ['', 'Bearer wrong']){
+    let status;
+    const res={setHeader(){},status(value){status=value;return this},json(){}};
+    await handle({method:'POST',headers:{authorization}},res);
+    assert.equal(status,401);
+  }
+});
+test('department leads require independent peer review',async()=>{
+  for(const [department,code] of [['Legal / Compliance','legal_risk'],['Product','product_manager']]){
+    const src=source.slice(source.indexOf('function reviewerFor('),source.indexOf('async function handle('));
+    const reviewer=new Function(src+';return reviewerFor;')()({department},{code});
+    assert.notEqual(reviewer.code,code);
+  }
 });

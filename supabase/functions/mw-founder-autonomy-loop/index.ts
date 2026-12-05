@@ -1,5 +1,17 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
+import {forWorkerDigest} from "../_shared/founder-autonomous-task.mjs";
+
+async function localEmployee(body:unknown,token:string,digest:string){
+  let status=200;
+  const response={
+    setHeader(){},
+    status(value:number){status=value;return this;},
+    json(value:unknown){return J(value,status);}
+  };
+  return await forWorkerDigest(digest)({method:"POST",headers:{authorization:"Bearer "+token},body},response);
+}
+
 const CORS={
   "access-control-allow-origin":"*",
   "access-control-allow-headers":"authorization, content-type",
@@ -69,13 +81,15 @@ Deno.serve(async(req:Request)=>{
     if(!cycle?.enabled)return J({ok:true,status:"paused",cycle_id:cycleId,claimed:0});
     if(!tasks.length)return J({ok:true,status:"idle",cycle_id:cycleId,claimed:0,signals_created:Number(cycle?.signals_created||0)});
 
-    const workerUrl="https://app.mwdynasty.com/api/founder/autonomous-task";
+    const useProductionWorker=new URL(url).hostname==="keqgunlfwhjgcsurynef.supabase.co";
+    const digest=await sha256(workerSecret);
     const runOne=async(item:any)=>{
       const task=item?.task||{};
       const ctl=new AbortController();
       const timer=setTimeout(()=>ctl.abort(),55000);
       try{
-        const r=await fetch(workerUrl,{
+        const payload={task,agent:item?.agent||{},prior_work:Array.isArray(item?.prior_work)?item.prior_work:[]};
+        const r=useProductionWorker?await fetch("https://app.mwdynasty.com/api/founder/autonomous-task",{
           method:"POST",
           signal:ctl.signal,
           headers:{
@@ -83,12 +97,8 @@ Deno.serve(async(req:Request)=>{
             "authorization":`Bearer ${workerSecret}`,
             "x-mw-autonomy-cycle":cycleId
           },
-          body:JSON.stringify({
-            task,
-            agent:item?.agent||{},
-            prior_work:Array.isArray(item?.prior_work)?item.prior_work:[]
-          })
-        });
+          body:JSON.stringify(payload)
+        }):await localEmployee(payload,incoming,digest);
         const d=await r.json().catch(()=>({}));
         if(!r.ok)throw new Error(d?.error||`Worker failed (${r.status})`);
         const dispositions=["completed_internal","blocked_evidence","founder_required","specialist_required"];
@@ -98,7 +108,7 @@ Deno.serve(async(req:Request)=>{
         const requiredReview=["urgent","high"].includes(String(task.priority||""))||String(task.source||"")==="system_signal";
         const validReview=d?.review?.approved===true&&typeof d?.review?.reviewer_code==="string"&&d.review.reviewer_code.trim().length>0&&d.review.reviewer_code!==item?.agent?.code;
         if(disposition==="completed_internal"&&(!answer||(requiredReview&&!validReview)||d?.review?.approved===false))disposition="blocked_evidence";
-        await rpc("mw_autonomy_record_task_result",{
+        const recorded=await rpc("mw_autonomy_record_task_result",{
           p_task_id:String(task.id),
           p_cycle_id:cycleId,
           p_output:answer||"No usable worker output; verification remains pending.",
@@ -106,6 +116,7 @@ Deno.serve(async(req:Request)=>{
           p_review:d?.review||null,
           p_disposition:disposition
         });
+        if(recorded?.updated!==true)throw new Error("Task result was not recorded for this cycle.");
         return {task_id:task.id,status:disposition};
       }catch(e){
         const message=e instanceof Error?e.message:"Autonomous task failed";
