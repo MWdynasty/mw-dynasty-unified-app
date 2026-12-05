@@ -48,7 +48,8 @@ async function openai(instructions,input,max=2200){
   }finally{clearTimeout(timer)}
 }
 function reviewerFor(task,agent){
-  if(agent?.code==='release_qa'||agent?.code==='security_specialist'||agent?.code==='controller'||agent?.code==='chief_of_staff')return {code:'chief_of_staff',title:'Chief of Staff AI'};
+  if(agent?.code==='chief_of_staff')return {code:'release_qa',title:'Release & QA AI'};
+  if(agent?.code==='release_qa'||agent?.code==='security_specialist'||agent?.code==='controller')return {code:'chief_of_staff',title:'Chief of Staff AI'};
   const dept=String(task?.department||agent?.department||'');
   if(dept==='Technology')return {code:'release_qa',title:'Release & QA AI'};
   if(dept==='Finance')return {code:'controller',title:'Controller AI'};
@@ -119,7 +120,9 @@ ${JSON.stringify(priorWork).slice(0,24000)}`;
     }
     const allowedDispositions=new Set(['completed_internal','blocked_evidence','founder_required','specialist_required']);
     let disposition=allowedDispositions.has(String(primaryResult?.disposition))?String(primaryResult.disposition):'blocked_evidence';
-    let finalOutput=clean(primaryResult?.output,12000)||'No usable autonomous work product was returned.';
+    const usableOutput=typeof primaryResult?.output==='string'?clean(primaryResult.output,12000):'';
+    if(!usableOutput&&disposition==='completed_internal')disposition='blocked_evidence';
+    let finalOutput=usableOutput||'No usable autonomous work product was returned.';
     let review={reviewer_code:null,approved:true,notes:'Peer review not required for this routine task.'};
 
     const needsPeerReview=['urgent','high'].includes(String(task.priority||''))||String(task.source||'')==='system_signal';
