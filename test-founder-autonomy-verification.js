@@ -27,3 +27,49 @@ test('Chief of Staff review is assigned to QA and empty work fails closed',()=>{
   assert.ok(source.includes("if(!usableOutput&&disposition==='completed_internal')disposition='blocked_evidence'"));
   assert.ok(source.includes("typeof primaryResult?.output==='string'"));
 });
+
+ // Execute the real handler in an isolated VM with synthetic credentials and a mocked provider.
+ const vm=require('node:vm');
+ const crypto=require('node:crypto');
+ async function executeWorker(replies,taskOverrides={}){
+   const calls=[];
+   const secret='local-test-only';
+   const digest=crypto.createHash('sha256').update(secret).digest('hex');
+   const isolatedSource=source.replace(/const EXPECTED_SECRET_SHA256='[a-f0-9]{64}'/,"const EXPECTED_SECRET_SHA256='"+digest+"'");
+   const sandbox={module:{exports:{}},require,Buffer,AbortController,setTimeout,clearTimeout,process:{env:{OPENAI_API_KEY:'test-only'}},fetch:async(url,opts)=>{
+     calls.push(JSON.parse(opts.body));
+     assert.ok(replies.length,'unexpected provider request');
+     const reply=replies.shift();
+     if(reply instanceof Error)throw reply;
+     return {ok:true,json:async()=>({output_text:typeof reply==='string'?reply:JSON.stringify(reply)})};
+   }};
+   vm.runInNewContext(isolatedSource,sandbox);
+   let status,body;
+   const res={setHeader(){},status(n){status=n;return this},json(x){body=x;return this}};
+   await sandbox.module.exports({method:'POST',headers:{authorization:'Bearer '+secret},body:{task:{id:'test-task',title:'Prepare internal briefing',priority:'high',...taskOverrides},agent:{code:'chief_of_staff',title:'Chief of Staff AI'}}},res);
+   return {status,body,calls};
+ }
+ const completed=()=>({disposition:'completed_internal',output:'Internal briefing with evidence and handoff.'});
+ test('Chief of Staff completes only after independent QA approval',async()=>{
+   const r=await executeWorker([completed(),{approved:true,notes:'Verified'}]);
+   assert.equal(r.status,200);
+   assert.equal(r.body.disposition,'completed_internal');
+   assert.equal(r.body.review.reviewer_code,'release_qa');
+   assert.equal(r.body.review.approved,true);
+   assert.equal(r.calls.length,2);
+   assert.ok(r.calls[1].input.includes(completed().output));
+ });
+ test('negative, malformed, or unavailable required review blocks completion',async()=>{
+   for(const reply of [{approved:false},{approved:'true'},'not JSON',new Error('provider unavailable')]){
+     const r=await executeWorker([completed(),reply]);
+     assert.equal(r.status,200);
+     assert.equal(r.body.disposition,'blocked_evidence');
+     assert.equal(r.body.review.approved,false);
+   }
+ });
+ test('empty output and founder-required work cannot become completed',async()=>{
+   for(const primary of [{disposition:'completed_internal',output:'   '},{disposition:'founder_required',output:'Approval needed'}]){
+     const r=await executeWorker([primary,{approved:true}]);
+     assert.equal(r.body.disposition,primary.disposition==='founder_required'?'founder_required':'blocked_evidence');
+   }
+ });
