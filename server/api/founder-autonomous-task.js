@@ -38,7 +38,12 @@ async function openai(instructions,input,max=2200){
       })
     });
     const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw Object.assign(new Error(d?.error?.message||'Autonomous AI request failed.'),{status:r.status});
+    if(!r.ok){
+      const code=String(d?.error?.code||'');
+      const message=String(d?.error?.message||'Autonomous AI request failed.');
+      if(code==='insufficient_quota'||code==='billing_hard_limit_reached'||/no credits remaining|exceeded your current quota|billing hard limit/i.test(message))throw Object.assign(new Error('AI provider quota unavailable; check API billing before retrying.'),{status:503,code:'AI_QUOTA_UNAVAILABLE'});
+      throw Object.assign(new Error(message),{status:r.status});
+    }
     return outputText(d);
   }finally{clearTimeout(timer)}
 }
@@ -154,6 +159,6 @@ If the draft is unsafe or overclaims execution, set approved=false and provide a
       review
     });
   }catch(e){
-    return res.status(Number(e?.status)||500).json({error:e?.message||'Autonomous AI worker failed.'});
+    return res.status(Number(e?.status)||500).json({error:e?.message||'Autonomous AI worker failed.',...(e?.code==='AI_QUOTA_UNAVAILABLE'?{code:e.code}:{})});
   }
 };
