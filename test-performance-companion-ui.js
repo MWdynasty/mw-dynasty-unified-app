@@ -74,6 +74,12 @@ async function run(){
   assert.equal(extractWorkout('three 150m sprints in 17 seconds').reps[1].time_seconds,null);
   assert.throws(()=>extractWorkout('999 x 200m'));
   assert.equal(el('status').textContent,'Workout saved.');
+  el('summary').value='Easy jog';
+  el('log').onsubmit({preventDefault(){}});
+  assert.equal(el('trackContext').hidden,true);
+  Array.from(el('entryFields').querySelectorAll('button')).find(b=>b.textContent==='Add running repetition').onclick();
+  assert.equal(el('trackContext').hidden,false);
+  el('edit').onclick();
   for(const [pathway,mode,eligible] of [
     ['independent','individual_full',true],['independent','internal_test',false],['connected_coach','individual_full',false]
   ]){
