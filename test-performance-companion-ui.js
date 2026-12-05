@@ -55,6 +55,13 @@ async function run(){
   assert.equal(extractWorkout('Squat three sets of five at ninety-five pounds').sets[2].weight,95);
   const spoken=extractWorkout('I had three sets of 200 m and ran 24.5 25.6 and 23.9 with two minutes rest in between');
   assert.deepEqual(spoken.reps.map(rep=>[rep.distance_m,rep.time_seconds,rep.recovery_seconds]),[[200,24.5,120],[200,25.6,120],[200,23.9,120]]);
+  for(const description of ['Today I ran six 200-meter repetitions in 26, 27, 26, 28, 27 and 28 seconds, with three minutes of rest between each repetition.','I ran six repetitions of 200 meters in 26, 27, 26, 28, 27 and 28 seconds with three minutes rest']){
+    const workout=extractWorkout(description);
+    assert.equal(workout.reps.length,6);
+    assert.equal(workout.reps.reduce((n,r)=>n+r.distance_m,0),1200);
+    assert.deepEqual(workout.reps.map(r=>r.time_seconds),[26,27,26,28,27,28]);
+    assert.ok(workout.reps.every(r=>r.recovery_seconds===180));
+  }
   assert.equal(extractWorkout('Easy jog').category,'other');
   const mixed=extractWorkout('Today I ran three 150-meter sprints in 16.8, 17.1 and 17.3 seconds with six minutes of rest between each rep. I also completed four sets of five squats at 225 pounds. I felt good today.');
   assert.equal(mixed.category,'combined');
