@@ -117,10 +117,11 @@ ${JSON.stringify(priorWork).slice(0,24000)}`;
     let finalOutput=clean(primaryResult?.output,12000)||'No usable autonomous work product was returned.';
     let review={reviewer_code:null,approved:true,notes:'Peer review not required for this routine task.'};
 
-    const needsPeerReview=(['urgent','high'].includes(String(task.priority||''))||String(task.source||'')==='system_signal')&&(Date.now()-runStarted<24000);
+    const needsPeerReview=['urgent','high'].includes(String(task.priority||''))||String(task.source||'')==='system_signal';
     if(needsPeerReview){
       const reviewer=reviewerFor(task,agent);
       try{
+        if(Date.now()-runStarted>=24000)throw new Error('Insufficient time for peer review');
         const reviewInstructions=`You are ${reviewer.title}, performing an internal MW Dynasty peer review.
 Review another AI employee's work before it is stored as complete.
 You cannot take external actions. Check for: unsupported claims, authority overreach, missing evidence, unsafe recommendations, failure to preserve Founder approval gates, and whether the handoff is useful.
@@ -129,16 +130,18 @@ Return JSON only:
 If the draft is unsafe or overclaims execution, set approved=false and provide a corrected_output that stays within analysis/drafting-only authority.`;
         const rawReview=await openai(
           reviewInstructions,
-          `Task: ${clean(task.title,220)}\nPrimary employee: ${clean(agent.title,180)}\n\nDRAFT:\n${clean(primary,12000)}`,
+          `Task: ${clean(task.title,220)}\nPrimary employee: ${clean(agent.title,180)}\n\nDRAFT:\n${clean(finalOutput,12000)}`,
           1200
         );
         const parsed=parseJson(rawReview);
-        const approved=parsed?.approved!==false;
+        const approved=parsed?.approved===true;
         const corrected=clean(parsed?.corrected_output,12000);
         finalOutput=!approved&&corrected?corrected:finalOutput;
+        if(!approved&&disposition==='completed_internal')disposition='blocked_evidence';
         review={reviewer_code:reviewer.code,approved,notes:clean(parsed?.notes,4000)||'Peer review completed.'};
       }catch(e){
-        review={reviewer_code:reviewer.code,approved:true,notes:'Peer review could not be completed; primary output remained within analysis/drafting-only worker authority.'};
+        review={reviewer_code:reviewer.code,approved:false,notes:'Required peer review could not be completed; verification remains pending.'};
+        if(disposition==='completed_internal')disposition='blocked_evidence';
       }
     }
 
