@@ -61,6 +61,7 @@
   function reviewEntries(workout){
     const container=el('entryFields');
     container.replaceChildren();drawReview(workout);
+    el('trackContext').hidden=!workout.reps.length;
     function editor(entry,title,fields){
       const group=document.createElement('details'), heading=document.createElement('summary');
       heading.textContent=title;
