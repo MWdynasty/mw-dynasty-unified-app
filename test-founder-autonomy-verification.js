@@ -60,6 +60,7 @@ test('Chief of Staff review is assigned to QA and empty work fails closed',()=>{
    assert.equal(r.body.review.approved,true);
    assert.equal(r.calls.length,2);
    assert.ok(r.calls[1].input.includes(completed().output));
+   assert.ok(r.calls[1].input.includes(r.calls[0].input));
  });
  test('negative, malformed, or unavailable required review blocks completion',async()=>{
    for(const reply of [{approved:false},{approved:'true'},'not JSON',new Error('provider unavailable')]){
