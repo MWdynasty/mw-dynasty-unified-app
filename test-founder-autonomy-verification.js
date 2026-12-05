@@ -73,3 +73,23 @@ test('Chief of Staff review is assigned to QA and empty work fails closed',()=>{
      assert.equal(r.body.disposition,primary.disposition==='founder_required'?'founder_required':'blocked_evidence');
    }
  });
+
+test('scheduler refuses mismatched or unverified worker completions',()=>{
+  // Exercise the exact validation block used before the database RPC.
+  const start=loop.indexOf('if(d?.ok!==true');
+  const end=loop.indexOf('await rpc("mw_autonomy_record_task_result"',start);
+  assert.ok(start>=0&&end>start);
+  const validate=new Function('d','task','item','dispositions',loop.slice(start,end)+'return {disposition,answer};');
+  const task={id:'task-1',priority:'high'};
+  const item={agent:{code:'chief_of_staff'}};
+  const dispositions=['completed_internal','blocked_evidence','founder_required','specialist_required'];
+  const good={ok:true,task_id:'task-1',disposition:'completed_internal',answer:'Verified briefing',review:{approved:true,reviewer_code:'release_qa'}};
+  const run=d=>validate(d,task,item,dispositions);
+  assert.equal(run(good).disposition,'completed_internal');
+  assert.throws(()=>run({...good,task_id:'other'}),/identity/);
+  assert.throws(()=>run({...good,ok:false}),/success flag/);
+  for(const bad of [{answer:''},{answer:{}},{review:null},{review:{approved:false,reviewer_code:'release_qa'}},{review:{approved:true,reviewer_code:'chief_of_staff'}},{review:{approved:'true',reviewer_code:'release_qa'}}]){
+    assert.equal(run({...good,...bad}).disposition,'blocked_evidence');
+  }
+  assert.equal(run({...good,disposition:'founder_required'}).disposition,'founder_required');
+});
