@@ -92,11 +92,16 @@ Deno.serve(async(req:Request)=>{
         const d=await r.json().catch(()=>({}));
         if(!r.ok)throw new Error(d?.error||`Worker failed (${r.status})`);
         const dispositions=["completed_internal","blocked_evidence","founder_required","specialist_required"];
-        const disposition=dispositions.includes(String(d?.disposition))?String(d.disposition):"blocked_evidence";
+        if(d?.ok!==true||String(d?.task_id||"")!==String(task.id))throw new Error("Worker result identity or success flag invalid");
+        let disposition=dispositions.includes(String(d?.disposition))?String(d.disposition):"blocked_evidence";
+        const answer=typeof d?.answer==="string"?d.answer.trim():"";
+        const requiredReview=["urgent","high"].includes(String(task.priority||""))||String(task.source||"")==="system_signal";
+        const validReview=d?.review?.approved===true&&typeof d?.review?.reviewer_code==="string"&&d.review.reviewer_code.trim().length>0&&d.review.reviewer_code!==item?.agent?.code;
+        if(disposition==="completed_internal"&&(!answer||(requiredReview&&!validReview)||d?.review?.approved===false))disposition="blocked_evidence";
         await rpc("mw_autonomy_record_task_result",{
           p_task_id:String(task.id),
           p_cycle_id:cycleId,
-          p_output:String(d?.answer||""),
+          p_output:answer||"No usable worker output; verification remains pending.",
           p_model:String(d?.model||"gpt-5.6-sol"),
           p_review:d?.review||null,
           p_disposition:disposition
