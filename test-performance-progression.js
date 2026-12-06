@@ -114,7 +114,7 @@ async function client(){
   };
   const calls=[];
   const context={window:page.window,document:page.document,location:page.location,localStorage:page.localStorage,sessionStorage:page.sessionStorage,
-    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
+    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('mw_get_strength_max_progression_history')?[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}]:sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
   vm.runInNewContext(asset,context);
   await new Promise(resolve=>setTimeout(resolve,0));
   const section=page.document.getElementById('mw-performance-progression');
@@ -131,9 +131,13 @@ async function client(){
   assert.match(asset,/\.mwProgressProgramSummary button\{grid-column:1\/-1/,'season guidance uses a full-width row instead of a cramped third column');
   assert.equal(summary.previousElementSibling.className,'mwProgressStats','program summary follows the 41-week progress overview');
   assert.equal(page.document.querySelector('[data-v="progress"] span').textContent,'Progression','bottom navigation explains the tab purpose');
-  assert.equal(calls.length,1);
+  assert.equal(calls.length,2);
+  assert.match(section.textContent,/STRENGTH MAX HISTORY/);
+  assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
   assert.match(calls[0].url,/rpc\/mw_get_performance_progression_history/);
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
+  assert.match(calls[1].url,/rpc\/mw_get_strength_max_progression_history/);
+  assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
   assert.equal(section.querySelectorAll('svg').length,2,'speed and strength graphs render');
   assert.match(section.textContent,/First 12\.10s · Latest 11\.80s/);
   assert.match(section.textContent,/5 workouts completed/);
