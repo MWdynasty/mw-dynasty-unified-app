@@ -123,7 +123,7 @@ async function client(){
   assert.equal(section.parentElement.id,'progress','performance details live with program progression');
   assert.match(section.textContent,/See your workouts, best times, and lifts over time\./,'the progression page has a one-sentence plain-language explanation');
   assert.match(section.textContent,/Read the chart from left to right: each dot shows one week or month\./,'athletes get instructions for reading the chart');
-  assert.match(section.textContent,/higher dots mean a faster time/,'sprint direction is explained in plain language');
+  assert.match(section.textContent,/For sprint times, a lower number means you ran faster\./,'sprint direction is explained in plain language');
   assert.match(section.textContent,/Sprint Time Progression · 100m/,'sprint-time charts are labeled by the result they plot');
   assert.match(section.textContent,/higher dots mean a higher estimated lift/,'strength direction and estimate are explained in plain language');
   assert.equal(page.document.getElementById('home').querySelector('#mw-performance-progression'),null,'Home stays focused on today’s training');
