@@ -49,6 +49,14 @@ footer{color:#718096;font-size:11px;text-align:center;margin-top:28px}
 <div class="record"><div><b>Front squat</b><small>Since first saved max</small></div><div class="value"><strong>230 lb</strong><span class="tag">+5 lb</span></div></div>
 <p class="note">A separate history panel keeps max tests visible even when detailed set logs are empty.</p></section>
 </div>
+<section class="card chart-wrap"><h3>30m STARTS &amp; ACCELERATION</h3>
+<svg class="chart" viewBox="0 0 680 220" role="img" aria-label="Sample 30 meter acceleration split improves from 4.45 to 4.18 seconds">
+<line x1="42" y1="35" x2="650" y2="35" stroke="#29384a"/><line x1="42" y1="100" x2="650" y2="100" stroke="#29384a"/><line x1="42" y1="165" x2="650" y2="165" stroke="#29384a"/>
+<path d="M70 50 L350 106 L620 154" fill="none" stroke="#e5ba58" stroke-width="4" stroke-linecap="round"/>
+<circle cx="70" cy="50" r="7" fill="#e5ba58"/><circle cx="350" cy="106" r="7" fill="#e5ba58"/><circle cx="620" cy="154" r="7" fill="#e5ba58"/>
+<text x="70" y="34" fill="#f4f6fa" font-size="14" text-anchor="middle">4.45s</text><text x="350" y="90" fill="#f4f6fa" font-size="14" text-anchor="middle">4.30s</text><text x="620" y="138" fill="#f4f6fa" font-size="14" text-anchor="middle">4.18s</text>
+<text x="70" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 1</text><text x="350" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 2</text><text x="620" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 3</text></svg>
+<p class="note">Short acceleration split only. Each point is one saved 30m result.</p><div class="legend"><span>Earlier result</span><span>Lower time = faster</span><span>Latest result</span></div></section>
 <section class="card chart-wrap"><h3>100m SPRINT TIME PROGRESSION</h3>
 <svg class="chart" viewBox="0 0 680 220" role="img" aria-label="Example 100 meter sprint results improve from 12.10 to 11.80 seconds">
 <line x1="42" y1="35" x2="650" y2="35" stroke="#29384a"/><line x1="42" y1="100" x2="650" y2="100" stroke="#29384a"/><line x1="42" y1="165" x2="650" y2="165" stroke="#29384a"/>
