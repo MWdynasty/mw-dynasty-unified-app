@@ -13,8 +13,8 @@ includes('manifest.webmanifest','App 3.0.16','manifest description must match 3.
 includes('assets/mw-native.js',"MW_APP_VERSION='3.0.16'",'web native bridge version mismatch');
 includes('athlete/index.html','MW Dynasty 3.0.16 · iOS Build 16','athlete visible app version mismatch');
 includes('ios_v3_0_16_patch/Config/Release.xcconfig','MARKETING_VERSION = 3.0.17','iOS marketing version mismatch');
-includes('ios_v3_0_16_patch/Config/Release.xcconfig','CURRENT_PROJECT_VERSION = 24','iOS build number mismatch');
-includes('ios_v3_0_16_patch/MWDynasty.xcodeproj/project.pbxproj','CURRENT_PROJECT_VERSION = 24;','effective Xcode build number mismatch');
+includes('ios_v3_0_16_patch/Config/Release.xcconfig','CURRENT_PROJECT_VERSION = 25','iOS build number mismatch');
+includes('ios_v3_0_16_patch/MWDynasty.xcodeproj/project.pbxproj','CURRENT_PROJECT_VERSION = 25;','effective Xcode build number mismatch');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','MWDynasty-iOS/3.0.17','iOS user agent version mismatch');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','MWCompanionPreviewHost','missing internal Companion preview gate');
 includes('ios_v3_0_16_patch/MWDynasty/WebViewController.swift','guard companionPreviewHost == nil else { return }','preview origin can reach privileged native bridges');
