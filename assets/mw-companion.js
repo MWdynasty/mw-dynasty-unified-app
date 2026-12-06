@@ -149,7 +149,8 @@
     drawCalendar(entries,el('month').value);
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
-    if(evidence){\n      renderProgressCharts(evidence);
+    if(evidence){
+      renderProgressCharts(evidence);
       el('progress').textContent=evidence.fastestRecorded.map(r=>r.label+' · '+r.seconds+' s on '+r.date).join(' • ')||'No timed repetitions recorded this month.';
       for(const change of [...(evidence.trackChanges||[]),...(evidence.strengthChanges||[])]){
         const line=document.createElement('p');
