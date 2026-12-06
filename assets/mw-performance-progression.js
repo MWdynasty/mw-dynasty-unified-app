@@ -178,6 +178,52 @@
     section.appendChild(node('p',items.length?items.join('  |  '):'No sprint personal records saved yet.','mwpi-result'));
     parent.appendChild(section);
   }
+  function eventDate(row){
+    var raw=String(row.date_recorded||'');var date=/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?new Date(raw+'T00:00:00'):new Date(raw);
+    return Number.isNaN(date.getTime())?null:date;
+  }
+  function renderEventProgressions(parent,rows){
+    var groups=new Map();
+    (rows||[]).forEach(function(row){
+      var value=Number(row.time_seconds),event=String(row.event||'').trim(),date=eventDate(row);
+      if(!event||!Number.isFinite(value)||value<=0||!date)return;
+      var key=event.toLowerCase(),bucket=groups.get(key)||{event:event,days:new Map()};
+      var dateKey=dayKey(date),prior=bucket.days.get(dateKey);
+      if(!prior||value<prior.value)bucket.days.set(dateKey,{value:value,date:date,row:row});
+      groups.set(key,bucket);
+    });
+    if(!groups.size)return;
+    var section=node('section',null,'mwpi-event-progressions');
+    section.appendChild(node('h3','SPRINT EVENT PROGRESSION'));
+    section.appendChild(node('p','Each event is charted separately from its dated saved results.','mwpi-chart-note'));
+    [...groups.values()].sort(function(a,b){return a.event.localeCompare(b.event)}).forEach(function(group){
+      var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';
+      panel.appendChild(node('strong',group.event+' Sprint Time Progression','mwpi-panel-title'));
+      var points=[...group.days.entries()].sort(function(a,b){return a[0].localeCompare(b[0])}).map(function(pair){return {value:pair[1].value,date:pair[1].date,key:pair[0],row:{intent_group:'competition',timing_method:pair[1].row.timing_method}}});
+      drawChart(panel,points,'speed',group.event+' sprint time progression');
+      panel.appendChild(node('p',points.length<2?'One dated result is saved. Add another result for this event to see a trend.':'Each dot is one saved result; lower times mean faster.','mwpi-chart-note'));
+      section.appendChild(panel);
+    });
+    parent.appendChild(section);
+  }
+  function renderStrengthMaxCharts(parent,rows){
+    var labels=[['Power clean','power_clean_max'],['Front squat','front_squat_max'],['Back squat','back_squat_max'],['Deadlift','deadlift_max']];
+    var available=labels.map(function(item){
+      var points=(rows||[]).filter(function(row){return Number(row[item[1]])>0&&row.recorded_at}).sort(function(a,b){return new Date(a.recorded_at)-new Date(b.recorded_at)});
+      return {label:item[0],points:points};
+    }).filter(function(item){return item.points.length});
+    if(!available.length)return;
+    var section=node('section',null,'mwpi-weight-progressions');
+    section.appendChild(node('h3','WEIGHTLIFTING PROGRESSION'));
+    section.appendChild(node('p','Each lift has its own dated strength-max trend.','mwpi-chart-note'));
+    available.forEach(function(item){
+      var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';panel.appendChild(node('strong',item.label+' max history','mwpi-panel-title'));
+      var points=item.points.map(function(row){var date=new Date(row.recorded_at);return {value:Number(row[item.points.length?labels.find(function(x){return x[0]===item.label})[1]:'' ]),date:date,key:dayKey(date),row:{exercise:item.label,weight:Number(row[labels.find(function(x){return x[0]===item.label})[1]]),reps:1,unit:row.weight_unit||'lb'}}});
+      drawChart(panel,points,'strength',item.label+' strength max progression');
+      section.appendChild(panel);
+    });
+    parent.appendChild(section);
+  }
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
     content.replaceChildren();
