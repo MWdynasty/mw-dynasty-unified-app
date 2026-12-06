@@ -143,7 +143,7 @@ async function client(){
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
   assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
   assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
-  assert.equal(section.querySelectorAll('svg').length,2,'speed and strength graphs render');
+  assert.equal(section.querySelectorAll('svg').length,5,'event, weightlifting max, sprint-workout, and strength-workout graphs render');\n  assert.match(section.textContent,/100m Sprint Time Progression/);\n  assert.match(section.textContent,/400m Sprint Time Progression/);
   assert.match(section.textContent,/First 12\.10s · Latest 11\.80s/);
   assert.match(section.textContent,/5 workouts completed/);
   assert.match(section.textContent,/3 of 41 program weeks/);
