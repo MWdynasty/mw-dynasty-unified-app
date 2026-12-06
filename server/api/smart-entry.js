@@ -34,7 +34,7 @@ module.exports=async function handler(req,res){
       if(!['independent','coach_connected','external_coach'].includes(b.trainingPathway))return res.status(400).json({error:'Invalid training pathway'});
       try{resolveTrainingPathway({access,coachConnected:c.coachRelationship?.connected,requestedPathway:b.trainingPathway});}
       catch(e){return res.status(409).json({error:e.message});}
-      if(b.trainingPathway==='external_coach')return res.status(409).json({error:'Performance Companion onboarding is not enabled yet.'});
+      if(b.trainingPathway==='external_coach')return res.status(409).json({error:'MW Evolve onboarding is not enabled yet.'});
     }
     const firstName=String(b.firstName||'').trim().slice(0,80),lastName=String(b.lastName||'').trim().slice(0,80);
     const dob=validDate(String(b.dateOfBirth||''));
