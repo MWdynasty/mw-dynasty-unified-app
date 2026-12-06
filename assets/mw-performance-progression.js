@@ -137,9 +137,9 @@
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
         .then(async function(data){
           try{
-            var response=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_strength_max_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+            var response=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_athlete_progression_records',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
             var history=await response.json();if(!response.ok)throw Error(history.message||'Strength history unavailable');
-            render({...data,strength_max_history:Array.isArray(history)?history:[]});
+            render({...data,strength_max_history:Array.isArray(history?.strength_max_history)?history.strength_max_history:[],personal_records:Array.isArray(history?.personal_records)?history.personal_records:[]});
           }catch(error){render({...data,strength_max_history:[],strength_max_history_unavailable:true})}
         }).catch(function(error){content.textContent='Progression unavailable right now: '+error.message});
     };
@@ -164,6 +164,19 @@
     section.appendChild(node('p',items.length?items.join('  |  '):'No strength max records saved yet.','mwpi-result'));
     parent.appendChild(section);
   }
+  function renderPersonalRecords(parent,rows){
+    var section=node('section',null,'mwpi-personal-records');
+    section.appendChild(node('h3','SPRINT PERSONAL RECORDS'));
+    var items=(rows||[]).filter(function(row){return Number(row.time_seconds)>0}).map(function(row){
+      var text=String(row.event||'Sprint')+': '+number(row.time_seconds,2)+'s';
+      if(row.date_recorded)text+=' · '+new Date(row.date_recorded).toLocaleDateString();
+      if(row.timing_method)text+=' · '+String(row.timing_method).replace(/_/g,' ');
+      text+=' · '+(row.verified===true?'Verified':'Athlete recorded');
+      return text;
+    });
+    section.appendChild(node('p',items.length?items.join('  |  '):'No sprint personal records saved yet.','mwpi-result'));
+    parent.appendChild(section);
+  }
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
     content.replaceChildren();
@@ -180,6 +193,7 @@
     programSummary.appendChild(historyButton);content.appendChild(programSummary);
     renderJourney(content,sprint.concat(strength));
     renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
+    renderPersonalRecords(content,data.personal_records);
     var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
     var speedGroups=new Map();
     eligible.forEach(function(row){var key=Number(row.distance_m)+'|'+row.intent_group;if(!speedGroups.has(key))speedGroups.set(key,[]);speedGroups.get(key).push(row)});
