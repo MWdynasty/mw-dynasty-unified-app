@@ -149,7 +149,8 @@
   }
   function renderStrengthMaxHistory(parent,rows,unavailable){
     var section=node('section',null,'mwpi-max-history');
-    section.appendChild(node('h3','STRENGTH MAX HISTORY'));
+    section.appendChild(node('h3','WEIGHTLIFTING PROGRESSION'));
+    section.appendChild(node('p','Strength max history across your saved lifts.','mwpi-chart-note'));
     if(unavailable){section.appendChild(node('p','Strength max history is temporarily unavailable.','mwpi-chart-note'));parent.appendChild(section);return}
     var labels=[['Power clean','power_clean_max'],['Front squat','front_squat_max'],['Back squat','back_squat_max'],['Deadlift','deadlift_max']];
     var items=labels.map(function(item){
