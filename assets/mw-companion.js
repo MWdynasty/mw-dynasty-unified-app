@@ -26,7 +26,7 @@
     if(!token||!scope.check())throw Error('Sign in to your athlete account.');
     const current=scope.leaseForToken(token);
     const response=await fetch(url,{...options,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-MW-Time-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone}});
-    if(!current?.())throw Error('Your account changed. Reopen Performance Companion.');
+    if(!current?.())throw Error('Your account changed. Reopen MW Evolve.');
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'Request failed. Try again.');
     return data;

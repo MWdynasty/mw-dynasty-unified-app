@@ -68,7 +68,7 @@ module.exports = async function mwGateway(req, res) {
       const {bearer,rpc}=require('../server/lib/mw-auth');
       const token=bearer(req);
       if(token && await rpc('mw_training_pathway',token)==='external_coach'){
-        return res.status(409).json({error:'Your external coach manages training. Open Performance Companion.',pathway:'external_coach'});
+        return res.status(409).json({error:'Your external coach manages training. Open MW Evolve.',pathway:'external_coach'});
       }
     }
     return await handler(req, res);
