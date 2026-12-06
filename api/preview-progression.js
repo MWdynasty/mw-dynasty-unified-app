@@ -29,15 +29,16 @@ footer{color:#718096;font-size:11px;text-align:center;margin-top:28px}
 <main>
 <header class="top"><div class="brand">MW DYNASTY<span>PROGRESSION</span></div><div class="sample">REVIEW PREVIEW · SAMPLE DATA</div></header>
 <h1>Your Progress</h1>
-<p class="sub">See your workouts, best times, and strength maxes over time.</p>
-<div class="stats"><div class="stat"><strong>6</strong><span>WORKOUTS COMPLETED</span></div><div class="stat"><strong>3 / 41</strong><span>PROGRAM WEEKS</span></div><div class="stat"><strong>2</strong><span>SPRINT PERSONAL RECORDS</span></div></div>
+<p class="sub">See every saved sprint event and your weightlifting progress over time.</p>
+<div class="stats"><div class="stat"><strong>6</strong><span>WORKOUTS COMPLETED</span></div><div class="stat"><strong>3 / 41</strong><span>PROGRAM WEEKS</span></div><div class="stat"><strong>3</strong><span>SAVED SPRINT EVENTS</span></div></div>
 <section class="card"><h3>YOUR TRAINING JOURNEY</h3><div class="journey"><strong>Week 3 of 41</strong><span class="tag">Progress saved</span></div><div class="track"><i></i></div><p class="note">Based on the week of your latest saved workout.</p></section>
 <div class="grid">
-<section class="card"><h3>SPRINT PERSONAL RECORDS</h3>
+<section class="card"><h3>ALL SAVED SPRINT EVENTS</h3>
 <div class="record"><div><b>100m</b><small>Electronic timing · Apr 20, 2026</small></div><div class="value"><strong>11.80s</strong><span class="tag">Verified</span></div></div>
 <div class="record"><div><b>200m</b><small>Hand timing · May 2, 2026</small></div><div class="value"><strong>24.20s</strong><span class="tag">Athlete recorded</span></div></div>
+<div class="record"><div><b>400m</b><small>Electronic timing · May 16, 2026</small></div><div class="value"><strong>52.40s</strong><span class="tag">Verified</span></div></div>
 <p class="note">Verification and timing method stay visible with each saved record.</p></section>
-<section class="card"><h3>STRENGTH MAX HISTORY</h3>
+<section class="card"><h3>WEIGHTLIFTING PROGRESSION</h3><p class="note">Strength max history across your saved lifts.</p>
 <div class="record"><div><b>Back squat</b><small>Since first saved max</small></div><div class="value"><strong>285 lb</strong><span class="tag">+10 lb</span></div></div>
 <div class="record"><div><b>Front squat</b><small>Since first saved max</small></div><div class="value"><strong>230 lb</strong><span class="tag">+5 lb</span></div></div>
 <p class="note">A separate history panel keeps max tests visible even when detailed set logs are empty.</p></section>
