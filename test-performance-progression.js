@@ -104,7 +104,8 @@ async function client(){
       {recorded_at:'2026-01-12T12:00:00Z',distance_m:100,time_seconds:11.8,intent_group:'acceleration',speed_test_eligible:true,program_week:2,program_day:1,workout_key:'a2'},
       {recorded_at:'2026-01-12T13:00:00Z',distance_m:100,time_seconds:14,intent_group:'tempo',speed_test_eligible:false,program_week:2,program_day:2,workout_key:'t1'},
       {recorded_at:'2026-01-19T12:00:00Z',distance_m:100,time_seconds:13.8,intent_group:'tempo',speed_test_eligible:false,program_week:3,program_day:2,workout_key:'t2'},
-      {recorded_at:'2026-01-13T12:00:00Z',distance_m:100,time_seconds:9.7,intent_group:'technical',speed_test_eligible:false,program_week:2,program_day:3,workout_key:'x1'}
+      {recorded_at:'2026-01-13T12:00:00Z',distance_m:100,time_seconds:9.7,intent_group:'technical',speed_test_eligible:false,program_week:2,program_day:3,workout_key:'x1'},
+      {recorded_at:'2026-01-21T12:00:00Z',distance_m:30,time_seconds:4.2,intent_group:'acceleration',speed_test_eligible:true,program_week:3,program_day:3,workout_key:'a30'}
     ],
     strength_history:[
       {recorded_at:'2026-01-06T12:00:00Z',exercise:'Back Squat',weight:100,reps:5,unit:'lb',estimated_1rm:116.7,program_week:1,program_day:2,training_cycle_key:'cycle-1'},
@@ -145,7 +146,8 @@ async function client(){
   assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
   assert.equal(section.querySelectorAll('svg').length,6,'event, acceleration, weightlifting max, sprint-workout, and strength-workout graphs render');
   assert.match(section.textContent,/100m Sprint Time Progression/);
-  assert.match(section.textContent,/400m Sprint Time Progression/);\n  assert.match(section.textContent,/Starts & Acceleration · 30m/);
+  assert.match(section.textContent,/400m Sprint Time Progression/);
+  assert.match(section.textContent,/Starts & Acceleration · 30m/);
   assert.match(section.textContent,/First 12\.10s · Latest 11\.80s/);
   assert.match(section.textContent,/5 workouts completed/);
   assert.match(section.textContent,/3 of 41 program weeks/);
