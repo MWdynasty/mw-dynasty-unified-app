@@ -39,7 +39,7 @@ https://mwdynasty.com/terms.html
 
 MW Dynasty is a sprint-performance ecosystem built for athletes and coaches.
 
-Athletes can follow MW Velocity sprint and strength training, connect to an MW coach, or use Performance Companion when an outside coach owns their training. Performance Companion records athlete-confirmed workouts through typed or voice-assisted Smart Log, preserves workout history, and turns confirmed evidence into Progression and Season Intelligence without issuing a competing training program.
+Athletes can follow MW Velocity sprint and strength training, connect to an MW coach, or use MW Evolve when an outside coach owns their training. MW Evolve records athlete-confirmed workouts through typed or voice-assisted Smart Log, preserves workout history, and turns confirmed evidence into Progression and Season Intelligence without issuing a competing training program.
 
 Coaches can organize athletes, manage teams and programs, track attendance and athlete activity, communicate with athletes, review performance signals, and use Coach MW to support coaching decisions. Higher Coach tiers add roster intelligence and the complete MW Velocity training system through Coach Velocity.
 
@@ -50,7 +50,7 @@ ATHLETE EXPERIENCE
 • Pace targets based on athlete performance data
 • Distance measurement tools
 • Workout completion and pace check-ins
-• Performance Companion for externally coached athletes
+• MW Evolve for externally coached athletes
 • Voice-assisted Smart Log with review before saving
 • Interactive training calendar and workout history
 • Coach MW guidance
@@ -82,7 +82,7 @@ Subscriptions are available for individual athletes and coaches. Features availa
 - Display Name: MW Velocity — Athlete
 - Duration: 1 month
 - U.S. launch price: $19/month
-- IAP Description: MW Velocity training or Performance Companion access.
+- IAP Description: MW Velocity training or MW Evolve access.
 
 ### Coach subscription group
 **Group Reference Name:** Coach Membership  
@@ -143,8 +143,8 @@ MW Dynasty has two authenticated experiences: Athlete and Coach.
 Athlete:
 1. Sign in with the Athlete review account.
 2. MW Velocity — Athlete can be purchased with Apple's In-App Purchase.
-3. The Athlete app includes three Smart Entry pathways: independent MW Velocity, MW coach-connected training, and Performance Companion for an outside coach.
-4. Performance Companion requests microphone and speech-recognition access only after the athlete starts Smart Log voice input. The athlete reviews and confirms the structured workout before it is stored.
+3. The Athlete app includes three Smart Entry pathways: independent MW Velocity, MW coach-connected training, and MW Evolve for an outside coach.
+4. MW Evolve requests microphone and speech-recognition access only after the athlete starts Smart Log voice input. The athlete reviews and confirms the structured workout before it is stored.
 5. The Athlete app includes training, strength, pacing, progress, Coach MW, messages, account settings, and in-app account deletion.
 
 Coach:
