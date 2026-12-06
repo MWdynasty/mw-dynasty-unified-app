@@ -3476,3 +3476,19 @@ img,svg,video,canvas{max-width:100%}
   .coach-tour-qs-actions{gap:6px}
   .coach-tour-qs-actions button{min-height:42px;padding:8px 4px;font-size:8px}
 }
+
+
+/* Coach progression: team overview and individual development */
+.mwCoachProgressionOverview .mwCoachVelocityHead p{margin:.35rem 0 0;color:#9fb0c4;font-size:.86rem}
+.mwCoachProgressTableWrap{overflow-x:auto;border:1px solid #2c4056;border-radius:14px;background:#0b1725}
+.mwCoachProgressTable{width:100%;min-width:1060px;border-collapse:collapse}
+.mwCoachProgressTable th,.mwCoachProgressTable td{padding:14px 12px;border-bottom:1px solid #25384c;text-align:left;vertical-align:middle}
+.mwCoachProgressTable th{color:#90a4ba;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;background:#122238}
+.mwCoachProgressTable td:first-child{min-width:180px}.mwCoachProgressTable td:first-child b,.mwCoachProgressTable td:first-child small{display:block}.mwCoachProgressTable td:first-child small{margin-top:3px;color:#8fa3b9}
+.mwCoachProgressValue{display:block;min-width:126px}.mwCoachProgressValue b,.mwCoachProgressValue small{display:block}.mwCoachProgressValue small{margin-top:3px;color:#9eb0c4;font-size:.69rem;text-transform:capitalize}
+.mwCoachProgressValue.improving b{color:#b8d89b}.mwCoachProgressValue.review b{color:#f0a28e}.mwCoachProgressValue.steady b{color:#e7c56f}.mwCoachProgressEmpty{display:block;color:#7f91a5;font-size:.76rem;min-width:110px}
+.mwCoachIndividualProgress{margin-top:14px}.mwCoachProgressSectionHead span{color:#e7bd62;font-size:.72rem;font-weight:800;letter-spacing:.13em}.mwCoachProgressSectionHead h3{margin:.35rem 0}.mwCoachProgressSectionHead p{max-width:760px;color:#a4b4c6}
+.mwCoachProgressGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.mwCoachProgressCard{min-width:0;padding:16px;border:1px solid #30445a;border-radius:14px;background:linear-gradient(145deg,#122238,#0b1522)}
+.mwCoachProgressCardHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.mwCoachProgressCardHead h4{margin:0;color:#e7bd62;font-size:.9rem}.mwCoachProgressCardHead small{display:block;margin-top:5px;color:#8fa3b9}.mwCoachProgressCardHead>b{color:#bad69c;white-space:nowrap}
+.mwCoachProgressChart{display:block;width:100%;height:auto;margin-top:8px}.mwCoachProgressChart line{stroke:#2c4055;stroke-width:1}.mwCoachProgressChart path{fill:none;stroke:#e7bd62;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.mwCoachProgressChart circle{fill:#e7bd62}.mwCoachProgressChart text{fill:#99aabd;font-size:11px}.mwCoachProgressChart .mwCoachChartValue{fill:#eef3f8;font-weight:700}.mwCoachChartDirection{margin:0;color:#8fa3b9;font-size:.74rem}
+@media(max-width:760px){.mwCoachProgressGrid{grid-template-columns:1fr}.mwCoachProgressCard{padding:13px}.mwCoachProgressTableWrap{margin-inline:-4px}.mwCoachProgressTable th,.mwCoachProgressTable td{padding:12px 10px}}
