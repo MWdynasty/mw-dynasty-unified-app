@@ -1,4 +1,4 @@
--- Expose an athlete's own strength max history to the Progression screen.
+-- Expose an athlete's own strength max history and sprint personal records to Progression.
 create or replace function public.mw_get_athlete_progression_records()
 returns jsonb
 language plpgsql
@@ -68,6 +68,6 @@ begin
 end
 $function$;
 
-revoke all on function public.mw_get_strength_max_progression_history() from public;
-revoke all on function public.mw_get_strength_max_progression_history() from anon;
-grant execute on function public.mw_get_strength_max_progression_history() to authenticated;
+revoke all on function public.mw_get_athlete_progression_records() from public;
+revoke all on function public.mw_get_athlete_progression_records() from anon;
+grant execute on function public.mw_get_athlete_progression_records() to authenticated;
