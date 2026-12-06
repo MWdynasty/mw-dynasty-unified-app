@@ -97,3 +97,43 @@ body.mw-hybrid-coach .stat strong,body.mw-hybrid-coach .metric strong{color:var(
  .layout .main{padding:16px 14px 52px!important}
  .layout .hero{padding:23px!important}
 }
+
+/* Public website — shared premium editorial treatment */
+body:has(.membership-card),body:has(.experience-tabs){
+ background:
+ radial-gradient(1000px 500px at 82% -8%,rgba(217,164,65,.15),transparent 62%),
+ linear-gradient(180deg,#0a0b0d 0%,#050607 72%,#020304 100%)!important;
+}
+body:has(.membership-card) .header{
+ border-bottom:1px solid var(--mwp-line)!important;
+ background:rgba(5,6,7,.82)!important;backdrop-filter:blur(18px)!important;
+}
+body:has(.membership-card) .hero{
+ border:1px solid rgba(217,164,65,.42)!important;border-radius:30px!important;
+ background:radial-gradient(circle at 88% 15%,rgba(217,164,65,.18),transparent 35%),linear-gradient(135deg,#18140d,#08090a 68%)!important;
+ box-shadow:0 26px 80px rgba(0,0,0,.38)!important;
+}
+body:has(.membership-card) .hero h1{letter-spacing:-.06em!important}
+body:has(.membership-card) .hero em,body:has(.membership-card) .eyebrow{color:var(--mwp-gold-hi)!important}
+body:has(.membership-card) .event-strip{
+ border-top:1px solid var(--mwp-line)!important;border-bottom:1px solid var(--mwp-line)!important;
+ background:linear-gradient(90deg,#11151a,#0a0c0f,#11151a)!important;
+}
+body:has(.membership-card) .experience,body:has(.membership-card) .membership{
+ border-top:1px solid rgba(217,164,65,.16)!important;
+}
+body:has(.membership-card) .feature-panel,body:has(.membership-card) .membership-card,.plan-comparison{
+ border:1px solid var(--mwp-line)!important;border-radius:24px!important;
+ background:linear-gradient(145deg,rgba(20,22,25,.96),rgba(7,8,10,.98))!important;
+ box-shadow:0 22px 65px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.04)!important;
+}
+body:has(.membership-card) .tier-choice{
+ border-color:var(--mwp-line)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#17191d,#090a0c)!important;
+}
+body:has(.membership-card) .tier-choice[aria-selected="true"]{
+ border-color:var(--mwp-gold-hi)!important;box-shadow:0 0 24px rgba(217,164,65,.12)!important;
+}
+body:has(.membership-card) .phone{border-color:rgba(244,210,123,.62)!important;box-shadow:0 24px 70px rgba(0,0,0,.5)!important}
+body:has(.membership-card) .footer{border-top:1px solid var(--mwp-line)!important}
+@media(max-width:760px){body:has(.membership-card) .hero{border-radius:22px!important}body:has(.membership-card) .membership-card{padding:20px!important}}
