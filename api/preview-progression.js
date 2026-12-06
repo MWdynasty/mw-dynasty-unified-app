@@ -51,6 +51,22 @@ footer{color:#718096;font-size:11px;text-align:center;margin-top:28px}
 <text x="70" y="34" fill="#f4f6fa" font-size="14" text-anchor="middle">12.10s</text><text x="350" y="90" fill="#f4f6fa" font-size="14" text-anchor="middle">11.95s</text><text x="620" y="138" fill="#f4f6fa" font-size="14" text-anchor="middle">11.80s</text>
 <text x="70" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 1</text><text x="350" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 2</text><text x="620" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 3</text></svg>
 <p class="note">Each point is one saved 100m result. Other events are viewed separately.</p><div class="legend"><span>Earlier result</span><span>Lower time = faster sprint</span><span>Latest result</span></div></section>
+<section class="card chart-wrap"><h3>200m SPRINT TIME PROGRESSION</h3>
+<svg class="chart" viewBox="0 0 680 220" role="img" aria-label="Sample 200 meter times progress from 24.80 to 24.20 seconds">
+<line x1="42" y1="35" x2="650" y2="35" stroke="#29384a"/><line x1="42" y1="100" x2="650" y2="100" stroke="#29384a"/><line x1="42" y1="165" x2="650" y2="165" stroke="#29384a"/>
+<path d="M70 50 L350 106 L620 154" fill="none" stroke="#e5ba58" stroke-width="4" stroke-linecap="round"/>
+<circle cx="70" cy="50" r="7" fill="#e5ba58"/><circle cx="350" cy="106" r="7" fill="#e5ba58"/><circle cx="620" cy="154" r="7" fill="#e5ba58"/>
+<text x="70" y="34" fill="#f4f6fa" font-size="14" text-anchor="middle">24.80s</text><text x="350" y="90" fill="#f4f6fa" font-size="14" text-anchor="middle">24.50s</text><text x="620" y="138" fill="#f4f6fa" font-size="14" text-anchor="middle">24.20s</text>
+<text x="70" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 1</text><text x="350" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 2</text><text x="620" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 3</text></svg>
+<p class="note">Each point is one saved 200m result. Lower time = faster sprint.</p><div class="legend"><span>Earlier result</span><span>Latest result</span></div></section>
+<section class="card chart-wrap"><h3>400m SPRINT TIME PROGRESSION</h3>
+<svg class="chart" viewBox="0 0 680 220" role="img" aria-label="Sample 400 meter times progress from 54.10 to 52.40 seconds">
+<line x1="42" y1="35" x2="650" y2="35" stroke="#29384a"/><line x1="42" y1="100" x2="650" y2="100" stroke="#29384a"/><line x1="42" y1="165" x2="650" y2="165" stroke="#29384a"/>
+<path d="M70 50 L350 106 L620 154" fill="none" stroke="#e5ba58" stroke-width="4" stroke-linecap="round"/>
+<circle cx="70" cy="50" r="7" fill="#e5ba58"/><circle cx="350" cy="106" r="7" fill="#e5ba58"/><circle cx="620" cy="154" r="7" fill="#e5ba58"/>
+<text x="70" y="34" fill="#f4f6fa" font-size="14" text-anchor="middle">54.10s</text><text x="350" y="90" fill="#f4f6fa" font-size="14" text-anchor="middle">53.20s</text><text x="620" y="138" fill="#f4f6fa" font-size="14" text-anchor="middle">52.40s</text>
+<text x="70" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 1</text><text x="350" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 2</text><text x="620" y="198" fill="#a9b5c5" font-size="12" text-anchor="middle">Week 3</text></svg>
+<p class="note">Each point is one saved 400m result. Lower time = faster sprint.</p><div class="legend"><span>Earlier result</span><span>Latest result</span></div></section>
 <section class="card"><h3>COACH REVIEW ACCESS</h3><p class="coach-copy">Coach Intelligence and Coach Velocity can review saved sprint progression for athletes assigned to that coach. Coach Core keeps its current roster and practice tools.</p><div class="chips"><span class="chip">Coach Intelligence · progression review</span><span class="chip">Coach Velocity · MW training system</span></div></section>
 <footer>Illustrative sample only · No athlete account or production records are used.</footer>
 </main>
