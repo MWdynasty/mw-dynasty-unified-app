@@ -39,7 +39,7 @@ async function run(){
     assert.equal(own.length,2);
     assert.equal(own[0].front_squat_max,225);
     assert.equal(own[1].front_squat_max,230);
-    await db.query("select set_config('request.jwt.claim.sub',$1,true)",['22222222-2222-4222-8222-222222222222']);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",['22222222-2222-4222-8222-222222222222']);
     const other=(await db.query('select public.mw_get_strength_max_progression_history() as data')).rows[0].data;
     assert.equal(other.length,1);
     assert.equal(other[0].deadlift_max,250);
