@@ -20,7 +20,7 @@ assert.equal(flags({VERCEL_ENV:'production',MW_PERFORMANCE_COMPANION_ENABLED:'tr
 assert.equal(flags({VERCEL_ENV:'production',MW_PERFORMANCE_COMPANION_ENABLED:'true'}).companionEnabled,true);
 
 const sessions=['2026-12-08','2026-12-01'].map((date,i)=>({date,details:{reps:[
-  {distance_m:100,time_seconds:11+i,timing_method:'hand',intent:'maximum_velocity'},
+  {distance_m:100,time_seconds:11+i,timing_method:'hand',intent:'maximum_velocity'},\n  {distance_m:200,time_seconds:25+i,timing_method:'hand',intent:'competition'},\n  {distance_m:400,time_seconds:54+i,timing_method:'electronic',intent:'competition'},
   {distance_m:200,time_seconds:25+i,timing_method:'hand',intent:'tempo'}
 ],sets:[{exercise:'Squat',weight:105-10*i,reps:5,unit:'lb'}]}}));
 const comparison=companionEvidence(sessions);
@@ -28,4 +28,4 @@ assert.equal(comparison.trackChanges.length,1);
 assert.equal(comparison.trackChanges[0].first,12);
 assert.equal(comparison.trackChanges[0].last,11);
 assert.equal(comparison.strengthChanges[0].first,95);
-assert.equal(comparison.strengthChanges[0].last,105);
+assert.equal(comparison.strengthChanges[0].last,105);\nassert.deepEqual(comparison.sprintProgression.map(series=>series.distance_m),[100,200,400]);\nassert.deepEqual(comparison.sprintProgression.find(series=>series.distance_m===400).points.map(point=>point.value),[55,54]);\nassert.equal(comparison.strengthProgression[0].points.length,2);\nassert.equal(comparison.strengthProgression[0].points[0].value,95);
