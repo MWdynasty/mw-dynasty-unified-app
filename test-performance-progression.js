@@ -8,6 +8,7 @@ const {Window}=require('happy-dom');
 
 const migration=fs.readFileSync('supabase/migrations/20261101_performance_progression_history.sql','utf8');
 const asset=fs.readFileSync('assets/mw-performance-progression.js','utf8');
+const athletePage=fs.readFileSync('athlete/index.html','utf8');
 const ids={userA:'11111111-1111-4111-8111-111111111111',userB:'22222222-2222-4222-8222-222222222222',athleteA:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',athleteB:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'};
 
 async function database(){
@@ -94,6 +95,7 @@ async function database(){
 }
 
 async function client(){
+  assert.match(athletePage,/mw-performance-progression\.js\?v=dashboard-route-2/,'the real MW Velocity dashboard loads the progression renderer');
   const page=new Window({url:'https://app.mwdynasty.com/athlete/'});
   page.document.body.innerHTML='<main id="home"><header class="top">Today</header><div class="mwHomeProgress"><strong id="homeDone">0/5</strong><strong id="homePct">0%</strong><button id="homeTrainingYear">WHY THIS WEEK?</button><div id="homeProgressBar"></div></div></main><section id="progress"><div class="mwProgressHero">Program progress</div><div class="mwProgressStats">Stats</div></section><nav class="nav"><button data-v="progress"><span>Program</span></button></nav>';
   page.window.MWAccountStorage={local:{getItem:key=>key==='mwSupabaseSession'?JSON.stringify({access_token:'athlete-token',user:{id:ids.userA}}):null},session:{getItem:()=>null}};
@@ -144,8 +146,10 @@ async function client(){
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
   assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
   assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
-  assert.equal(section.querySelectorAll('svg').length,6,'event, acceleration, weightlifting max, sprint-workout, and strength-workout graphs render');
+  assert.equal(section.querySelectorAll('svg').length,6,'saved event, acceleration, weightlifting, sprint-workout, and strength-workout data render as graphs');
+  assert.equal(section.querySelectorAll('.mwpi-panel').length,10,'100m, 200m, 400m, acceleration, four weightlifting, sprint-workout, and strength-workout panels remain visible');
   assert.match(section.textContent,/100m Sprint Time Progression/);
+  assert.match(section.textContent,/200m Sprint Time Progression/,'the 200m event remains visible before a result is saved');
   assert.match(section.textContent,/400m Sprint Time Progression/);
   assert.match(section.textContent,/Starts & Acceleration · 30m/);
   assert.match(section.textContent,/First 12\.10s · Latest 11\.80s/);
