@@ -1,0 +1,57 @@
+/* MW Dynasty Premium Modernization — shared visual layer
+   Additive only: presentation styles, no data, auth, billing, or workout logic. */
+:root{
+  --mw-obsidian:#050607;--mw-obsidian-2:#0a0b0d;--mw-graphite:#111419;
+  --mw-platinum:#e8ebef;--mw-platinum-muted:#aab2bb;--mw-gold:#d9a441;
+  --mw-gold-hi:#f4d27b;--mw-gold-dim:#80601f;--mw-edge:rgba(217,164,65,.34);
+  --mw-glow:rgba(217,164,65,.16);--mw-radius-lg:24px;--mw-radius-md:16px;
+  --mw-ease:cubic-bezier(.22,.61,.36,1);
+}
+html{background:var(--mw-obsidian)!important}
+body{
+  background:
+    radial-gradient(900px 420px at 80% -10%,rgba(217,164,65,.10),transparent 65%),
+    radial-gradient(700px 380px at -10% 35%,rgba(75,92,110,.09),transparent 65%),
+    linear-gradient(180deg,#0a0b0d 0%,#050607 58%,#020304 100%)!important;
+  color:var(--mw-platinum)!important;
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.20;background-image:linear-gradient(120deg,transparent 0 49.5%,rgba(244,210,123,.035) 50%,transparent 50.5%)}
+button,a,.card,.panel,.section,.tile,.stat,.module,.actionCard,.hqRoom,.hero,.phone,.membership-card{transition:transform .22s var(--mw-ease),border-color .22s var(--mw-ease),box-shadow .22s var(--mw-ease),background .22s var(--mw-ease)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--mw-gold-hi)!important;outline-offset:3px}
+.card,.panel,.section,.tile,.stat,.module,.actionCard,.hqRoom,.hero,.heroCard,.entryHero,.faithCard,.settingGroup,.overview,.ai-card,.mw-session-card,.mw-day-card{
+  background:linear-gradient(145deg,rgba(20,22,25,.96),rgba(7,8,10,.985))!important;
+  border-color:var(--mw-edge)!important;border-radius:var(--mw-radius-md)!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04)!important;
+}
+.card:hover,.panel:hover,.tile:hover,.module:hover,.actionCard:hover,.hqRoom:hover{transform:translateY(-2px);border-color:rgba(244,210,123,.62)!important;box-shadow:0 22px 65px rgba(0,0,0,.36),0 0 26px var(--mw-glow)!important}
+h1,h2,h3,h4,.logo,.brand-title,.sideBrand strong,.topTitle h1{letter-spacing:-.045em!important}
+.eyebrow,.kicker,.navLabel,.mini-label,.brand-tag,.sub{color:var(--mw-gold-hi)!important;letter-spacing:.15em!important}
+a,.smalllink,.link-btn{color:var(--mw-gold-hi)!important}
+input,select,textarea,.search,.formInput{
+  background:rgba(6,8,10,.94)!important;color:#fff!important;border-color:var(--mw-edge)!important;border-radius:12px!important;
+}
+input:focus,select:focus,textarea:focus,.search:focus{border-color:var(--mw-gold-hi)!important;box-shadow:0 0 0 3px rgba(217,164,65,.12)!important}
+button,.button,.btn,.primary,.entryAction,.save,.submit,.action{
+  border-radius:12px!important;font-weight:850!important;
+}
+button.primary,.primary,.entryAction,.save,.submit,.btn.primary,.button.gold{
+  background:linear-gradient(105deg,#9b6817 0%,#d9a441 35%,#f4d27b 53%,#c98e28 78%,#805313 100%)!important;
+  color:#080706!important;border-color:var(--mw-gold-hi)!important;box-shadow:0 12px 30px rgba(217,164,65,.18),inset 0 1px 0 rgba(255,255,255,.4)!important;
+}
+button.primary:hover,.primary:hover,.entryAction:hover,.save:hover,.submit:hover,.btn.primary:hover,.button.gold:hover{transform:translateY(-1px);filter:saturate(1.08)}
+.ghost,.secondary,.back,.switch,.signout,.entryGhost,.accountLink,.mode,.btn:not(.primary){background:rgba(8,10,12,.9)!important;color:var(--mw-gold-hi)!important;border-color:var(--mw-edge)!important}
+.nav,.sidebar,.side-nav,.side-account,.footer{
+  background:rgba(4,6,8,.90)!important;border-color:var(--mw-edge)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important;
+}
+.nav button.active,.nav-btn.active{background:linear-gradient(180deg,rgba(244,210,123,.98),rgba(201,142,40,.95))!important;color:#090806!important}
+.topbar,.page-top{background:linear-gradient(180deg,rgba(5,6,7,.94),transparent)!important;border-color:var(--mw-edge)!important}
+.hero,.hqHero,.hqPremiumHero{position:relative;overflow:hidden}
+.hero:after,.hqHero:after{opacity:.65}
+.mw-dashboard-visual,.homeBrand,.mw-coach-dashboard-visual{border-color:rgba(244,210,123,.66)!important;box-shadow:0 24px 70px rgba(0,0,0,.45),0 0 30px rgba(217,164,65,.08)!important}
+.badge,.premiumChip,.mw-chip{border-color:var(--mw-edge)!important}
+.badge.good{color:#87e0b2!important;border-color:rgba(135,224,178,.48)!important}
+.badge.warn{color:#f4d27b!important;border-color:rgba(244,210,123,.48)!important}
+.badge.bad{color:#ff9e9e!important;border-color:rgba(255,158,158,.45)!important}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+@media(max-width:760px){.main{padding:16px 14px 42px!important}.stats,.hqStrip{grid-template-columns:repeat(2,minmax(0,1fr))!important}.grid3,.agentGrid,.hqGrid{grid-template-columns:1fr!important}.topTitle h1{font-size:24px!important}.card,.panel,.section,.heroCard{border-radius:18px!important}}
+@media(min-width:1100px){.main{padding-left:34px!important;padding-right:34px!important}}
