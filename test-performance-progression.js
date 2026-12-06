@@ -136,6 +136,7 @@ async function client(){
   assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
   assert.match(section.textContent,/SPRINT PERSONAL RECORDS/);
   assert.match(section.textContent,/100m: 11\.80s/);
+  assert.match(section.textContent,/400m: 52\.40s/,'all saved sprint events, including 400m, are shown');
   assert.match(section.textContent,/electronic · Verified/);
   assert.match(calls[0].url,/rpc\/mw_get_performance_progression_history/);
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
