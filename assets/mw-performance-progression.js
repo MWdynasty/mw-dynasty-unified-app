@@ -334,7 +334,7 @@
     var cats=groupOptions(rows);
     if(!rows.length||!cats.length){var empty=node('div',null,'mwpi-panel');empty.appendChild(node('h3','Sprint results'));drawChart(empty,[],'speed','Sprint results');root.appendChild(empty);return}
     var distances=[...new Set(rows.map(function(r){return Number(r.distance_m)}).filter(Number.isFinite))].sort(function(a,b){return a-b});
-    var firstCategory=cats.find(function(g){return speedEligible.has(g)})||cats[0],category=firstCategory,distance=String(distances[0]||''),period='week';
+    var firstCategory=cats.find(function(g){return speedEligible.has(g)})||cats[0],category=firstCategory,distance=String(distances.find(function(v){return [100,200,400].includes(v)})||distances[0]||''),period='week';
     var controls=node('div',null,'mwpi-controls');root.appendChild(controls);
     var graph=node('div',null,'mwpi-panel');graph.dataset.period=period;root.appendChild(graph);
     var redraw=function(){
