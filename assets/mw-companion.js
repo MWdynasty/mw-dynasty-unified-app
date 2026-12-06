@@ -19,6 +19,7 @@
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
   el('month').value=date.slice(0,7);
+  el('progressMonth').value=date.slice(0,7);
   let draft, dictation, retryID, source='manual', requestNumber=0;
   const status=message=>{el('status').textContent=message;};
   async function api(url,options={}) {
@@ -102,8 +103,45 @@
     }
     el('allDates').onclick=()=>{el('dateResult').textContent='';for(const button of grid.querySelectorAll('button'))button.setAttribute('aria-pressed','false');for(const row of el('history').children){row.hidden=false;row.open=false;}el('allDates').hidden=true;};
   }
+  function renderProgressCharts(evidence){
+    const container=el('progressCharts');if(!container)return;
+    container.replaceChildren();
+    const sprint=evidence?.sprintProgression||[],strength=evidence?.strengthProgression||[];
+    const cards=[];
+    for(const series of sprint){
+      const distance=Number(series.distance_m),intent=String(series.intent||'practice').replace(/_/g,' '),timing=String(series.timing_method||'unspecified');
+      const title=distance<=60&&series.intent==='acceleration'?'Starts & Acceleration · '+distance+'m':distance+'m Sprint Time Progression';
+      cards.push({title,subtitle:intent+' · '+timing+' timing',points:series.points||[],lower:true,unit:'s'});
+    }
+    for(const series of strength){
+      cards.push({title:'Weightlifting Progression · '+series.exercise,subtitle:series.reps+' reps · '+series.unit+' · athlete recorded',points:series.points||[],lower:false,unit:' '+series.unit});
+    }
+    if(!cards.length){container.append(Object.assign(document.createElement('p'),{textContent:'No matching progression records for this month. Choose another month on Home or save another practice.'}));return}
+    for(const item of cards){
+      const card=document.createElement('article');card.className='mw-evolve-chart';
+      const heading=document.createElement('h3');heading.textContent=item.title;card.append(heading);
+      const subtitle=document.createElement('p');subtitle.className='mw-evolve-chart-meta';subtitle.textContent=item.subtitle;card.append(subtitle);
+      const points=[...item.points].sort((a,b)=>a.date.localeCompare(b.date));
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 640 210');svg.setAttribute('role','img');
+      svg.setAttribute('aria-label',item.title+' trend, '+points.length+' saved results');
+      [35,95,155].forEach(y=>{const line=document.createElementNS(svg.namespaceURI,'line');line.setAttribute('x1','42');line.setAttribute('x2','620');line.setAttribute('y1',String(y));line.setAttribute('y2',String(y));line.setAttribute('stroke','#2d3943');svg.append(line)});
+      if(points.length){
+        const values=points.map(p=>Number(p.value)),min=Math.min(...values),max=Math.max(...values),span=Math.max(max-min,Math.abs(max)*.03,.01);
+        const coords=points.map((point,index)=>({point,x:points.length===1?331:55+552*index/(points.length-1),y:points.length===1?95:35+120*(item.lower?(Number(point.value)-min)/span:(max-Number(point.value))/span)}));
+        const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',coords.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#f0c768');path.setAttribute('stroke-width','4');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);
+        coords.forEach(({point,x,y})=>{const circle=document.createElementNS(svg.namespaceURI,'circle');circle.setAttribute('cx',String(x));circle.setAttribute('cy',String(y));circle.setAttribute('r','6');circle.setAttribute('fill','#f0c768');svg.append(circle);const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=Number(point.value).toFixed(item.lower?2:1)+item.unit+' · '+point.date;circle.append(title)});
+        const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x','50%');label.setAttribute('y','198');label.setAttribute('text-anchor','middle');label.setAttribute('fill','#b7c3cd');label.setAttribute('font-size','12');label.textContent=points.length===1?points[0].date:points[0].date+'  →  '+points.at(-1).date;svg.append(label);
+      }
+      card.append(svg);
+      const note=document.createElement('p');note.className='mw-evolve-chart-note';
+      note.textContent=points.length<2?'One matching result saved this month. Compare again after another practice.':item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.':'Higher loads show more weight for the same lift, reps, and unit.';
+      card.append(note);container.append(card);
+    }
+  }
   async function history(){
     const request=++requestNumber;
+    el('progressMonth').value=el('month').value;
     for(const line of document.querySelectorAll('[data-companion-change]'))line.remove();
     el('allDates').hidden=true;el('dateResult').textContent='';
     el('history').replaceChildren();el('calendar').replaceChildren();
@@ -114,6 +152,7 @@
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
+      renderProgressCharts(evidence);
       el('progress').textContent=evidence.fastestRecorded.map(r=>r.label+' · '+r.seconds+' s on '+r.date).join(' • ')||'No timed repetitions recorded this month.';
       for(const change of [...(evidence.trackChanges||[]),...(evidence.strengthChanges||[])]){
         const line=document.createElement('p');
@@ -235,7 +274,8 @@
       }catch(error){active.onend();status(error.message);}
     };
   }
-  el('month').onchange=()=>history().catch(error=>status(error.message));
+  el('month').onchange=()=>{el('progressMonth').value=el('month').value;history().catch(error=>status(error.message));};
+  el('progressMonth').onchange=()=>{el('month').value=el('progressMonth').value;history().catch(error=>status(error.message));};
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
     el('practiceFocus').hidden=pathway!=='external_coach';

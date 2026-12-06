@@ -2017,6 +2017,61 @@ async function hydrateLiveAthleteCount(){
     if(retry)retry.hidden=false;
   }finally{if(button.isConnected)button.setAttribute('aria-busy','false');}
 }
+
+function mwCoachEventDistance(event){
+  const match=String(event||'').match(/(\d{2,3})/);
+  return match?Number(match[1]):null;
+}
+function mwCoachEventSeries(perf,distance){
+  const series=Array.isArray(perf?.sprint?.event_progression)?perf.sprint.event_progression:[];
+  const matches=series.filter(x=>distance==='short'?(mwCoachEventDistance(x.event)!=null&&mwCoachEventDistance(x.event)<=60):mwCoachEventDistance(x.event)===distance);
+  return matches.sort((a,b)=>String(b.latest?.date||'').localeCompare(String(a.latest?.date||'')))[0]||null;
+}
+function mwCoachProgressionCell(perf,distance){
+  const series=mwCoachEventSeries(perf,distance);
+  if(!series?.latest)return '<span class="mwCoachProgressEmpty">No new result</span>';
+  const latest=Number(series.latest.value),change=Number(series.change_seconds),method=String(series.timing_method||'unspecified').replaceAll('_',' ');
+  const distanceLabel=distance==='short'?String(series.event)+' · ':'';
+  const detail=distanceLabel+(Number.isFinite(change)&&series.points?.length>1?(change<0?Math.abs(change).toFixed(2)+'s faster':change>0?change.toFixed(2)+'s slower':'steady'):'latest');
+  const tone=Number.isFinite(change)&&change<0?'improving':Number.isFinite(change)&&change>0?'review':'steady';
+  return '<span class="mwCoachProgressValue '+tone+'"><b>'+latest.toFixed(2)+'s</b><small>'+escapeHtml(detail)+' · '+escapeHtml(method)+'</small></span>';
+}
+function mwCoachStrengthCell(perf){
+  const changes=Object.values(perf?.strength?.max_progression?.changes||{}).filter(x=>Number.isFinite(x?.delta));
+  if(!changes.length)return '<span class="mwCoachProgressEmpty">No new max</span>';
+  const best=changes.sort((a,b)=>Number(b.delta)-Number(a.delta))[0],unit=perf?.strength?.max_progression?.weight_unit||'lb',delta=Number(best.delta);
+  return '<span class="mwCoachProgressValue '+(delta>0?'improving':delta<0?'review':'steady')+'"><b>'+(delta>0?'+':'')+delta.toFixed(1)+' '+escapeHtml(unit)+'</b><small>best comparable lift change</small></span>';
+}
+function mwCoachTrendSvg(points,unit,lowerBetter){
+  const values=(points||[]).map(x=>Number(x.value)).filter(Number.isFinite);
+  if(!values.length)return '<p class="mwCoachProgressEmpty">No comparable records yet.</p>';
+  const width=640,height=190,padX=48,padTop=32,padBottom=42,min=Math.min(...values),max=Math.max(...values),span=max-min||1;
+  const x=i=>padX+(values.length===1?(width-padX*2)/2:i*(width-padX*2)/(values.length-1));
+  const y=value=>padTop+(max-value)/span*(height-padTop-padBottom);
+  const coords=values.map((value,i)=>[x(i),y(value)]);
+  const path=coords.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const guides=[padTop,(padTop+height-padBottom)/2,height-padBottom].map(v=>'<line x1="'+padX+'" y1="'+v+'" x2="'+(width-padX)+'" y2="'+v+'"></line>').join('');
+  const dots=coords.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6"></circle><text class="mwCoachChartValue" x="'+p[0]+'" y="'+Math.max(18,p[1]-12)+'" text-anchor="middle">'+values[i].toFixed(unit==='s'?2:1)+escapeHtml(unit)+'</text><text x="'+p[0]+'" y="'+(height-12)+'" text-anchor="middle">'+escapeHtml(fmtDate(points[i]?.date||points[i]?.recorded_at))+'</text>').join('');
+  return '<svg class="mwCoachProgressChart" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Progression chart">'+guides+'<path d="'+path+'"></path>'+dots+'</svg><p class="mwCoachChartDirection">'+(lowerBetter?'Lower time means faster.':'Higher saved maximum means a stronger recorded lift.')+'</p>';
+}
+function mwCoachIndividualProgression(perf,repTrackingEnabled){
+  if(!perf)return '<section class="tile mwCoachIndividualProgress"><h3>Individual Development</h3><p>No progression records are available yet.</p></section>';
+  const eventCards=(Array.isArray(perf.sprint?.event_progression)?perf.sprint.event_progression:[]).map(series=>{
+    const distance=mwCoachEventDistance(series.event),short=distance!=null&&distance<=60,title=short?'Starts & Acceleration · '+distance+'m':escapeHtml(series.event)+' Sprint Time Progression';
+    const method=escapeHtml(String(series.timing_method||'unspecified').replaceAll('_',' '));
+    const change=Number(series.change_seconds),delta=Number.isFinite(change)&&series.points?.length>1?(change<0?'−'+Math.abs(change).toFixed(2)+'s':change>0?'+'+change.toFixed(2)+'s':'steady'):'';
+    return '<article class="mwCoachProgressCard"><div class="mwCoachProgressCardHead"><div><h4>'+title+'</h4><small>'+method+' timing · '+Number(series.points?.length||0)+' saved result'+(Number(series.points?.length||0)===1?'':'s')+'</small></div><b>'+(delta||'Recorded')+'</b></div>'+mwCoachTrendSvg(series.points||[],'s',true)+'</article>';
+  }).join('');
+  const max=perf.strength?.max_progression||{},history=Array.isArray(max.history)?max.history:[],lifts=[['Power Clean','power_clean_max'],['Front Squat','front_squat_max'],['Back Squat','back_squat_max'],['Deadlift','deadlift_max']];
+  const liftCards=lifts.map(([label,key])=>{
+    const points=history.filter(x=>Number.isFinite(Number(x[key]))).map(x=>({date:x.recorded_at||x.last_max_test,value:Number(x[key])}));
+    if(!points.length)return '';
+    return '<article class="mwCoachProgressCard"><div class="mwCoachProgressCardHead"><div><h4>'+label+' Progression</h4><small>Saved maximum history</small></div><b>'+points[points.length-1].value.toFixed(1)+' '+escapeHtml(max.weight_unit||'lb')+'</b></div>'+mwCoachTrendSvg(points,' '+(max.weight_unit||'lb'),false)+'</article>';
+  }).join('');
+  const body=eventCards+liftCards;
+  return '<section class="tile mwCoachIndividualProgress"><div class="mwCoachProgressSectionHead"><div><span>INDIVIDUAL DEVELOPMENT</span><h3>Event-by-event progression</h3><p>Compare only matching events and timing methods. Starts and acceleration remain separate from 100m, 200m, and 400m results.</p></div></div><div class="mwCoachProgressGrid">'+(body||'<p class="mwCoachProgressEmpty">No comparable sprint or lifting history has been saved yet.</p>')+'</div></section>';
+}
+
 function fmtDate(v){if(!v)return '—';try{const dateOnly=String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);return (dateOnly?new Date(Number(dateOnly[1]),Number(dateOnly[2])-1,Number(dateOnly[3])):new Date(v)).toLocaleDateString()}catch{return '—'}}
 async function athleteDetail(athleteId){
   const modal=mwModal('Athlete Profile',`<div id="athleteDetailState" class="tile">Loading live athlete record…</div>`);
@@ -2040,6 +2095,7 @@ async function athleteDetail(athleteId){
       <div class="tile" style="margin-top:14px"><h3>Athlete Goal</h3><p>${escapeHtml(a.training_goal||'No Athlete Goal has been set yet.')}</p><small>Set by the athlete in MW Smart Entry or Athlete Profile</small></div>
       <div class="tile" style="margin-top:14px"><h3>Membership Responsibility</h3><p><b>${isSponsored?'Coach Sponsored':'Athlete Self-Pay'}</b></p><small>${isSponsored?`Sponsored rate: ${sponsorship.sponsored_athlete_price_cents?mwMoney(Number(sponsorship.sponsored_athlete_price_cents))+'/month':'current coach tier rate'}${sponsorship.access_ends_at?' · access scheduled through '+escapeHtml(fmtDate(sponsorship.access_ends_at)):''}`:'This athlete is responsible for their own MW Athlete membership.'}</small>${accountAccess.role==='coach'&&isSponsored?`<div style="margin-top:12px"><button class="${sponsorshipEnding?'action':'back'}" id="athSponsorshipAction">${sponsorshipEnding?'Resume Sponsorship':'Schedule Sponsorship End'}</button><div id="athSponsorshipState" style="margin-top:8px"></div></div>`:''}</div>
       <div class="tile" style="margin-top:14px"><h3>Performance Intelligence</h3>${perfError?`<div class="lockNote"><b>PERFORMANCE INTELLIGENCE UNAVAILABLE</b><br>${escapeHtml(perfError.message||'Live performance data could not be loaded. Refresh and try again.')}</div>`:!repTrackingEnabled?'<div class="lockNote"><b>COACH VELOCITY EXCLUSIVE</b><br>Rep-by-rep sprint tracking is available only inside MW Velocity.</div>':perf?.sprint?.latest?`<div class="panel-grid" style="margin-top:10px"><div class="tile"><h3>Pace Execution</h3><p><b>${perf.sprint.latest.execution_score_pct==null?'No target recorded':perf.sprint.latest.execution_score_pct+'%'}</b></p><small>${perf.sprint.latest.source==='quick_checkin'?'Quick athlete check-in':'Detailed timed session'}</small></div><div class="tile"><h3>Recorded Results</h3><p><b>${perf.sprint.latest.rep_count} reps</b></p><small>Best ${perf.sprint.latest.best_actual_seconds==null?'unavailable':perf.sprint.latest.best_actual_seconds+'s'} · Average ${perf.sprint.latest.average_actual_seconds==null?'unavailable':perf.sprint.latest.average_actual_seconds+'s'} · ${perf.sprint.latest.completed_at?'Completed':'Recorded'}</small></div><div class="tile"><h3>Rep Variation</h3><p><b>${perf.sprint.latest.time_variation_pct==null?'Needs comparable reps':perf.sprint.latest.time_variation_pct+'%'}</b></p><small>Recorded-time variation for equal distances; this is not a pace score.</small></div><div class="tile"><h3>Session RPE</h3><p><b>${perf.sprint.latest.session_rpe==null?'Not reported':perf.sprint.latest.session_rpe+'/10'}</b></p><small>Athlete reported effort</small></div></div><p style="margin-top:10px"><b>${escapeHtml(perf.sprint.latest.reason||'Performance recorded')}</b><br><small>Trend: ${escapeHtml(String(perf.sprint.trend||'insufficient data').replaceAll('_',' '))}. These are coaching signals, not medical conclusions.</small></p><div class="list" style="margin-top:10px">${(perf.sprint.sessions||[]).slice(0,5).map(x=>`<div class="row"><span><b>Week ${x.program_week} · Day ${x.program_day}</b><br><small>${x.rep_count} timed reps · ${x.session_rpe?`RPE ${x.session_rpe}/10 · `:''}${escapeHtml(x.reason||'Recorded')}</small></span><b>${x.execution_score_pct==null?x.rep_count+' recorded reps':x.execution_score_pct+'%'}</b></div>`).join('')}</div>`:'<p>No pace check-in yet. Once the athlete taps DONE, their pace check-in will appear here.</p>'}${perf?.strength?.latest_checkin?`<div style="margin-top:14px;border-top:1px solid #263641;padding-top:12px"><h3>Strength Check-In</h3><p><b>${perf.strength.latest_checkin.status==='as_prescribed'?'✓ Completed as written':'↔ Modified'}</b></p><small>Week ${perf.strength.latest_checkin.program_week} · ${escapeHtml(perf.strength.latest_checkin.day_label||'Strength day')}</small></div>`:''}${perf?.strength?.session_count?`<div style="margin-top:14px;border-top:1px solid #263641;padding-top:12px"><h3>Weight-Room Progression</h3><div class="panel-grid" style="margin-top:8px"><div class="tile"><h3>Sessions</h3><p><b>${Number(perf.strength.session_count||0)}</b></p><small>Completed</small></div><div class="tile"><h3>As Prescribed</h3><p><b>${perf.strength.as_prescribed_pct==null?'—':perf.strength.as_prescribed_pct+'%'}</b></p><small>Completion quality</small></div><div class="tile"><h3>Recent Response</h3><p><b>${escapeHtml(String(perf.strength.latest_response||'—').toUpperCase())}</b></p><small>Strong / Normal / Heavy</small></div></div><p style="margin-top:10px"><b>${escapeHtml(String(perf.strength.response_trend||'insufficient_data').replaceAll('_',' ').toUpperCase())}</b><br><small>Combined sprint + strength: ${escapeHtml(String(perf.strength.combined_signal||'insufficient_shared_data').replaceAll('_',' '))}. These are coaching signals; no program change is automatic.</small></p>${perf.strength.max_progression?.changes?`<details style="margin-top:10px"><summary style="cursor:pointer;color:#adbdc8">Established max progression</summary><div class="list" style="margin-top:8px">${[['Power Clean','power_clean'],['Front Squat','front_squat'],['Back Squat','back_squat'],['Deadlift','deadlift']].map(([label,key])=>{const x=perf.strength.max_progression.changes[key]||{},unit=perf.strength.max_progression.weight_unit||'lb';return `<div class="row"><span>${label}<br><small>${x.baseline==null?'No baseline yet':'Baseline '+x.baseline+' '+escapeHtml(unit)}</small></span><b>${x.current==null?'—':x.current+' '+escapeHtml(unit)+(x.delta==null?'':` · ${x.delta>=0?'+':''}${x.delta}`)}</b></div>`}).join('')}</div></details>`:''}</div>`:''}${perf?.strength?.latest?`<details style="margin-top:12px"><summary style="cursor:pointer;color:#adbdc8">Detailed strength log</summary><p>${perf.strength.latest.set_count} logged sets · ${perf.strength.latest.actual_volume??0} volume (${escapeHtml(perf.strength.latest.sets?.[0]?.weight_unit||'lb')})</p><small>${escapeHtml((perf.strength.latest.exercises||[]).join(' · '))}</small></details>`:''}</div>
+      ${mwCoachIndividualProgression(perf,repTrackingEnabled)}
       <div class="tile" style="margin-top:14px"><h3>Coach Program Workout Results</h3>${(a.custom_workout_results||[]).length?`<div class="list">${a.custom_workout_results.map(x=>`<div class="row"><span><b>${escapeHtml(x.prescription?.title||'Workout')} · Block ${Number(x.block_index)+1}</b><br><small>${escapeHtml(x.session_date)}</small><br><small>${(x.results||[]).map(r=>`Rep ${Number(r.repNumber)}: ${Number(r.timeSeconds).toFixed(2)}s${r.resultStatus==='dnf'?' (DNF)':''}`).join(' · ')}</small></span></div>`).join('')}</div>`:'<p>Recorded custom workout times will appear here after Finish & Save.</p>'}</div>
       <div class="tile" style="margin-top:14px"><h3>Coach-Assigned Training Check-Ins</h3>${assignedCheckins.length?`<div class="list">${assignedCheckins.slice(0,10).map(x=>`<div class="row"><span><b>${escapeHtml(String(x.status||'completed').replaceAll('_',' ').toUpperCase())}</b><br><small>${escapeHtml(fmtDate(x.completed_at))}${x.session_rpe?` · RPE ${x.session_rpe}/10`:''}${x.pace_check_status?` · ${escapeHtml(String(x.pace_check_status).replaceAll('_',' '))}`:''}${x.pace_reps_total!=null?` · ${x.pace_reps_hit==null?Number(x.pace_reps_total)+' recorded reps':Number(x.pace_reps_hit)+'/'+Number(x.pace_reps_total)+' reps'}`:''}</small>${x.athlete_note?`<br><small>${escapeHtml(x.athlete_note)}</small>`:''}</span></div>`).join('')}</div>`:'<p>No coach-assigned training check-ins yet.</p>'}</div>
       <div class="tile" style="margin-top:14px"><h3>PRs & Time Trials</h3>${prs.length?`<div class="list">${prs.map(pr=>`<div class="row"><span><b>${escapeHtml(pr.event)}</b><br><small>${pr.mark_type==='time_trial'?'Practice trial':pr.mark_type==='race_pr'?'Race PR':'Recorded result'} · ${pr.verified?'Verified':'Athlete entered'} · ${pr.timing_method==='fat'?'Fully automatic':pr.timing_method==='hand'?'Hand timed':'Timing unknown'}${pr.date_recorded?' · '+escapeHtml(fmtDate(pr.date_recorded)):''}</small></span><b>${escapeHtml(String(pr.time_seconds))}s</b></div>`).join('')}</div>`:'<p>No PRs recorded yet.</p>'}</div>
@@ -2122,11 +2178,11 @@ async function athletesPage(){
       <div class="team-filter-buttons"><button class="back active" data-team-filter="all">ALL</button><button class="back" data-team-filter="attention">NEEDS ATTENTION</button><button class="back" data-team-filter="sponsored">SPONSORED</button></div>
     </div>
     <div id="teamSummary" class="team-summary-strip"><div><b>—</b><span>Athletes</span></div><div><b>—</b><span>Need Attention</span></div><div><b>—</b><span>Sponsored</span></div></div>
-    <section class="mwCoachVelocity" id="mwCoachVelocity" aria-label="Team progression overview">
-      <div class="mwCoachVelocityHead"><div><small>MW COACH INTELLIGENCE</small><h3>Team Development</h3></div><span>LIVE ROSTER</span></div>
+    <section class="mwCoachVelocity mwCoachProgressionOverview" id="mwCoachVelocity" aria-label="Team progression overview">
+      <div class="mwCoachVelocityHead"><div><small>MW COACH INTELLIGENCE</small><h3>Team Progression Overview</h3><p>Scan each athlete, then open their individual development view.</p></div><span>LIVE ROSTER</span></div>
       <div id="mwCoachVelocityStats" class="mwCoachVelocityStats"><div>Loading progression…</div></div>
       <div id="mwCoachVelocityBars" class="mwCoachVelocityBars"></div>
-      <p>Training-week position and coaching status use your connected roster. These indicators are not speed rankings or performance predictions.</p>
+      <p>Each event is compared separately using matching saved results. Missing data is shown as missing and is never treated as progress.</p>
     </section>
     <div id="athleteList" class="team-athlete-grid"><div class="tile">Loading your team…</div></div>
     <div id="pendingInviteWrap" style="margin-top:18px"></div>`);
@@ -2149,10 +2205,7 @@ async function athletesPage(){
       const onTrack=rows.length-attention;
       const average=rows.length?Math.round(rows.reduce((sum,a)=>sum+Math.max(1,Math.min(41,Number(a.current_week)||1)),0)/rows.length):0;
       stats.innerHTML='<div><strong>'+rows.length+'</strong><span>CONNECTED</span></div><div><strong>'+onTrack+'</strong><span>NO ACTIVE FLAGS</span></div><div><strong>'+attention+'</strong><span>NEED ATTENTION</span></div>';
-      bars.innerHTML=rows.length?rows.slice(0,8).map(a=>{
-        const week=Math.max(1,Math.min(41,Number(a.current_week)||1));
-        return '<button type="button" class="mwCoachVelocityRow" data-velocity-athlete="'+escapeHtml(a.id)+'"><span>'+escapeHtml(a.name||'Athlete')+'</span><div class="mwCoachVelocityTrack"><i style="width:'+(week/41*100)+'%"></i></div><b>W'+week+'</b><em class="'+(a._coachStatus.level==='attention'?'mwVelocityAttention':'')+'">'+(a._coachStatus.level==='attention'?'Review':'On track')+'</em></button>';
-      }).join(''):'<div class="mwCoachVelocityEmpty">Invite athletes to begin seeing team progression.</div>';
+      bars.innerHTML=rows.length?'<div class="mwCoachProgressTableWrap"><table class="mwCoachProgressTable"><thead><tr><th>Athlete</th><th>Starts / Accel.</th><th>100m</th><th>200m</th><th>400m</th><th>Weightlifting</th><th></th></tr></thead><tbody>'+rows.map(a=>{const perf=performanceMap.get(a.id)||null;return '<tr><td><b>'+escapeHtml(a.name||'Athlete')+'</b><small>'+escapeHtml(a.event||'Events not set')+' · Week '+Math.max(1,Number(a.current_week)||1)+'</small></td><td>'+mwCoachProgressionCell(perf,'short')+'</td><td>'+mwCoachProgressionCell(perf,100)+'</td><td>'+mwCoachProgressionCell(perf,200)+'</td><td>'+mwCoachProgressionCell(perf,400)+'</td><td>'+mwCoachStrengthCell(perf)+'</td><td><button type="button" class="back" data-velocity-athlete="'+escapeHtml(a.id)+'">View athlete →</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="mwCoachVelocityEmpty">Invite athletes to begin seeing team progression.</div>';
       bars.querySelectorAll('[data-velocity-athlete]').forEach(b=>b.onclick=()=>athleteDetail(b.dataset.velocityAthlete));
     };
     const paintSummary=()=>{const rows=enriched(),attention=rows.filter(a=>a._coachStatus.level==='attention').length,sponsored=rows.filter(a=>a._sponsored).length;summary.innerHTML=`<div><b>${rows.length}</b><span>Athletes</span></div><div><b>${attention}</b><span>Need Attention</span></div><div><b>${sponsored}</b><span>Sponsored</span></div>`};

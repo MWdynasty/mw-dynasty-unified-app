@@ -104,7 +104,8 @@ async function client(){
       {recorded_at:'2026-01-12T12:00:00Z',distance_m:100,time_seconds:11.8,intent_group:'acceleration',speed_test_eligible:true,program_week:2,program_day:1,workout_key:'a2'},
       {recorded_at:'2026-01-12T13:00:00Z',distance_m:100,time_seconds:14,intent_group:'tempo',speed_test_eligible:false,program_week:2,program_day:2,workout_key:'t1'},
       {recorded_at:'2026-01-19T12:00:00Z',distance_m:100,time_seconds:13.8,intent_group:'tempo',speed_test_eligible:false,program_week:3,program_day:2,workout_key:'t2'},
-      {recorded_at:'2026-01-13T12:00:00Z',distance_m:100,time_seconds:9.7,intent_group:'technical',speed_test_eligible:false,program_week:2,program_day:3,workout_key:'x1'}
+      {recorded_at:'2026-01-13T12:00:00Z',distance_m:100,time_seconds:9.7,intent_group:'technical',speed_test_eligible:false,program_week:2,program_day:3,workout_key:'x1'},
+      {recorded_at:'2026-01-21T12:00:00Z',distance_m:30,time_seconds:4.2,intent_group:'acceleration',speed_test_eligible:true,program_week:3,program_day:3,workout_key:'a30'}
     ],
     strength_history:[
       {recorded_at:'2026-01-06T12:00:00Z',exercise:'Back Squat',weight:100,reps:5,unit:'lb',estimated_1rm:116.7,program_week:1,program_day:2,training_cycle_key:'cycle-1'},
@@ -114,7 +115,7 @@ async function client(){
   };
   const calls=[];
   const context={window:page.window,document:page.document,location:page.location,localStorage:page.localStorage,sessionStorage:page.sessionStorage,
-    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
+    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('mw_get_athlete_progression_records')?{strength_max_history:[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}],personal_records:[{event:'100m',time_seconds:11.8,date_recorded:'2026-02-02',verified:true,timing_method:'electronic'},{event:'400m',time_seconds:52.4,date_recorded:'2026-02-04',verified:false,timing_method:'hand'}]}:sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
   vm.runInNewContext(asset,context);
   await new Promise(resolve=>setTimeout(resolve,0));
   const section=page.document.getElementById('mw-performance-progression');
@@ -122,7 +123,8 @@ async function client(){
   assert.equal(section.parentElement.id,'progress','performance details live with program progression');
   assert.match(section.textContent,/See your workouts, best times, and lifts over time\./,'the progression page has a one-sentence plain-language explanation');
   assert.match(section.textContent,/Read the chart from left to right: each dot shows one week or month\./,'athletes get instructions for reading the chart');
-  assert.match(section.textContent,/higher dots mean a faster time/,'sprint direction is explained in plain language');
+  assert.match(section.textContent,/For sprint times, a lower number means you ran faster\./,'sprint direction is explained in plain language');
+  assert.match(section.textContent,/100m Sprint Time Progression/,'sprint-time charts are labeled by the result they plot');
   assert.match(section.textContent,/higher dots mean a higher estimated lift/,'strength direction and estimate are explained in plain language');
   assert.equal(page.document.getElementById('home').querySelector('#mw-performance-progression'),null,'Home stays focused on today’s training');
   assert.equal(page.document.getElementById('home').querySelector('.mwHomeProgress'),null,'Home contains no athlete progression summary');
@@ -131,10 +133,21 @@ async function client(){
   assert.match(asset,/\.mwProgressProgramSummary button\{grid-column:1\/-1/,'season guidance uses a full-width row instead of a cramped third column');
   assert.equal(summary.previousElementSibling.className,'mwProgressStats','program summary follows the 41-week progress overview');
   assert.equal(page.document.querySelector('[data-v="progress"] span').textContent,'Progression','bottom navigation explains the tab purpose');
-  assert.equal(calls.length,1);
+  assert.equal(calls.length,2);
+  assert.match(section.textContent,/WEIGHTLIFTING PROGRESSION/);
+  assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
+  assert.match(section.textContent,/SPRINT PERSONAL RECORDS/);
+  assert.match(section.textContent,/100m: 11\.80s/);
+  assert.match(section.textContent,/400m: 52\.40s/,'all saved sprint events, including 400m, are shown');
+  assert.match(section.textContent,/electronic · Verified/);
   assert.match(calls[0].url,/rpc\/mw_get_performance_progression_history/);
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
-  assert.equal(section.querySelectorAll('svg').length,2,'speed and strength graphs render');
+  assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
+  assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
+  assert.equal(section.querySelectorAll('svg').length,6,'event, acceleration, weightlifting max, sprint-workout, and strength-workout graphs render');
+  assert.match(section.textContent,/100m Sprint Time Progression/);
+  assert.match(section.textContent,/400m Sprint Time Progression/);
+  assert.match(section.textContent,/Starts & Acceleration · 30m/);
   assert.match(section.textContent,/First 12\.10s · Latest 11\.80s/);
   assert.match(section.textContent,/5 workouts completed/);
   assert.match(section.textContent,/3 of 41 program weeks/);

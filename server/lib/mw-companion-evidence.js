@@ -16,6 +16,7 @@ function changes(groups,unit){
 }
 function companionEvidence(history){
   const days=new Set(),timed=new Map(),trackDays=new Map(),liftDays=new Map();
+  const sprintSeries=new Map(),strengthSeries=new Map();
   let distance=0,sets=0;
   for(const workout of history){
     days.add(workout.date);
@@ -23,6 +24,11 @@ function companionEvidence(history){
       sets++;
       const label=set.exercise.trim().toLowerCase()+' · '+set.reps+' reps · '+set.unit;
       addDailyBest(liftDays,label,workout.date,set.weight,Math.max);
+      const key=[set.exercise.trim(),set.reps,set.unit].join('|');
+      const series=strengthSeries.get(key)||{exercise:set.exercise.trim(),reps:set.reps,unit:set.unit,days:new Map()};
+      const previous=series.days.get(workout.date);
+      series.days.set(workout.date,previous==null?set.weight:Math.max(previous,set.weight));
+      strengthSeries.set(key,series);
     }
     for(const rep of workout.details.reps){
       distance+=rep.distance_m;
@@ -30,14 +36,22 @@ function companionEvidence(history){
       const label=rep.distance_m+' m · '+rep.timing_method+' timing · '+rep.intent;
       const previous=timed.get(label);
       if(!previous||rep.time_seconds<previous.seconds)timed.set(label,{label,seconds:rep.time_seconds,date:workout.date});
+      const key=[rep.distance_m,rep.timing_method,rep.intent].join('|');
+      const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,days:new Map()};
+      const dailyBest=series.days.get(workout.date);
+      series.days.set(workout.date,dailyBest==null?rep.time_seconds:Math.min(dailyBest,rep.time_seconds));
+      sprintSeries.set(key,series);
       if(rep.timing_method!=='unknown'&&['acceleration','maximum_velocity','speed_endurance','competition'].includes(rep.intent)){
         addDailyBest(trackDays,label,workout.date,rep.time_seconds,Math.min);
       }
     }
   }
+  const points=daysMap=>[...daysMap].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,value])=>({date,value}));
   return {sessions:history.length,practiceDays:days.size,distanceMeters:distance,strengthSets:sets,
     fastestRecorded:[...timed.values()].sort((a,b)=>a.label.localeCompare(b.label)),
     trackChanges:changes(trackDays,'s'),strengthChanges:changes(liftDays,'load'),
+    sprintProgression:[...sprintSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.distance_m-b.distance_m||a.intent.localeCompare(b.intent)||a.timing_method.localeCompare(b.timing_method)),
+    strengthProgression:[...strengthSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.exercise.localeCompare(b.exercise)||a.reps-b.reps||a.unit.localeCompare(b.unit)),
     source:'Athlete-confirmed external practice'};
 }
 module.exports={companionEvidence};
