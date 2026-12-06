@@ -1,4 +1,5 @@
 const {getAccountContext,SUPABASE_URL,SUPABASE_KEY}=require('../../lib/mw-coach-auth');
+const {coachRepTrackingEnabled}=require('../../lib/mw-coach-performance-access');
 
 async function rows(path,token){
   const r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${token}`}});
@@ -218,8 +219,7 @@ module.exports=async(req,res)=>{
       if(!tr.ok||!['intelligence','mw_sprint_performance'].includes(coachTier))return res.status(403).json({error:'Coach Intelligence or MW Sprint Performance access required'});
     }
     // Coach Intelligence includes performance review; Coach Velocity adds the MW training system.
-    // Both paid tiers may review saved sprint progression for assigned athletes.
-    const repTrackingEnabled=['intelligence','mw_sprint_performance'].includes(coachTier);
+    const repTrackingEnabled=coachRepTrackingEnabled(coachTier);
     const requested=cleanId(req.query?.athleteId);
     let athleteIds=[];
     if(role==='coach'){
