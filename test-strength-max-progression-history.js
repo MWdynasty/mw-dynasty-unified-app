@@ -34,7 +34,7 @@ async function run(){
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
     ]);
     await db.exec('set role authenticated');
-    await db.query("select set_config('request.jwt.claim.sub',$1,true)",['11111111-1111-4111-8111-111111111111']);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",['11111111-1111-4111-8111-111111111111']);
     const own=(await db.query('select public.mw_get_strength_max_progression_history() as data')).rows[0].data;
     assert.equal(own.length,2);
     assert.equal(own[0].front_squat_max,225);
