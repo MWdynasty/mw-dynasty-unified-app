@@ -114,7 +114,7 @@ async function client(){
   };
   const calls=[];
   const context={window:page.window,document:page.document,location:page.location,localStorage:page.localStorage,sessionStorage:page.sessionStorage,
-    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('mw_get_strength_max_progression_history')?[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}]:sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
+    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('mw_get_athlete_progression_records')?{strength_max_history:[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}],personal_records:[{event:'100m',time_seconds:11.8,date_recorded:'2026-02-02',verified:true,timing_method:'electronic'}]}:sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
   vm.runInNewContext(asset,context);
   await new Promise(resolve=>setTimeout(resolve,0));
   const section=page.document.getElementById('mw-performance-progression');
@@ -134,9 +134,11 @@ async function client(){
   assert.equal(calls.length,2);
   assert.match(section.textContent,/STRENGTH MAX HISTORY/);
   assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
+  assert.match(section.textContent,/SPRINT PERSONAL RECORDS/);
+  assert.match(section.textContent,/100m: 11\.80s · 2\/2\/2026 · electronic · Verified/);
   assert.match(calls[0].url,/rpc\/mw_get_performance_progression_history/);
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
-  assert.match(calls[1].url,/rpc\/mw_get_strength_max_progression_history/);
+  assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
   assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
   assert.equal(section.querySelectorAll('svg').length,2,'speed and strength graphs render');
   assert.match(section.textContent,/First 12\.10s · Latest 11\.80s/);
