@@ -169,7 +169,7 @@
     section.appendChild(node('h3','SPRINT PERSONAL RECORDS'));
     var items=(rows||[]).filter(function(row){return Number(row.time_seconds)>0}).map(function(row){
       var text=String(row.event||'Sprint')+': '+number(row.time_seconds,2)+'s';
-      if(row.date_recorded)text+=' · '+new Date(row.date_recorded).toLocaleDateString();
+      if(row.date_recorded){var dateText=String(row.date_recorded),recorded=/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)?new Date(dateText+'T00:00:00'):new Date(dateText);text+=' · '+recorded.toLocaleDateString();}
       if(row.timing_method)text+=' · '+String(row.timing_method).replace(/_/g,' ');
       text+=' · '+(row.verified===true?'Verified':'Athlete recorded');
       return text;
