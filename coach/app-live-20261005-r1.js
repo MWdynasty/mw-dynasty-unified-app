@@ -2024,14 +2024,15 @@ function mwCoachEventDistance(event){
 }
 function mwCoachEventSeries(perf,distance){
   const series=Array.isArray(perf?.sprint?.event_progression)?perf.sprint.event_progression:[];
-  const matches=series.filter(x=>mwCoachEventDistance(x.event)===distance);
+  const matches=series.filter(x=>distance==='short'?(mwCoachEventDistance(x.event)!=null&&mwCoachEventDistance(x.event)<=60):mwCoachEventDistance(x.event)===distance);
   return matches.sort((a,b)=>String(b.latest?.date||'').localeCompare(String(a.latest?.date||'')))[0]||null;
 }
 function mwCoachProgressionCell(perf,distance){
   const series=mwCoachEventSeries(perf,distance);
   if(!series?.latest)return '<span class="mwCoachProgressEmpty">No new result</span>';
   const latest=Number(series.latest.value),change=Number(series.change_seconds),method=String(series.timing_method||'unspecified').replaceAll('_',' ');
-  const detail=Number.isFinite(change)&&series.points?.length>1?(change<0?Math.abs(change).toFixed(2)+'s faster':change>0?change.toFixed(2)+'s slower':'steady'):'latest';
+  const distanceLabel=distance==='short'?String(series.event)+' · ':'';
+  const detail=distanceLabel+(Number.isFinite(change)&&series.points?.length>1?(change<0?Math.abs(change).toFixed(2)+'s faster':change>0?change.toFixed(2)+'s slower':'steady'):'latest');
   const tone=Number.isFinite(change)&&change<0?'improving':Number.isFinite(change)&&change>0?'review':'steady';
   return '<span class="mwCoachProgressValue '+tone+'"><b>'+latest.toFixed(2)+'s</b><small>'+escapeHtml(detail)+' · '+escapeHtml(method)+'</small></span>';
 }
@@ -2204,7 +2205,7 @@ async function athletesPage(){
       const onTrack=rows.length-attention;
       const average=rows.length?Math.round(rows.reduce((sum,a)=>sum+Math.max(1,Math.min(41,Number(a.current_week)||1)),0)/rows.length):0;
       stats.innerHTML='<div><strong>'+rows.length+'</strong><span>CONNECTED</span></div><div><strong>'+onTrack+'</strong><span>NO ACTIVE FLAGS</span></div><div><strong>'+attention+'</strong><span>NEED ATTENTION</span></div>';
-      bars.innerHTML=rows.length?'<div class="mwCoachProgressTableWrap"><table class="mwCoachProgressTable"><thead><tr><th>Athlete</th><th>Starts / Accel.</th><th>100m</th><th>200m</th><th>400m</th><th>Weightlifting</th><th></th></tr></thead><tbody>'+rows.map(a=>{const perf=performanceMap.get(a.id)||null;return '<tr><td><b>'+escapeHtml(a.name||'Athlete')+'</b><small>'+escapeHtml(a.event||'Events not set')+' · Week '+Math.max(1,Number(a.current_week)||1)+'</small></td><td>'+mwCoachProgressionCell(perf,30)+'</td><td>'+mwCoachProgressionCell(perf,100)+'</td><td>'+mwCoachProgressionCell(perf,200)+'</td><td>'+mwCoachProgressionCell(perf,400)+'</td><td>'+mwCoachStrengthCell(perf)+'</td><td><button type="button" class="back" data-velocity-athlete="'+escapeHtml(a.id)+'">View athlete →</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="mwCoachVelocityEmpty">Invite athletes to begin seeing team progression.</div>';
+      bars.innerHTML=rows.length?'<div class="mwCoachProgressTableWrap"><table class="mwCoachProgressTable"><thead><tr><th>Athlete</th><th>Starts / Accel.</th><th>100m</th><th>200m</th><th>400m</th><th>Weightlifting</th><th></th></tr></thead><tbody>'+rows.map(a=>{const perf=performanceMap.get(a.id)||null;return '<tr><td><b>'+escapeHtml(a.name||'Athlete')+'</b><small>'+escapeHtml(a.event||'Events not set')+' · Week '+Math.max(1,Number(a.current_week)||1)+'</small></td><td>'+mwCoachProgressionCell(perf,'short')+'</td><td>'+mwCoachProgressionCell(perf,100)+'</td><td>'+mwCoachProgressionCell(perf,200)+'</td><td>'+mwCoachProgressionCell(perf,400)+'</td><td>'+mwCoachStrengthCell(perf)+'</td><td><button type="button" class="back" data-velocity-athlete="'+escapeHtml(a.id)+'">View athlete →</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="mwCoachVelocityEmpty">Invite athletes to begin seeing team progression.</div>';
       bars.querySelectorAll('[data-velocity-athlete]').forEach(b=>b.onclick=()=>athleteDetail(b.dataset.velocityAthlete));
     };
     const paintSummary=()=>{const rows=enriched(),attention=rows.filter(a=>a._coachStatus.level==='attention').length,sponsored=rows.filter(a=>a._sponsored).length;summary.innerHTML=`<div><b>${rows.length}</b><span>Athletes</span></div><div><b>${attention}</b><span>Need Attention</span></div><div><b>${sponsored}</b><span>Sponsored</span></div>`};
