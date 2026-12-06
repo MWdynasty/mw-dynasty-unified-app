@@ -18,7 +18,7 @@
   const day=new Date();
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
-  el('month').value=date.slice(0,7);
+  el('month').value=date.slice(0,7);\n  el('progressMonth').value=date.slice(0,7);
   let draft, dictation, retryID, source='manual', requestNumber=0;
   const status=message=>{el('status').textContent=message;};
   async function api(url,options={}) {
@@ -272,7 +272,7 @@
       }catch(error){active.onend();status(error.message);}
     };
   }
-  el('month').onchange=()=>history().catch(error=>status(error.message));
+  el('month').onchange=()=>{el('progressMonth').value=el('month').value;history().catch(error=>status(error.message));};\n  el('progressMonth').onchange=()=>{el('month').value=el('progressMonth').value;history().catch(error=>status(error.message));};
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
     el('practiceFocus').hidden=pathway!=='external_coach';
