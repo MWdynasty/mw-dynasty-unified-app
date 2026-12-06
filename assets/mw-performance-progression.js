@@ -135,11 +135,34 @@
       content.textContent='Loading your saved performances…';
       fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
-        .then(render).catch(function(error){content.textContent='Progression unavailable right now: '+error.message});
+        .then(async function(data){
+          try{
+            var response=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_strength_max_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+            var history=await response.json();if(!response.ok)throw Error(history.message||'Strength history unavailable');
+            render({...data,strength_max_history:Array.isArray(history)?history:[]});
+          }catch(error){render({...data,strength_max_history:[],strength_max_history_unavailable:true})}
+        }).catch(function(error){content.textContent='Progression unavailable right now: '+error.message});
     };
     window.MW_REFRESH_PERFORMANCE_PROGRESSION=function(){load(0)};
     load(0);
     return true;
+  }
+  function renderStrengthMaxHistory(parent,rows,unavailable){
+    var section=node('section',null,'mwpi-max-history');
+    section.appendChild(node('h3','STRENGTH MAX HISTORY'));
+    if(unavailable){section.appendChild(node('p','Strength max history is temporarily unavailable.','mwpi-chart-note'));parent.appendChild(section);return}
+    var labels=[['Power clean','power_clean_max'],['Front squat','front_squat_max'],['Back squat','back_squat_max'],['Deadlift','deadlift_max']];
+    var items=labels.map(function(item){
+      var points=(rows||[]).filter(function(row){var value=Number(row[item[1]]);return Number.isFinite(value)&&value>0}).sort(function(a,b){return new Date(a.recorded_at)-new Date(b.recorded_at)});
+      if(!points.length)return null;
+      var first=points[0],last=points.at(-1),unit=last.weight_unit||first.weight_unit||'lb',delta=Number(last[item[1]])-Number(first[item[1]]);
+      var text=item[0]+': '+number(last[item[1]],1)+' '+unit+' latest';
+      if(points.length>1)text+=' · '+(delta>0?'+':'')+number(delta,1)+' '+unit+' since first record';
+      if(last.recorded_at)text+=' · '+new Date(last.recorded_at).toLocaleDateString();
+      return text;
+    }).filter(Boolean);
+    section.appendChild(node('p',items.length?items.join('  |  '):'No strength max records saved yet.','mwpi-result'));
+    parent.appendChild(section);
   }
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
@@ -156,6 +179,7 @@
     var historyButton=node('button','SEE SAVED WORKOUTS');historyButton.type='button';historyButton.addEventListener('click',function(){var archive=document.querySelector('#progress .mwpi-archive');if(archive){archive.open=true;archive.scrollIntoView({behavior:'smooth',block:'start'})}});
     programSummary.appendChild(historyButton);content.appendChild(programSummary);
     renderJourney(content,sprint.concat(strength));
+    renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
     var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
     var speedGroups=new Map();
     eligible.forEach(function(row){var key=Number(row.distance_m)+'|'+row.intent_group;if(!speedGroups.has(key))speedGroups.set(key,[]);speedGroups.get(key).push(row)});
