@@ -1,5 +1,5 @@
 -- Expose an athlete's own strength max history to the Progression screen.
-create or replace function public.mw_get_strength_max_progression_history()
+create or replace function public.mw_get_athlete_progression_records()
 returns jsonb
 language plpgsql
 security definer
@@ -9,6 +9,7 @@ declare
   v_uid uuid := (select auth.uid());
   v_athlete uuid;
   v_history jsonb := '[]'::jsonb;
+  v_personal_records jsonb := '[]'::jsonb;
 begin
   if v_uid is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -21,7 +22,7 @@ begin
   limit 1;
 
   if v_athlete is null then
-    return '[]'::jsonb;
+    return jsonb_build_object('strength_max_history','[]'::jsonb,'personal_records','[]'::jsonb);
   end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -46,7 +47,24 @@ begin
     limit 2000
   ) q;
 
-  return v_history;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'event', q.event,
+    'time_seconds', q.time_seconds,
+    'date_recorded', q.date_recorded,
+    'verified', q.verified,
+    'timing_method', q.timing_method,
+    'mark_type', q.mark_type
+  ) order by q.date_recorded nulls last, q.event), '[]'::jsonb)
+  into v_personal_records
+  from (
+    select p.event, p.time_seconds, p.date_recorded, p.verified, p.timing_method, p.mark_type
+    from public.athlete_prs p
+    where p.athlete_id = v_athlete
+    order by p.date_recorded desc nulls last
+    limit 2000
+  ) q;
+
+  return jsonb_build_object('strength_max_history',v_history,'personal_records',v_personal_records);
 end
 $function$;
 
