@@ -217,7 +217,7 @@
     section.appendChild(node('p','Short-distance splits are charted separately from 100m, 200m, and 400m event results.','mwpi-chart-note'));
     [...groups.entries()].sort(function(a,b){return a[0]-b[0]}).forEach(function(pair){
       var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';panel.appendChild(node('strong','Starts & Acceleration · '+pair[0]+'m','mwpi-panel-title'));
-      var points=sessionPoints(pair[1],function(){return true});
+      var points=sessionPoints(pair[1],function(){return true}).map(function(point){return {...point,key:dayKey(point.date)}});
       drawChart(panel,points,'speed','Starts and acceleration split progression at '+pair[0]+' meters');
       section.appendChild(panel);
     });
