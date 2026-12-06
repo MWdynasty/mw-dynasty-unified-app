@@ -1,6 +1,6 @@
 # MW Dynasty — App Store Submission Packet
 
-Prepared for MW Dynasty 3.0.17 (Build 22)
+Prepared for MW Dynasty 3.0.17 (Build 24)
 Bundle ID: `com.mwdynasty.app`
 
 ## Product Page
@@ -201,7 +201,7 @@ MW states that it does not sell personal information and does not use app data f
 
 Before Submit for Review:
 - Apple Developer agreements/tax/banking accepted and active.
-- Build 22 uploaded and processing successfully.
+- Build 24 uploaded and processing successfully.
 - All four subscriptions show Ready to Submit/Approved as applicable.
 - Subscription review screenshots uploaded.
 - App screenshots uploaded for required iPhone display sizes.
