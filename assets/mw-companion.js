@@ -108,15 +108,24 @@
     container.replaceChildren();
     const sprint=evidence?.sprintProgression||[],strength=evidence?.strengthProgression||[];
     const cards=[];
+    const sprintKeys=new Set();
     for(const series of sprint){
       const distance=Number(series.distance_m),intent=String(series.intent||'practice').replace(/_/g,' '),timing=String(series.timing_method||'unspecified');
-      const title=distance<=60&&series.intent==='acceleration'?'Starts & Acceleration · '+distance+'m':distance+'m Sprint Time Progression';
+      const shortAcceleration=distance<=60&&series.intent==='acceleration';
+      const title=shortAcceleration?'Starts & Acceleration · '+distance+'m':distance+'m Sprint Time Progression';
+      sprintKeys.add(shortAcceleration?'acceleration':String(distance));
       cards.push({title,subtitle:intent+' · '+timing+' timing',points:series.points||[],lower:true,unit:'s'});
     }
     for(const series of strength){
       cards.push({title:'Weightlifting Progression · '+series.exercise,subtitle:series.reps+' reps · '+series.unit+' · athlete recorded',points:series.points||[],lower:false,unit:' '+series.unit});
     }
-    if(!cards.length){container.append(Object.assign(document.createElement('p'),{textContent:'No matching progression records for this month. Choose another month on Home or save another practice.'}));return}
+    const placeholders=[];
+    if(!sprintKeys.has('acceleration'))placeholders.push({title:'Starts & Acceleration',subtitle:'Short sprint distances · 10m–60m',points:[],lower:true,unit:'s'});
+    for(const distance of [100,200,400]){
+      if(!sprintKeys.has(String(distance)))placeholders.push({title:distance+'m Sprint Time Progression',subtitle:'Event results stay separate',points:[],lower:true,unit:'s'});
+    }
+    if(!strength.length)placeholders.push({title:'Weightlifting Progression',subtitle:'Saved maxes and matching lift results',points:[],lower:false,unit:' lb'});
+    cards.push(...placeholders);
     for(const item of cards){
       const card=document.createElement('article');card.className='mw-evolve-chart';
       const heading=document.createElement('h3');heading.textContent=item.title;card.append(heading);
@@ -132,10 +141,13 @@
         const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',coords.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#f0c768');path.setAttribute('stroke-width','4');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);
         coords.forEach(({point,x,y})=>{const circle=document.createElementNS(svg.namespaceURI,'circle');circle.setAttribute('cx',String(x));circle.setAttribute('cy',String(y));circle.setAttribute('r','6');circle.setAttribute('fill','#f0c768');svg.append(circle);const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=Number(point.value).toFixed(item.lower?2:1)+item.unit+' · '+point.date;circle.append(title)});
         const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x','50%');label.setAttribute('y','198');label.setAttribute('text-anchor','middle');label.setAttribute('fill','#b7c3cd');label.setAttribute('font-size','12');label.textContent=points.length===1?points[0].date:points[0].date+'  →  '+points.at(-1).date;svg.append(label);
+      }else{
+        const baseline=document.createElementNS(svg.namespaceURI,'path');baseline.setAttribute('d','M55 150 L210 112 L370 125 L552 68');baseline.setAttribute('fill','none');baseline.setAttribute('stroke','#40505d');baseline.setAttribute('stroke-width','3');baseline.setAttribute('stroke-dasharray','9 9');svg.append(baseline);
+        const empty=document.createElementNS(svg.namespaceURI,'text');empty.setAttribute('x','50%');empty.setAttribute('y','198');empty.setAttribute('text-anchor','middle');empty.setAttribute('fill','#b7c3cd');empty.setAttribute('font-size','12');empty.textContent='Your saved results will appear here';svg.append(empty);
       }
       card.append(svg);
       const note=document.createElement('p');note.className='mw-evolve-chart-note';
-      note.textContent=points.length<2?'One matching result saved this month. Compare again after another practice.':item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.':'Higher loads show more weight for the same lift, reps, and unit.';
+      note.textContent=!points.length?'No matching result saved yet. This panel is ready for your first entry.':points.length<2?'One matching result saved this month. Compare again after another practice.':item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.':'Higher loads show more weight for the same lift, reps, and unit.';
       card.append(note);container.append(card);
     }
   }

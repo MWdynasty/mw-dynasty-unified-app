@@ -13,7 +13,7 @@ async function run(){
       writes.push(JSON.parse(options.body));
       if(retry){retry=false;throw Error('Interrupted');}
     }
-    return {ok:true,json:async()=>url.includes('month=')?{history:[]}:{pathway:'external_coach'}};
+    return {ok:true,json:async()=>url.includes('month=')?{history:[],evidence:{sprintProgression:[],strengthProgression:[],fastestRecorded:[],trackChanges:[],strengthChanges:[],practiceDays:0,strengthSets:0}}:{pathway:'external_coach'}};
   };
   const el=id=>w.document.getElementById(id);
   let recognition;
@@ -26,6 +26,12 @@ async function run(){
   w.extractWorkout=extractWorkout;
   w.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
   await new Promise(resolve=>setImmediate(resolve));
+  const progressionText=el('progressCharts').textContent;
+  assert.match(progressionText,/Starts & Acceleration/,'MW Evolve always shows the short-sprint progression panel');
+  assert.match(progressionText,/100m Sprint Time Progression/);
+  assert.match(progressionText,/200m Sprint Time Progression/);
+  assert.match(progressionText,/400m Sprint Time Progression/);
+  assert.match(progressionText,/Weightlifting Progression/,'MW Evolve keeps weightlifting visible while the athlete builds a baseline');
   el('voice').onclick();
   const cancelled=recognition;
   w.dispatchEvent(new w.Event('pagehide'));

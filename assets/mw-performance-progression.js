@@ -192,11 +192,15 @@
       if(!prior||value<prior.value)bucket.days.set(dateKey,{value:value,date:date,row:row});
       groups.set(key,bucket);
     });
-    if(!groups.size)return;
     var section=node('section',null,'mwpi-event-progressions');
     section.appendChild(node('h3','SPRINT EVENT PROGRESSION'));
     section.appendChild(node('p','Each event is charted separately from its dated saved results.','mwpi-chart-note'));
-    [...groups.values()].sort(function(a,b){return a.event.localeCompare(b.event)}).forEach(function(group){
+    ['100m','200m','400m'].forEach(function(event){
+      var key=event.toLowerCase();if(!groups.has(key))groups.set(key,{event:event,days:new Map()});
+    });
+    [...groups.values()].sort(function(a,b){
+      var order={'100m':1,'200m':2,'400m':3};return (order[a.event.toLowerCase()]||99)-(order[b.event.toLowerCase()]||99)||a.event.localeCompare(b.event)
+    }).forEach(function(group){
       var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';
       panel.appendChild(node('strong',group.event+' Sprint Time Progression','mwpi-panel-title'));
       var points=[...group.days.entries()].sort(function(a,b){return a[0].localeCompare(b[0])}).map(function(pair){return {value:pair[1].value,date:pair[1].date,key:pair[0],row:{intent_group:'competition',timing_method:pair[1].row.timing_method}}});
@@ -211,7 +215,7 @@
     (rows||[]).filter(function(row){return row.speed_test_eligible===true&&row.intent_group==='acceleration'&&Number(row.distance_m)>0&&Number(row.distance_m)<=60}).forEach(function(row){
       var distance=Number(row.distance_m),list=groups.get(distance)||[];list.push(row);groups.set(distance,list);
     });
-    if(!groups.size)return;
+    if(!groups.size)groups.set(30,[]);
     var section=node('section',null,'mwpi-acceleration-progressions');
     section.appendChild(node('h3','STARTS & ACCELERATION'));
     section.appendChild(node('p','Short-distance splits are charted separately from 100m, 200m, and 400m event results.','mwpi-chart-note'));
@@ -228,8 +232,7 @@
     var available=labels.map(function(item){
       var points=(rows||[]).filter(function(row){return Number(row[item[1]])>0&&row.recorded_at}).sort(function(a,b){return new Date(a.recorded_at)-new Date(b.recorded_at)});
       return {label:item[0],points:points};
-    }).filter(function(item){return item.points.length});
-    if(!available.length)return;
+    });
     var section=node('section',null,'mwpi-weight-progressions');
     section.appendChild(node('h3','WEIGHTLIFTING PROGRESSION'));
     section.appendChild(node('p','Each lift has its own dated strength-max trend.','mwpi-chart-note'));
