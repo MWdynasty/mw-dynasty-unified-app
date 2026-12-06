@@ -141,6 +141,7 @@
   }
   async function history(){
     const request=++requestNumber;
+    el('progressMonth').value=el('month').value;
     for(const line of document.querySelectorAll('[data-companion-change]'))line.remove();
     el('allDates').hidden=true;el('dateResult').textContent='';
     el('history').replaceChildren();el('calendar').replaceChildren();
@@ -273,7 +274,8 @@
       }catch(error){active.onend();status(error.message);}
     };
   }
-  el('month').onchange=()=>{el('progressMonth').value=el('month').value;history().catch(error=>status(error.message));};\n  el('progressMonth').onchange=()=>{el('month').value=el('progressMonth').value;history().catch(error=>status(error.message));};
+  el('month').onchange=()=>{el('progressMonth').value=el('month').value;history().catch(error=>status(error.message));};
+  el('progressMonth').onchange=()=>{el('month').value=el('progressMonth').value;history().catch(error=>status(error.message));};
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
     el('practiceFocus').hidden=pathway!=='external_coach';
