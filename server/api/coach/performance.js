@@ -217,7 +217,9 @@ module.exports=async(req,res)=>{
       coachTier=await tr.json().catch(()=>null);
       if(!tr.ok||!['intelligence','mw_sprint_performance'].includes(coachTier))return res.status(403).json({error:'Coach Intelligence or MW Sprint Performance access required'});
     }
-    const repTrackingEnabled=coachTier==='mw_sprint_performance';
+    // Coach Intelligence includes performance review; Coach Velocity adds the MW training system.
+    // Both paid tiers may review saved sprint progression for assigned athletes.
+    const repTrackingEnabled=['intelligence','mw_sprint_performance'].includes(coachTier);
     const requested=cleanId(req.query?.athleteId);
     let athleteIds=[];
     if(role==='coach'){
