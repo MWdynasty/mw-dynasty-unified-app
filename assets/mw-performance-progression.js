@@ -273,10 +273,10 @@
     var redraw=function(){
       graph.replaceChildren();graph.dataset.period=period;
       var selected=rows.filter(function(r){return r.intent_group===category&&String(r.distance_m)===distance});
-      graph.appendChild(node('strong',names[category]+' · '+distance+'m','mwpi-panel-title'));
+      graph.appendChild(node('strong',(speedEligible.has(category)?'Sprint Time Progression · ':names[category]+' · ')+distance+'m','mwpi-panel-title'));
       if(speedEligible.has(category)){
         var points=bySession(selected,function(){return true},period);
-        drawChart(graph,points,'speed',names[category]+' '+distance+'m');
+        drawChart(graph,points,'speed','Sprint time progression for '+distance+' meters · '+names[category]);
         var items=sessionPoints(selected,function(){return true});
         if(items.length){var first=items[0].value,last=items.at(-1).value,best=Math.min.apply(null,items.map(function(x){return x.value})),delta=first-last;graph.appendChild(node('p','First '+number(first,2)+'s · Latest '+number(last,2)+'s'+(items.length>1?(delta>0?' · '+number(delta,2)+'s faster':delta<0?' · '+number(Math.abs(delta),2)+'s slower':' · holding steady'):' · first result'),'mwpi-result'))}
       }else{
