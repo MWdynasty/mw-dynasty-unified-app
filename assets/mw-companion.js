@@ -18,7 +18,8 @@
   const day=new Date();
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
-  el('month').value=date.slice(0,7);\n  el('progressMonth').value=date.slice(0,7);
+  el('month').value=date.slice(0,7);
+  el('progressMonth').value=date.slice(0,7);
   let draft, dictation, retryID, source='manual', requestNumber=0;
   const status=message=>{el('status').textContent=message;};
   async function api(url,options={}) {
