@@ -218,7 +218,8 @@
     section.appendChild(node('p','Each lift has its own dated strength-max trend.','mwpi-chart-note'));
     available.forEach(function(item){
       var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';panel.appendChild(node('strong',item.label+' max history','mwpi-panel-title'));
-      var points=item.points.map(function(row){var date=new Date(row.recorded_at);return {value:Number(row[item.points.length?labels.find(function(x){return x[0]===item.label})[1]:'' ]),date:date,key:dayKey(date),row:{exercise:item.label,weight:Number(row[labels.find(function(x){return x[0]===item.label})[1]]),reps:1,unit:row.weight_unit||'lb'}}});
+      var field=labels.find(function(x){return x[0]===item.label})[1];
+      var points=item.points.map(function(row){var date=new Date(row.recorded_at),value=Number(row[field]);return {value:value,date:date,key:dayKey(date),row:{exercise:item.label,weight:value,reps:1,unit:row.weight_unit||'lb'}}});
       drawChart(panel,points,'strength',item.label+' strength max progression');
       section.appendChild(panel);
     });
@@ -241,6 +242,8 @@
     renderJourney(content,sprint.concat(strength));
     renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
     renderPersonalRecords(content,data.personal_records);
+    renderStrengthMaxCharts(content,data.strength_max_history);
+    renderEventProgressions(content,data.personal_records);
     var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
     var speedGroups=new Map();
     eligible.forEach(function(row){var key=Number(row.distance_m)+'|'+row.intent_group;if(!speedGroups.has(key))speedGroups.set(key,[]);speedGroups.get(key).push(row)});
