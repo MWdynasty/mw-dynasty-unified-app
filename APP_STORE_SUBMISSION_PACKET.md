@@ -1,6 +1,6 @@
 # MW Dynasty — App Store Submission Packet
 
-Prepared for MW Dynasty 3.0.17 (Build 20)
+Prepared for MW Dynasty 3.0.17 (Build 22)
 Bundle ID: `com.mwdynasty.app`
 
 ## Product Page
@@ -46,7 +46,7 @@ Coaches can organize athletes, manage teams and programs, track attendance and a
 ATHLETE EXPERIENCE
 • Progressive sprint-performance training
 • Synchronized Strength & Power work
-• Athlete profile, personal records, goals, and progress
+• Athlete profile, personal records, goals, and event-specific progress for starts/acceleration, 100m, 200m, 400m, and weightlifting
 • Pace targets based on athlete performance data
 • Distance measurement tools
 • Workout completion and pace check-ins
@@ -61,6 +61,7 @@ COACH EXPERIENCE
 • Program and assignment tools
 • Attendance, meets, and communication
 • Coach-sponsored athlete access
+• Team progression overview and individual athlete development review
 • Athlete-status monitoring
 • Coach MW coaching intelligence
 • AI-supported prioritization on eligible plans
@@ -200,7 +201,7 @@ MW states that it does not sell personal information and does not use app data f
 
 Before Submit for Review:
 - Apple Developer agreements/tax/banking accepted and active.
-- Build 20 uploaded and processing successfully.
+- Build 22 uploaded and processing successfully.
 - All four subscriptions show Ready to Submit/Approved as applicable.
 - Subscription review screenshots uploaded.
 - App screenshots uploaded for required iPhone display sizes.
