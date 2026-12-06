@@ -206,6 +206,23 @@
     });
     parent.appendChild(section);
   }
+  function renderStartsAccelerationProgressions(parent,rows){
+    var groups=new Map();
+    (rows||[]).filter(function(row){return row.speed_test_eligible===true&&row.intent_group==='acceleration'&&Number(row.distance_m)>0&&Number(row.distance_m)<=60}).forEach(function(row){
+      var distance=Number(row.distance_m),list=groups.get(distance)||[];list.push(row);groups.set(distance,list);
+    });
+    if(!groups.size)return;
+    var section=node('section',null,'mwpi-acceleration-progressions');
+    section.appendChild(node('h3','STARTS & ACCELERATION'));
+    section.appendChild(node('p','Short-distance splits are charted separately from 100m, 200m, and 400m event results.','mwpi-chart-note'));
+    [...groups.entries()].sort(function(a,b){return a[0]-b[0]}).forEach(function(pair){
+      var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';panel.appendChild(node('strong','Starts & Acceleration · '+pair[0]+'m','mwpi-panel-title'));
+      var points=sessionPoints(pair[1],function(){return true});
+      drawChart(panel,points,'speed','Starts and acceleration split progression at '+pair[0]+' meters');
+      section.appendChild(panel);
+    });
+    parent.appendChild(section);
+  }
   function renderStrengthMaxCharts(parent,rows){
     var labels=[['Power clean','power_clean_max'],['Front squat','front_squat_max'],['Back squat','back_squat_max'],['Deadlift','deadlift_max']];
     var available=labels.map(function(item){
@@ -244,6 +261,7 @@
     renderPersonalRecords(content,data.personal_records);
     renderStrengthMaxCharts(content,data.strength_max_history);
     renderEventProgressions(content,data.personal_records);
+    renderStartsAccelerationProgressions(content,sprint);
     var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
     var speedGroups=new Map();
     eligible.forEach(function(row){var key=Number(row.distance_m)+'|'+row.intent_group;if(!speedGroups.has(key))speedGroups.set(key,[]);speedGroups.get(key).push(row)});
@@ -322,7 +340,7 @@
     var redraw=function(){
       graph.replaceChildren();graph.dataset.period=period;
       var selected=rows.filter(function(r){return r.intent_group===category&&String(r.distance_m)===distance});
-      graph.appendChild(node('strong',(speedEligible.has(category)?'Sprint Time Progression · ':names[category]+' · ')+distance+'m','mwpi-panel-title'));
+      graph.appendChild(node('strong',(category==='acceleration'&&Number(distance)<=60?'Starts & Acceleration · ':speedEligible.has(category)?'Sprint Time Progression · ':names[category]+' · ')+distance+'m','mwpi-panel-title'));
       if(speedEligible.has(category)){
         var points=bySession(selected,function(){return true},period);
         drawChart(graph,points,'speed','Sprint time progression for '+distance+' meters · '+names[category]);
