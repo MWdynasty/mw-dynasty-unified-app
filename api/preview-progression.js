@@ -18,7 +18,7 @@ h1{font-size:clamp(32px,7vw,52px);line-height:1.05;letter-spacing:-.04em;margin:
 .stat,.card{background:linear-gradient(145deg,#122033,#0a121e);border:1px solid var(--line);border-radius:18px;padding:18px}
 .stat strong{display:block;font-size:25px;line-height:1.1}.stat span{display:block;color:var(--muted);font-size:11px;letter-spacing:.12em;margin-top:7px}
 .card{margin-top:16px}.journey{display:flex;align-items:center;justify-content:space-between;gap:16px}.journey strong{font-size:18px}.track{height:8px;background:#26374a;border-radius:99px;margin-top:13px;overflow:hidden}.track i{display:block;width:7.3%;height:100%;background:linear-gradient(90deg,#b9842c,var(--gold));border-radius:99px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.record{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #29384a}.record:first-of-type{border-top:0}.record b{display:block}.record small{color:var(--muted)}.value{text-align:right;white-space:nowrap}.value strong{display:block;font-size:20px}.tag{color:var(--green);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pathway-toggle{display:flex;gap:8px;margin:24px 0 8px}.pathway-toggle button{flex:1;border:1px solid #526076;border-radius:12px;background:#0d1725;color:#dce4ef;padding:12px;font-weight:800}.pathway-toggle button[aria-selected=true]{background:linear-gradient(100deg,#b9842c,#e5ba58);color:#071019;border-color:#f0ce7d}.pathway-note{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#0d1725;color:var(--muted)}.tutorial-note{color:#f0ce7d;font-size:13px;margin-top:8px}.record{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #29384a}.record:first-of-type{border-top:0}.record b{display:block}.record small{color:var(--muted)}.value{text-align:right;white-space:nowrap}.value strong{display:block;font-size:20px}.tag{color:var(--green);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
 .chart-wrap{overflow:hidden}.chart{width:100%;height:auto;display:block}.legend{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.note{color:#8191a5;font-size:12px;margin:12px 0 0}
 .coach-copy{color:var(--muted);margin:0}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chip{border:1px solid #526076;border-radius:999px;padding:5px 10px;color:#dce4ef;font-size:11px}
 footer{color:#718096;font-size:11px;text-align:center;margin-top:28px}
@@ -30,6 +30,12 @@ footer{color:#718096;font-size:11px;text-align:center;margin-top:28px}
 <header class="top"><div class="brand">MW DYNASTY<span>PROGRESSION</span></div><div class="sample">REVIEW PREVIEW · SAMPLE DATA</div></header>
 <h1>Your Progress</h1>
 <p class="sub">See every saved sprint event and your weightlifting progress over time.</p>
+<div class="pathway-toggle" role="tablist" aria-label="Athlete pathway preview">
+<button id="velocity-tab" type="button" role="tab" aria-selected="true" aria-controls="pathway-note">MW Velocity</button>
+<button id="evolve-tab" type="button" role="tab" aria-selected="false" aria-controls="pathway-note">MW Evolve</button>
+</div>
+<p class="pathway-note" id="pathway-note" role="tabpanel">MW Velocity progression follows the MW training program. Compare each saved event and your weightlifting progress over time.</p>
+<p class="tutorial-note" id="evolve-tutorial" hidden>MW Evolve keeps its getting-started tutorial before the dashboard. After completing it, athletes can open Progression and review coach-led training logged in Smart Log.</p>
 <div class="stats"><div class="stat"><strong>6</strong><span>WORKOUTS COMPLETED</span></div><div class="stat"><strong>3 / 41</strong><span>PROGRAM WEEKS</span></div><div class="stat"><strong>3</strong><span>SAVED SPRINT EVENTS</span></div></div>
 <section class="card"><h3>YOUR TRAINING JOURNEY</h3><div class="journey"><strong>Week 3 of 41</strong><span class="tag">Progress saved</span></div><div class="track"><i></i></div><p class="note">Based on the week of your latest saved workout.</p></section>
 <div class="grid">
@@ -69,6 +75,17 @@ footer{color:#718096;font-size:11px;text-align:center;margin-top:28px}
 <p class="note">Each point is one saved 400m result. Lower time = faster sprint.</p><div class="legend"><span>Earlier result</span><span>Latest result</span></div></section>
 <section class="card"><h3>COACH REVIEW ACCESS</h3><p class="coach-copy">Coach Intelligence and Coach Velocity can review saved sprint progression for athletes assigned to that coach. Coach Core keeps its current roster and practice tools.</p><div class="chips"><span class="chip">Coach Intelligence · progression review</span><span class="chip">Coach Velocity · MW training system</span></div></section>
 <footer>Illustrative sample only · No athlete account or production records are used.</footer>
+<script>
+(function(){
+ const velocity=document.getElementById('velocity-tab'),evolve=document.getElementById('evolve-tab'),note=document.getElementById('pathway-note'),tutorial=document.getElementById('evolve-tutorial');
+ function select(isEvolve){
+  velocity.setAttribute('aria-selected',String(!isEvolve));evolve.setAttribute('aria-selected',String(isEvolve));
+  note.textContent=isEvolve?'MW Evolve progression uses practice the athlete recorded from their existing coach. Sprint events and lifts stay separated by matching distance, intent, timing method, lift, reps, and unit.':'MW Velocity progression follows the MW training program. Compare each saved event and your weightlifting progress over time.';
+  tutorial.hidden=!isEvolve;
+ }
+ velocity.addEventListener('click',function(){select(false)});evolve.addEventListener('click',function(){select(true)});
+})();
+</script>
 </main>
 </body>
 </html>`;
