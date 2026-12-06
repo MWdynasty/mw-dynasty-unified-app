@@ -457,7 +457,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private func requestPreviewLink(host: String) {
         guard presentedViewController == nil else { return }
-        let prompt = UIAlertController(title: "Open Performance Companion",
+        let prompt = UIAlertController(title: "Open MW Evolve",
             message: "Paste your private MW Dynasty preview link to open Athlete Home in TestFlight.",
             preferredStyle: .alert)
         prompt.addTextField { field in
