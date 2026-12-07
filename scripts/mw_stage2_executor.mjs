@@ -413,12 +413,25 @@ async function main(){
     run('git',['fetch','origin','ai-execution/stage2']);
     run('git',['rebase','origin/ai-execution/stage2']);
     const sha=run('git',['rev-parse','HEAD']);
-    try{
-      run('git',['push','origin','HEAD:ai-execution/stage2']);
-    }catch(firstPushError){
-      run('git',['fetch','origin','ai-execution/stage2']);
-      run('git',['rebase','origin/ai-execution/stage2']);
-      run('git',['push','origin','HEAD:ai-execution/stage2']);
+    // Multiple controlled jobs may finish close together. Reconcile the shared
+    // isolation branch with bounded retries; never force-push or hide a conflict.
+    let pushed=false,lastPushError=null;
+    for(let attempt=1;attempt<=4&&!pushed;attempt++){
+      try{
+        if(attempt>1){
+          run('git',['fetch','origin','ai-execution/stage2']);
+          run('git',['rebase','origin/ai-execution/stage2']);
+        }
+        run('git',['push','origin','HEAD:ai-execution/stage2']);
+        pushed=true;
+      }catch(error){
+        lastPushError=error;
+        try{run('git',['rebase','--abort'])}catch{}
+        if(attempt<4)await sleep(1500*attempt);
+      }
+    }
+    if(!pushed){
+      throw new Error('Stage 2 branch changed while this job was publishing. The job was not force-pushed; retry the queued task after the active publisher finishes. '+safeText(lastPushError?.message||'',500));
     }
 
     const pushedSha=run('git',['rev-parse','HEAD']);
