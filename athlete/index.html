@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><link rel="stylesheet" href="/assets/mw-premium-visible-v1.css?v=20261206-visible"><link rel="stylesheet" href="/assets/mw-premium-modernization.css?v=20261206-premium">
-<script defer src="/assets/mw-pathway-screen.js"></script><meta name="referrer" content="no-referrer">
+<head><link rel="stylesheet" href="/assets/mw-premium-visible-v1.css?v=pathways-3"><link rel="stylesheet" href="/assets/mw-premium-modernization.css?v=20261206-premium">
+<script defer src="/assets/mw-pathway-screen.js?v=pathways-3"></script><meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/assets/mw-email-verification.css?v=20261128">
 <script src="/assets/mw-email-verification.js?v=20261128"></script><script src="/lib/mw-account-scope.js?v=1"></script><script src="/assets/mw-account-activity.js?v=1"></script>
 <meta charset="utf-8">
@@ -17,7 +17,8 @@ window.MW_SUPABASE_KEY=window.MW_QA_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjA
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MW Dynasty">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.webmanifest">\n<script src="/lib/mw-resilience.js?v=account-isolation-4"></script><script src="/lib/mw-workout-identity.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/lib/mw-resilience.js?v=account-isolation-4"></script><script src="/lib/mw-workout-identity.js"></script>
 <script>if(/MWDynasty-iOS\//i.test(navigator.userAgent||'')){document.documentElement.classList.add('mw-native-app')}</script><title>MW Dynasty · Athlete</title>
 <style>
 :root{--bg:#02060b;--panel:#071019;--panel2:#091522;--blue:#159cff;--blue2:#55c9ff;--gold:#f5b92e;--text:#f5f7fb;--muted:#93a0ad;--line:#24313d}
@@ -1589,42 +1590,33 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 <div class="top"><div><img class="mwHybridHeaderCrest" src="/assets/mw-nav-mw.webp" alt=""><div class="logo"><b>MW</b> DYNASTY</div><div class="sub">MW VELOCITY</div></div><div class="topActions"><button class="mwAthleteNotificationBtn" id="mwAthleteNotificationBell" type="button" aria-label="Notifications">🔔<em id="mwAthleteNotificationBadge" hidden>0</em></button><div class="mwHomeMenuWrap"><button id="mwHomeMenuButton" class="mwHomeMenuButton" type="button" aria-label="Open athlete menu" aria-expanded="false" aria-controls="mwHomeMenu">☰</button><div id="mwHomeMenu" class="mwHomeMenu" role="menu" hidden><button type="button" data-open="coach" role="menuitem"><span class="mwHomeMenuIcon mwCoachCrestMark" aria-hidden="true">MW</span><span class="mwHomeMenuCopy"><b>COACH MUS</b><small>Ask about training, technique, recovery and race strategy.</small></span></button><button type="button" data-open="messages" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">💬</span><span class="mwHomeMenuCopy"><b>MESSAGES</b><small>Open your coach conversations.</small></span><em id="mwMessageHomeBadge" class="mwMessageBadge" hidden>0</em></button><button type="button" data-open="schedule" id="mwScheduleHomeShortcut" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">📅</span><span class="mwHomeMenuCopy"><b>MY SCHEDULE</b><small>View availability, meets and training conflicts.</small></span></button><button type="button" data-open="pacer" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">⚡</span><span class="mwHomeMenuCopy"><b>TOOLS</b><small>Open Pace AI and Distance Pacer.</small></span></button><button type="button" class="mwHomeMenuSettings" data-open-settings role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">⚙</span><span class="mwHomeMenuCopy"><b>SETTINGS</b><small>Account, privacy and app preferences.</small></span></button></div></div></div></div>
 
 <div class="mwPerformanceCommand">
+  <section class="mwPathwayBar" id="mwPathwaySwitcher" hidden aria-label="Training pathway">
+    <div><small>Training pathway</small><strong id="mwPathwayCurrent">MW Velocity</strong></div>
+    <button type="button" id="mwSwitchPathway">Switch to Evolve <span aria-hidden="true">→</span></button>
+  </section>
   <div class="mwPerformanceHero">
     <div class="mwPerformanceHeroCopy">
-      <small class="mwHybridEyebrow">MW VELOCITY · PERFORMANCE COMMAND CENTER</small>
-      <h1>Your performance,<br><em>in motion.</em></h1>
-      <p>Welcome back, <span id="homeName">Athlete</span>. See the work, the trend, and the next move in one place.</p>
+      <small class="mwHybridEyebrow">Training week <b id="homeWeek">—</b></small>
+      <h1>Today’s training</h1>
+      <p>Welcome back, <span id="homeName">Athlete</span>.</p>
       <div class="mwPerformanceHeroActions">
-        <button class="mwTodayStart" data-open="workouts">Start today’s training <span aria-hidden="true">→</span></button>
+        <button class="mwTodayStart" data-open="workouts"><span id="mwHomeTrainLabel">Open training</span> <span aria-hidden="true">→</span></button>
         <button class="mwPerformanceGhost" type="button" data-open="progress">View progression</button>
       </div>
     </div>
-    <div class="mwPerformanceOrb" aria-hidden="true"><span>MW</span><small>PERFORMANCE</small></div>
-  </div>
-  <section class="mwPathwaySwitcher" id="mwPathwaySwitcher" hidden aria-label="Training pathway switcher"><div><small>YOUR MW PATHWAY</small><strong id="mwPathwayCurrent">MW VELOCITY</strong><span>Choose the dashboard that matches how you train.</span></div><button type="button" id="mwSwitchPathway">SWITCH PATHWAY <b>→</b></button></section>
-  <div class="mwPerformanceMeta">
-    <span class="mwLivePill"><i></i> LIVE ATHLETE PROFILE</span>
-    <span>TRAINING WEEK <b id="homeWeek">1</b></span>
-  </div>
-  <div class="mwPerformanceGrid">
-    <div class="mwPerformanceMetric"><small>THIS WEEK</small><strong id="homeDone">0/4</strong><span>sessions completed</span></div>
-    <div class="mwPerformanceMetric"><small>PROGRAM</small><strong id="homePct">0%</strong><span>41-week progression</span></div>
-    <div class="mwPerformanceMetric"><small>STATUS</small><strong>ON TRACK</strong><span>keep building momentum</span></div>
-    <div class="mwPerformanceMetric"><small>NEXT FOCUS</small><strong>SPEED</strong><span>quality over quantity</span></div>
   </div>
   <div class="mwPerformanceLower">
-    <section class="mwProgressionCard">
-      <div class="mwPanelHead"><div><small>DEVELOPMENT VIEW</small><h2>Progression at a glance</h2></div><button type="button" data-open="progress">Open full view →</button></div>
-      <div class="mwProgressionChart" role="img" aria-label="Progression chart showing an improving training trend">
-        <div class="mwChartGrid"><i></i><i></i><i></i><i></i></div>
-        <svg viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mwChartGold" x1="0" x2="1"><stop offset="0" stop-color="#9c6d1c"/><stop offset=".55" stop-color="#f4d27b"/><stop offset="1" stop-color="#fff0b0"/></linearGradient></defs><path d="M0 142 C70 136 82 121 135 125 S205 113 250 102 S320 108 362 82 S430 75 470 54 S540 52 600 24" fill="none" stroke="url(#mwChartGold)" stroke-width="4" stroke-linecap="round"/><path d="M0 142 C70 136 82 121 135 125 S205 113 250 102 S320 108 362 82 S430 75 470 54 S540 52 600 24 L600 170 L0 170 Z" fill="url(#mwChartGold)" opacity=".12"/></svg>
-        <div class="mwChartLabels"><span>W1</span><span>W4</span><span>W8</span><span>W12</span><span>NOW</span></div>
+    <section class="mwProgressionCard" id="mwHomeProgramProgress">
+      <div class="mwPanelHead"><div><small>MW Velocity</small><h2>Your training record</h2></div></div>
+      <div class="mwTrainingRecord">
+        <div><strong id="homeDone">—</strong><span>sessions this week</span></div>
+        <div><strong id="homePct">—</strong><span>of the 41-week program</span></div>
       </div>
+      <div class="mwProgramTrack" aria-hidden="true"><i id="homeProgressBar"></i></div>
     </section>
     <section class="mwTodayPanel">
-      <div class="mwPanelHead"><div><small>TODAY’S FOCUS</small><h2>Training ready</h2></div><span class="mwGoldWeek">WEEK <b id="mwCommandWeek">1</b></span></div>
+      <div class="mwPanelHead"><div><h2>Session guidance</h2></div></div>
       <div class="mwTodayStatus"><strong>TRACK + STRENGTH</strong><span>Follow today’s MW session and record the work you complete.</span></div>
-      <div class="mwTodayChecklist"><span><i></i>Warm-up & mechanics</span><span><i></i>Speed development</span><span><i></i>Strength & recovery</span></div>
       <button class="mwTodayStart" data-open="workouts">Open today’s session <span aria-hidden="true">→</span></button>
     </section>
   </div>
@@ -3694,7 +3686,7 @@ async function assessEntry(){
     if(d.locked){out.innerHTML='<div class="resultTop"><div><span class="badge">MW SMART ENTRY LOCKED</span><h3>Your official entry placement is already on file.</h3></div></div><div class="reason">Your Season Intelligence plan is saved. Entry placement can only be changed by an authorized MW coach/admin after the first completed assessment.</div>';try{await window.mwReloadAccount?.()}catch(syncErr){console.warn('MW account refresh after locked Smart Entry',syncErr)}return}
     if(d.hold){out.innerHTML=`<div class="resultTop"><div><span class="badge">COACH REVIEW REQUIRED</span><h3>Do not assign high-speed work yet.</h3></div></div><div class="reason">${d.why||'A health review is required before high-speed placement.'}</div><div class="warning">MW Smart Entry does not medically clear an athlete. Your season calendar is preserved, but high-speed loading stays protected until the issue is resolved.</div>`;return}
     window.mwAssessmentComplete=true;window.mwAssessmentRequired=false;
-    if(window.mwCompanionAvailable && window.mwCompanionCanEnroll && !window.mwVelocityChosen){window.mwChooseTrainingMode();return}
+    if(window.mwCompanionAvailable && window.mwCompanionCanEnroll && window.mwVelocityChosen===false){window.mwChooseTrainingMode();return}
     const seasonLength=Number(d.calendar?.seasonLengthWeeks||mwSeasonCalendar?.seasonLengthWeeks||0);
     const phaseName=d.calendar?.phaseCode==='pre_competition'?'Pre-Competition':d.calendar?.phaseCode==='competition'?'Competition':d.calendar?.phaseCode==='peak'?'Peak / Championship':'Foundation';
     out.innerHTML=seasonDeferred
@@ -3923,13 +3915,15 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     if(toolsCard)toolsCard.style.display=a.advanced_performance_tools===true?'':'none';
     const scheduleLabel=document.querySelector('#mwScheduleHomeShortcut b');if(scheduleLabel)scheduleLabel.textContent=a.coach_assigned_training===true?'REPORT CONFLICT':'MY SCHEDULE';
     if(progressBtn&&!full&&sponsored){progressBtn.innerHTML='<b>◫</b>ACTIVITY'}
+    document.getElementById('mwHomeProgramProgress').hidden=!full&&sponsored;
     if(!full&&sponsored){
       const hero=home?.querySelector('.heroCard');
       const sub=hero?.querySelector('.sub');if(sub)sub.textContent='YOUR COACH-CONNECTED TRAINING';
       const desc=hero?.querySelector('p.muted');if(desc)desc.textContent='Your coach controls the program. MW Dynasty keeps training, messages, check-ins, and the Coach Mus access included with your coach plan in one place.';
       hero?.querySelector('.metricGrid')?.style.setProperty('display','none');
       hero?.querySelector('.progressBar')?.style.setProperty('display','none');
-      if(trainCard){trainCard.querySelector('b').textContent='🏃 COACH-ASSIGNED TRAINING';trainCard.querySelector('.muted').textContent='Open your coach’s active program and log what happened after training.'}
+      const trainLabel=trainCard?.querySelector('#mwHomeTrainLabel');
+      if(trainLabel)trainLabel.textContent='Open coach-assigned training';
       ['week','startDate','startWeek'].forEach(id=>document.getElementById(id)?.closest('.field')?.style.setProperty('display','none'));
       const chips=[...document.querySelectorAll('#coach .premiumChip')];
       if(chips[0])chips[0].textContent=intelligence?'● COACH INTELLIGENCE':'● COACH CORE';
@@ -3962,19 +3956,22 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     const featureAccess=d.features?.access||{};window.mwFeatureAccess=featureAccess;
     window.mwCoachConnected=d.coachRelationship?.connected===true;
     const modeButton=document.getElementById('changeTrainingMode');
-    const canChoose=hasAthlete;
-    const companion=d.trainingPathway==='external_coach';
-    document.getElementById('profileTrainingMode').hidden=!(canChoose||companion);
+    const companion=window.mwCompanionPathway==='external_coach' || d.trainingPathway==='external_coach';
+    const canChoose=hasAthlete && window.mwCompanionAvailable && window.mwCompanionCanEnroll===true;
+    const canSwitch=canChoose || (hasAthlete && companion && window.mwCompanionAvailable);
+    document.getElementById('profileTrainingMode').hidden=!canSwitch;
     document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':'MW Velocity';
     const pathwaySwitcher=document.getElementById('mwPathwaySwitcher');
     const pathwayCurrent=document.getElementById('mwPathwayCurrent');
-    if(pathwaySwitcher)pathwaySwitcher.hidden=!(canChoose||companion);
-    if(pathwayCurrent)pathwayCurrent.textContent=companion?'MW EVOLVE':'MW VELOCITY';
+    pathwaySwitcher.hidden=!(canSwitch || (hasAthlete && window.mwPathwayStatusFailed));
+    pathwayCurrent.textContent=window.mwPathwayStatusFailed?'Couldn’t load pathways':companion?'MW Evolve':'MW Velocity';
     if(companion){document.querySelector('#athlete .mwProfileIdentity small').textContent='MW EVOLVE · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
-    window.mwChooseTrainingMode=(current)=>window.MWPathwayScreen.choose(mode=>api('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'choose_mode',mode})}),current);
-    modeButton.onclick=()=>!companion && window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode(companion?'external_coach':'independent');
+    window.mwChooseTrainingMode=(current)=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),current);
+    const changePathway=()=>!companion && window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode(companion?'external_coach':'independent');
+    modeButton.onclick=changePathway;
     const pathwayButton=document.getElementById('mwSwitchPathway');
-    if(pathwayButton)pathwayButton.onclick=()=>modeButton?.click();
+    pathwayButton.textContent=window.mwPathwayStatusFailed?'Retry':companion?'Switch to Velocity →':'Switch to Evolve →';
+    pathwayButton.onclick=window.mwPathwayStatusFailed?()=>location.reload():changePathway;
     document.getElementById('companionHistory').hidden=!window.mwCompanionAvailable;
     window.MWDiag?.snapshot({audience:'athlete',role,access_mode:String(featureAccess.access_mode||''),has_access:featureAccess.has_access===true,current_week:Number(officialWeek),program_status:String(ps.program_status||''),evaluation_complete:Boolean(ps.onboarding_assessment_completed_at)});
     window.mwAssessmentComplete=Boolean(ps.onboarding_assessment_completed_at);
@@ -4174,7 +4171,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       else if(hasAthlete&&featureAccess.mw_training_system===true&&window.mwAssessmentRequired){
         openView('entry');
         setTimeout(()=>loadSeasonCalendar(),80);
-      }else if(canChoose && !window.mwVelocityChosen){
+      }else if(canChoose && window.mwVelocityChosen===false){
         window.mwChooseTrainingMode();
       }else if(hasAthlete&&featureAccess.mw_training_system===true){
         openView('home');
@@ -4318,12 +4315,14 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     let d;
     window.mwCompanionAvailable=false;
     window.mwCompanionPathway=null;
+    window.mwCompanionCanEnroll=false;
+    window.mwVelocityChosen=null;
+    window.mwPathwayStatusFailed=false;
     if(window.MW_COMPANION_ENABLED){
-      const current=await api('/api/companion',{cache:'no-store'}).catch(()=>({}));
-      window.mwCompanionAvailable=current.available===true || (window.MW_COMPANION_PREVIEW && !!current.pathway);
-
-      window.mwVelocityChosen=current.velocityChosen;
-      window.mwCompanionCanEnroll=current.canEnroll;
+      const current=await api('/api/companion',{cache:'no-store'}).catch(()=>{window.mwPathwayStatusFailed=true;return {};});
+      window.mwCompanionAvailable=current.available===true;
+      window.mwVelocityChosen=current.velocityChosen ?? null;
+      window.mwCompanionCanEnroll=current.canEnroll===true;
       window.mwCompanionPathway=current.pathway;
     }
     for(let attempt=1;attempt<=3;attempt++){
@@ -4582,11 +4581,23 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   }
   async function resume(){
   const raw=window.MWAccountStorage.local.getItem(SESSION_KEY)||window.MWAccountStorage.session.getItem(SESSION_KEY);
-  if(!raw)return;
+  if(!raw){
+    if(window.MW_COMPANION_PREVIEW)authStatus('Sign in with your MW Dynasty test account for this preview.');
+    return;
+  }
   document.body.classList.add('mw-entering');
 
   try{
     mwSession=JSON.parse(raw);
+    if(window.MW_COMPANION_PREVIEW){
+      let issuer;
+      try{issuer=JSON.parse(atob(mwSession.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).iss;}catch{}
+      if(issuer==='https://keqgunlfwhjgcsurynef.supabase.co/auth/v1'){
+        clearSession();
+        authStatus('Sign in with your MW Dynasty test account for this preview.');
+        return;
+      }
+    }
 
     if(!mwSession?.refresh_token){
       throw new Error('No refresh token');

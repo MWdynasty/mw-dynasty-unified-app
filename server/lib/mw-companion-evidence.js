@@ -41,11 +41,11 @@ function companionEvidence(history){
         if(!previous||rep.time_seconds<previous.seconds)timed.set(label,{label,seconds:rep.time_seconds,date:workout.date});
         const dailyBest=series.days.get(workout.date);
         series.days.set(workout.date,dailyBest==null?rep.time_seconds:Math.min(dailyBest,rep.time_seconds));
+        if(rep.timing_method!=='unknown'&&['acceleration','maximum_velocity','speed_endurance','competition'].includes(rep.intent)){
+          addDailyBest(trackDays,label,workout.date,rep.time_seconds,Math.min);
+        }
       }
       sprintSeries.set(key,series);
-      if(rep.timing_method!=='unknown'&&['acceleration','maximum_velocity','speed_endurance','competition'].includes(rep.intent)){
-        addDailyBest(trackDays,label,workout.date,rep.time_seconds,Math.min);
-      }
     }
   }
   const points=daysMap=>[...daysMap].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,value])=>({date,value}));

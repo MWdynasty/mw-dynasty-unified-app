@@ -152,3 +152,28 @@ body:has(.membership-card) .footer{border-top:1px solid var(--mwp-line)!importan
 .mwPerformanceLower{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.mwProgressionCard,.mwTodayPanel{padding:20px;border:1px solid var(--mwp-line);border-radius:22px;background:linear-gradient(145deg,#15181b,#08090b);box-shadow:inset 0 1px rgba(255,255,255,.04)}.mwPanelHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.mwPanelHead small{color:var(--mwp-gold-hi);font-size:8px;letter-spacing:.13em;font-weight:900}.mwPanelHead h2{margin:6px 0 0;font-size:20px;letter-spacing:-.04em}.mwPanelHead button{border:0;background:none;color:var(--mwp-gold-hi);font-size:10px;font-weight:800}.mwProgressionChart{position:relative;height:190px;margin-top:16px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,rgba(217,164,65,.05),rgba(0,0,0,.08));padding:8px 8px 24px}.mwChartGrid{position:absolute;inset:15px 8px 28px;display:grid;grid-template-rows:repeat(4,1fr)}.mwChartGrid i{border-top:1px solid rgba(210,220,226,.12)}.mwProgressionChart svg{position:absolute;inset:12px 8px 28px;width:calc(100% - 16px);height:145px}.mwChartLabels{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;color:#788691;font-size:8px}.mwTodayPanel{background:radial-gradient(circle at 90% 0,rgba(217,164,65,.16),transparent 40%),linear-gradient(145deg,#18140d,#090a0b)}.mwGoldWeek{color:#aeb5bc;font-size:9px}.mwTodayStatus{display:grid;gap:4px;margin:23px 0 17px;padding:14px;border-left:3px solid var(--mwp-gold-hi);background:rgba(217,164,65,.08)}.mwTodayStatus strong{color:var(--mwp-gold-hi);font-size:12px}.mwTodayStatus span{color:#b7bdc1;font-size:11px;line-height:1.4}.mwTodayChecklist{display:grid;gap:10px;margin-bottom:19px}.mwTodayChecklist span{display:flex;align-items:center;gap:9px;color:#d8dadd;font-size:11px}.mwTodayChecklist i{width:8px;height:8px;border-radius:50%;background:#65dc9f;box-shadow:0 0 9px #65dc9f}.mwTodayPanel .mwTodayStart{width:100%}
 @media(max-width:700px){.mwPerformanceHero{min-height:420px;padding:24px;align-items:flex-start}.mwPerformanceOrb{position:absolute;right:18px;bottom:-32px;width:160px;height:160px}.mwPerformanceGrid{grid-template-columns:1fr 1fr}.mwPerformanceLower{grid-template-columns:1fr}.mwPerformanceMeta{align-items:flex-start;gap:10px;flex-direction:column}.mwPerformanceHeroCopy{max-width:75%}}
 @media(max-width:430px){.mwPerformanceHeroCopy{max-width:100%}.mwPerformanceOrb{opacity:.55;right:-18px}.mwPerformanceHero h1{font-size:42px}.mwPerformanceMetric strong{font-size:21px}}
+
+/* Athlete Home and the shared training pathway control. */
+#home .top::after{content:none}
+.mwPathwayBar[hidden],#mwHomeProgramProgress[hidden]{display:none!important}
+.mwPathwayBar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px;padding:13px 16px;border:1px solid #45403a;border-radius:14px;background:#101316}
+.mwPathwayBar small,.mwPathwayBar strong{display:block}
+.mwPathwayBar small{font:600 11px/1.4 system-ui;color:#b6bdc4}
+.mwPathwayBar strong{font:750 17px/1.4 system-ui;color:#f6f3ec}
+.mwPathwayBar button{margin:0;width:auto;min-height:44px;padding:9px 14px;background:#27231a;border:1px solid #826c41;border-radius:10px;color:#f5d693;font:700 13px/1.25 system-ui;cursor:pointer}
+.mwPathwayBar button:focus-visible,#practiceDates button:focus-visible{outline:2px solid #f5d693;outline-offset:3px}
+#home .mwPerformanceHero{min-height:0;align-items:center;border-radius:18px;padding:clamp(20px,4vw,34px);background:linear-gradient(90deg,#101214 14%,rgba(13,15,16,.92) 42%,rgba(10,12,13,.47) 70%,rgba(10,12,13,.22)),url("/athlete/mw-athlete-crouch-clean.jpg") right 30% / auto 175% no-repeat,#111416}
+#home .mwPerformanceHeroCopy{max-width:100%}
+#home .mwPerformanceHero h1{font:750 clamp(32px,6vw,54px)/1.03 system-ui;letter-spacing:-.05em!important;max-width:13ch}
+#home .mwPerformanceHero p{color:#e3e4e5;margin:8px 0}
+#home .mwPerformanceHeroActions{gap:8px;margin-top:18px}
+#home .mwPerformanceHeroActions button{min-height:44px;font:700 13px/1.2 system-ui}
+.mwTrainingRecord{display:grid;grid-template-columns:1fr 1fr;margin:18px 0;gap:12px}
+.mwTrainingRecord strong,.mwTrainingRecord span{display:block}
+.mwTrainingRecord strong{font:700 clamp(22px,5vw,32px)/1.15 system-ui;color:#f6d98a;font-variant-numeric:tabular-nums}
+.mwTrainingRecord span{color:#bdc4ca;font-size:12px;margin-top:5px}
+.mwProgramTrack{height:6px;background:#303438;border-radius:6px;overflow:hidden}
+#homeProgressBar{display:block;width:0;height:100%;background:#e4bf72}
+#practiceDates{display:flex;gap:8px;flex-wrap:wrap}
+#practiceDates button{width:auto;min-height:44px;margin:0;background:#171c21;color:#f4d38a;border:1px solid #625946;font-size:14px}
+@media(max-width:480px){.mwPathwayBar{padding:10px 12px}.mwEvolveCommand:has(#evolvePathwayBar){padding:0}#home .mwPerformanceHero{background-size:auto,auto 150%}#home .mwPerformanceHeroActions button{padding:10px 12px}}
