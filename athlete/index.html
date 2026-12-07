@@ -3962,13 +3962,19 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     const featureAccess=d.features?.access||{};window.mwFeatureAccess=featureAccess;
     window.mwCoachConnected=d.coachRelationship?.connected===true;
     const modeButton=document.getElementById('changeTrainingMode');
-    const canChoose=window.mwCompanionAvailable && window.mwCompanionCanEnroll===true;
+    const canChoose=hasAthlete && window.mwCompanionAvailable===true;
     const companion=d.trainingPathway==='external_coach';
     document.getElementById('profileTrainingMode').hidden=!(canChoose||companion);
-    document.getElementById('currentTrainingMode').textContent=companion?'Performance Companion':'MW Velocity';
-    if(companion){document.querySelector('#athlete .mwProfileIdentity small').textContent='PERFORMANCE COMPANION · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
+    document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':'MW Velocity';
+    const pathwaySwitcher=document.getElementById('mwPathwaySwitcher');
+    const pathwayCurrent=document.getElementById('mwPathwayCurrent');
+    if(pathwaySwitcher)pathwaySwitcher.hidden=!(canChoose||companion);
+    if(pathwayCurrent)pathwayCurrent.textContent=companion?'MW EVOLVE':'MW VELOCITY';
+    if(companion){document.querySelector('#athlete .mwProfileIdentity small').textContent='MW EVOLVE · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
     window.mwChooseTrainingMode=(current)=>window.MWPathwayScreen.choose(mode=>api('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'choose_mode',mode})}),current);
     modeButton.onclick=()=>!companion && window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode(companion?'external_coach':'independent');
+    const pathwayButton=document.getElementById('mwSwitchPathway');
+    if(pathwayButton)pathwayButton.onclick=()=>modeButton?.click();
     document.getElementById('companionHistory').hidden=!window.mwCompanionAvailable;
     window.MWDiag?.snapshot({audience:'athlete',role,access_mode:String(featureAccess.access_mode||''),has_access:featureAccess.has_access===true,current_week:Number(officialWeek),program_status:String(ps.program_status||''),evaluation_complete:Boolean(ps.onboarding_assessment_completed_at)});
     window.mwAssessmentComplete=Boolean(ps.onboarding_assessment_completed_at);
