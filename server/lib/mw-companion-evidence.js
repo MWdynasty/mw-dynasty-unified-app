@@ -37,9 +37,12 @@ function companionEvidence(history){
       const previous=timed.get(label);
       if(!previous||rep.time_seconds<previous.seconds)timed.set(label,{label,seconds:rep.time_seconds,date:workout.date});
       const key=[rep.distance_m,rep.timing_method,rep.intent].join('|');
-      const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,days:new Map()};
-      const dailyBest=series.days.get(workout.date);
-      series.days.set(workout.date,dailyBest==null?rep.time_seconds:Math.min(dailyBest,rep.time_seconds));
+      const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map()};
+      series.attempts++;
+      if(rep.time_seconds!=null){
+        const dailyBest=series.days.get(workout.date);
+        series.days.set(workout.date,dailyBest==null?rep.time_seconds:Math.min(dailyBest,rep.time_seconds));
+      }
       sprintSeries.set(key,series);
       if(rep.timing_method!=='unknown'&&['acceleration','maximum_velocity','speed_endurance','competition'].includes(rep.intent)){
         addDailyBest(trackDays,label,workout.date,rep.time_seconds,Math.min);
