@@ -1588,24 +1588,46 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 <section class="view active" id="home">
 <div class="top"><div><img class="mwHybridHeaderCrest" src="/assets/mw-nav-mw.webp" alt=""><div class="logo"><b>MW</b> DYNASTY</div><div class="sub">MW VELOCITY</div></div><div class="topActions"><button class="mwAthleteNotificationBtn" id="mwAthleteNotificationBell" type="button" aria-label="Notifications">🔔<em id="mwAthleteNotificationBadge" hidden>0</em></button><div class="mwHomeMenuWrap"><button id="mwHomeMenuButton" class="mwHomeMenuButton" type="button" aria-label="Open athlete menu" aria-expanded="false" aria-controls="mwHomeMenu">☰</button><div id="mwHomeMenu" class="mwHomeMenu" role="menu" hidden><button type="button" data-open="coach" role="menuitem"><span class="mwHomeMenuIcon mwCoachCrestMark" aria-hidden="true">MW</span><span class="mwHomeMenuCopy"><b>COACH MUS</b><small>Ask about training, technique, recovery and race strategy.</small></span></button><button type="button" data-open="messages" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">💬</span><span class="mwHomeMenuCopy"><b>MESSAGES</b><small>Open your coach conversations.</small></span><em id="mwMessageHomeBadge" class="mwMessageBadge" hidden>0</em></button><button type="button" data-open="schedule" id="mwScheduleHomeShortcut" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">📅</span><span class="mwHomeMenuCopy"><b>MY SCHEDULE</b><small>View availability, meets and training conflicts.</small></span></button><button type="button" data-open="pacer" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">⚡</span><span class="mwHomeMenuCopy"><b>TOOLS</b><small>Open Pace AI and Distance Pacer.</small></span></button><button type="button" class="mwHomeMenuSettings" data-open-settings role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">⚙</span><span class="mwHomeMenuCopy"><b>SETTINGS</b><small>Account, privacy and app preferences.</small></span></button></div></div></div></div>
 
-<div class="mwHybridIntro"><small class="mwHybridEyebrow">TODAY</small><h1>Ready for your next rep?</h1><p>Welcome back, <span id="homeName">Athlete</span>.</p></div>
-
-<div class="mwTodayCard">
-  <div class="mwTodayTop"><div><small>TODAY’S FOCUS</small><h2>Today’s training</h2></div><span class="mwTodayWeek">WEEK <b id="homeWeek">1</b></span></div>
-  <div class="mwTodayStatus"><strong>YOUR TRAINING IS READY</strong><span>Track + Strength • Follow today’s MW session.</span></div>
-  <button class="mwTodayStart" data-open="workouts">Start today’s training <span aria-hidden="true">→</span></button>
-</div>
-
-<div class="mwHomeProgress">
-  <div><strong id="homeDone">0/4</strong><span>THIS WEEK</span></div>
-  <div><strong id="homePct">0%</strong><span>PROGRAM</span></div>
-  <button type="button" id="homeTrainingYear" data-open="entry"><strong>ⓘ</strong><span>WHY THIS WEEK?</span></button>
-  <div class="progressBar"><i id="homeProgressBar"></i></div>
-</div>
-
-
-
-</section>
+<div class="mwPerformanceCommand">
+  <div class="mwPerformanceHero">
+    <div class="mwPerformanceHeroCopy">
+      <small class="mwHybridEyebrow">MW VELOCITY · PERFORMANCE COMMAND CENTER</small>
+      <h1>Your performance,<br><em>in motion.</em></h1>
+      <p>Welcome back, <span id="homeName">Athlete</span>. See the work, the trend, and the next move in one place.</p>
+      <div class="mwPerformanceHeroActions">
+        <button class="mwTodayStart" data-open="workouts">Start today’s training <span aria-hidden="true">→</span></button>
+        <button class="mwPerformanceGhost" type="button" data-open="progress">View progression</button>
+      </div>
+    </div>
+    <div class="mwPerformanceOrb" aria-hidden="true"><span>MW</span><small>PERFORMANCE</small></div>
+  </div>
+  <div class="mwPerformanceMeta">
+    <span class="mwLivePill"><i></i> LIVE ATHLETE PROFILE</span>
+    <span>TRAINING WEEK <b id="homeWeek">1</b></span>
+  </div>
+  <div class="mwPerformanceGrid">
+    <div class="mwPerformanceMetric"><small>THIS WEEK</small><strong id="homeDone">0/4</strong><span>sessions completed</span></div>
+    <div class="mwPerformanceMetric"><small>PROGRAM</small><strong id="homePct">0%</strong><span>41-week progression</span></div>
+    <div class="mwPerformanceMetric"><small>STATUS</small><strong>ON TRACK</strong><span>keep building momentum</span></div>
+    <div class="mwPerformanceMetric"><small>NEXT FOCUS</small><strong>SPEED</strong><span>quality over quantity</span></div>
+  </div>
+  <div class="mwPerformanceLower">
+    <section class="mwProgressionCard">
+      <div class="mwPanelHead"><div><small>DEVELOPMENT VIEW</small><h2>Progression at a glance</h2></div><button type="button" data-open="progress">Open full view →</button></div>
+      <div class="mwProgressionChart" role="img" aria-label="Progression chart showing an improving training trend">
+        <div class="mwChartGrid"><i></i><i></i><i></i><i></i></div>
+        <svg viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mwChartGold" x1="0" x2="1"><stop offset="0" stop-color="#9c6d1c"/><stop offset=".55" stop-color="#f4d27b"/><stop offset="1" stop-color="#fff0b0"/></linearGradient></defs><path d="M0 142 C70 136 82 121 135 125 S205 113 250 102 S320 108 362 82 S430 75 470 54 S540 52 600 24" fill="none" stroke="url(#mwChartGold)" stroke-width="4" stroke-linecap="round"/><path d="M0 142 C70 136 82 121 135 125 S205 113 250 102 S320 108 362 82 S430 75 470 54 S540 52 600 24 L600 170 L0 170 Z" fill="url(#mwChartGold)" opacity=".12"/></svg>
+        <div class="mwChartLabels"><span>W1</span><span>W4</span><span>W8</span><span>W12</span><span>NOW</span></div>
+      </div>
+    </section>
+    <section class="mwTodayPanel">
+      <div class="mwPanelHead"><div><small>TODAY’S FOCUS</small><h2>Training ready</h2></div><span class="mwGoldWeek">WEEK <b id="mwCommandWeek">1</b></span></div>
+      <div class="mwTodayStatus"><strong>TRACK + STRENGTH</strong><span>Follow today’s MW session and record the work you complete.</span></div>
+      <div class="mwTodayChecklist"><span><i></i>Warm-up & mechanics</span><span><i></i>Speed development</span><span><i></i>Strength & recovery</span></div>
+      <button class="mwTodayStart" data-open="workouts">Open today’s session <span aria-hidden="true">→</span></button>
+    </section>
+  </div>
+</div></section>
 <section class="view" id="messages">
 <div class="top"><div><div class="logo"><b>MW</b> MESSAGES</div><div class="sub">COACH COMMUNICATION</div></div><div class="topActions"><div class="online"><span class="dot">●</span> CONNECTED</div></div></div>
 <div id="mwAthleteInboxCard" class="card mwMessageCard"><div class="cardHead"><span>MESSAGES</span><span id="mwMessageUnreadLabel" class="smalllink">0 UNREAD</span></div><div class="mwAthleteMessageSearch"><span>⌕</span><input id="mwAthleteMessageSearch" autocomplete="off" placeholder="Search coach conversations"></div><div id="mwAthleteInbox" class="mwConversationList"><div class="lockNote">Loading conversations…</div></div></div>
