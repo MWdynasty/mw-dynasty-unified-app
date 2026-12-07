@@ -230,6 +230,57 @@ body:not(.hqMode) #content.founderWorkspaceCanvas > .card{margin:0}
   .founderWorkspaceRibbon .ribbonState{margin-top:12px}
 }
 </style>
+<style id="founder-headquarters-shell-everywhere">
+/* Canonical Founder OS rule: MW Headquarters is the shell for every workspace. */
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .topbar{display:none}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .main{padding:0 32px 72px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content{max-width:1500px;margin:0 auto}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content.founderWorkspaceCanvas{display:block}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon{height:42px;display:flex!important;align-items:center;justify-content:space-between;gap:18px;padding:0;border:0;border-bottom:1px solid #242731;border-radius:0;background:transparent;box-shadow:none;margin-bottom:0}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon>div{display:flex;align-items:center;gap:16px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon small{display:inline-flex;align-items:center;gap:8px;border:1px solid #725a2b;border-radius:999px;padding:7px 12px;color:#e5ad47;background:#201b11;font-weight:900;font-size:9px;letter-spacing:.12em}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon small:before{content:"";width:7px;height:7px;border-radius:50%;background:#e4aa43;box-shadow:0 0 10px #e4aa43}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon strong{font-family:inherit;font-weight:500;font-size:12px;letter-spacing:.02em;color:#8f929d;margin:0}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon span:not(.ribbonState){display:none}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon .ribbonState{border:0;padding:0;background:transparent;color:#9ca2ae;font-size:9px;letter-spacing:.12em}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon .ribbonState i{background:#4dc3a5}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero{display:flex;justify-content:space-between;align-items:end;gap:25px;min-height:0;margin:0;padding:38px 0 27px;border:0;border-bottom:1px solid #292c34;border-radius:0;background:transparent;box-shadow:none}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero .brand{color:#e5ad47;font-size:9px;letter-spacing:.18em}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(3rem,6vw,5rem);line-height:.92;letter-spacing:-.06em;margin:10px 0 14px;color:#f1eee8}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero p{max-width:760px;color:#9da2ae;line-height:1.6;font-size:14px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero .heroActions{margin:0;align-self:end}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 0 14px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats .stat{min-height:145px;border:1px solid #2a2e38;border-radius:15px;background:#151820;padding:20px;display:flex;flex-direction:column;box-shadow:none}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats .stat small{color:#a0a5af;font-size:9px;letter-spacing:.19em}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats .stat b{font-family:Georgia,serif;font-size:37px;font-weight:400;margin:17px 0 12px;color:#f1eee8}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats .stat em{border-top:1px solid #292d36;padding-top:11px;margin-top:auto;color:#a5a9b2;font-size:11px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .sectionHead{margin:20px 0 10px;padding:0;border:0}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .sectionHead:before{display:none}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .sectionHead h2{font-size:16px;font-weight:500;color:#f1eee8}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .sectionHead p{color:#9da2ae}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .grid2,body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .grid3{gap:12px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .card,body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .list .row,body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .agent{border:1px solid #2a2e38;border-radius:15px;background:#151820;box-shadow:none}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .card{padding:20px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .list .row{padding:17px 20px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .tableWrap{border:1px solid #2a2e38;border-radius:15px;background:#151820;box-shadow:none}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .table th{background:#151820;border-bottom-color:#292d36;color:#a0a5af}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .table td{border-bottom-color:#292d36}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .agentGrid{gap:12px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .agentGrid .agent h3{font-size:15px}
+body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .aiHero{background:#151820;border-color:#2a2e38}
+@media(max-width:1050px){body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .main{padding:0 16px 52px}
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon{height:auto;min-height:42px}
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon>div{gap:8px}
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .founderWorkspaceRibbon strong{display:none}
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero{display:block;padding:28px 0 22px}
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero h2{font-size:clamp(2.7rem,13vw,4rem)}
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) #content>.hero .heroActions{margin-top:20px}
+ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:520px){body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats .stat{min-height:120px;padding:15px}.stats .stat b{font-size:29px!important}}
+</style>
 </head>
 <body>
 <section id="login" class="login">
