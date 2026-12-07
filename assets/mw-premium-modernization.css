@@ -55,3 +55,66 @@ button.primary:hover,.primary:hover,.entryAction:hover,.save:hover,.submit:hover
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 @media(max-width:760px){.main{padding:16px 14px 42px!important}.stats,.hqStrip{grid-template-columns:repeat(2,minmax(0,1fr))!important}.grid3,.agentGrid,.hqGrid{grid-template-columns:1fr!important}.topTitle h1{font-size:24px!important}.card,.panel,.section,.heroCard{border-radius:18px!important}}
 @media(min-width:1100px){.main{padding-left:34px!important;padding-right:34px!important}}
+
+
+/* MW App Phase 1 — Founder Headquarters visual standard for Velocity, Evolve, and Coach Intelligence. */
+:root{
+  --mw-app-obsidian:#050607;--mw-app-panel:#111419;--mw-app-panel-hi:#171a20;
+  --mw-app-gold:#d9a441;--mw-app-gold-hi:#f4d27b;--mw-app-platinum:#f0eee9;
+  --mw-app-edge:rgba(217,164,65,.34);--mw-app-muted:#9ca3ad;
+}
+body:has(.app),body.mw-hybrid-coach,body:has(.mast){
+  background:
+    radial-gradient(900px 420px at 82% -10%,rgba(217,164,65,.13),transparent 64%),
+    linear-gradient(180deg,#0b0d11 0%,#050607 65%,#020304 100%)!important;
+}
+body:has(.app) .app{
+  max-width:1180px!important;margin:0 auto!important;padding:18px 22px 108px!important;
+}
+body:has(.app) .app .top{
+  position:sticky;top:0;z-index:20;padding:14px 4px 18px!important;
+  background:linear-gradient(180deg,rgba(5,6,7,.96),rgba(5,6,7,.78),transparent)!important;
+  border-bottom:1px solid var(--mw-app-edge)!important;backdrop-filter:blur(18px)!important;
+}
+body:has(.app) .app .top:after{content:"MW DYNASTY · PERFORMANCE OPERATING SYSTEM";display:block;color:var(--mw-app-gold-hi);font-size:8px;letter-spacing:.2em;margin-top:7px}
+body:has(.app) .app .hero{
+  min-height:300px!important;padding:28px!important;border:1px solid rgba(217,164,65,.5)!important;border-radius:26px!important;
+  background:radial-gradient(circle at 88% 12%,rgba(217,164,65,.22),transparent 34%),linear-gradient(135deg,#1a1510,#08090a 70%)!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.05)!important;
+}
+body:has(.app) .app .hero h1{color:var(--mw-app-platinum)!important;font-size:clamp(38px,7vw,68px)!important;letter-spacing:-.06em!important}
+body:has(.app) .app .hero h1 em,body:has(.app) .app .title{color:var(--mw-app-gold-hi)!important}
+body:has(.app) .app .quick{gap:12px!important;padding:0!important;margin:14px 0!important;background:transparent!important;border:0!important}
+body:has(.app) .app .quick button{
+  min-height:112px!important;border:1px solid var(--mw-app-edge)!important;border-radius:18px!important;
+  background:linear-gradient(145deg,#171a1f,#090a0c)!important;color:var(--mw-app-platinum)!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.04)!important;
+}
+body:has(.app) .app .quick button:hover{transform:translateY(-3px)!important;border-color:var(--mw-app-gold-hi)!important}
+body:has(.app) .app .card,body:has(.app) .app .section,body:has(.app) .app .panel{
+  border-color:var(--mw-app-edge)!important;border-radius:20px!important;
+  background:linear-gradient(145deg,rgba(20,22,25,.97),rgba(7,8,10,.99))!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.04)!important;
+}
+body:has(.app) .app .ring{border:1px solid var(--mw-app-edge)!important;box-shadow:0 0 28px rgba(217,164,65,.12)!important}
+body:has(.app) .app .nav{
+  border-top:1px solid var(--mw-app-edge)!important;background:rgba(5,6,7,.92)!important;
+  backdrop-filter:blur(20px)!important;
+}
+body:has(.app) .app .nav button.active{background:linear-gradient(180deg,#f4d27b,#c98e28)!important;color:#080706!important;box-shadow:0 8px 22px rgba(217,164,65,.25)!important}
+body.mw-hybrid-coach .frame{max-width:1500px!important;margin:0 auto!important;border-color:rgba(217,164,65,.46)!important;border-radius:26px!important;background:#050607!important;box-shadow:0 30px 90px rgba(0,0,0,.44)!important}
+body.mw-hybrid-coach .sidebar{background:linear-gradient(180deg,#0c1015,#050607)!important;border-right-color:var(--mw-app-edge)!important}
+body.mw-hybrid-coach .hero{border-color:rgba(217,164,65,.5)!important;border-radius:26px!important;background:radial-gradient(circle at 88% 12%,rgba(217,164,65,.22),transparent 34%),linear-gradient(135deg,#1a1510,#08090a 70%)!important}
+body.mw-hybrid-coach .panel,body.mw-hybrid-coach .section,body.mw-hybrid-coach .tile,body.mw-hybrid-coach .stat{border-color:var(--mw-app-edge)!important;border-radius:18px!important;background:linear-gradient(145deg,#171a1f,#090a0c)!important;box-shadow:0 16px 45px rgba(0,0,0,.25)!important}
+body.mw-hybrid-coach .stat strong,body.mw-hybrid-coach .metric strong{color:var(--mw-app-gold-hi)!important}
+body:has(.mast) main{max-width:1180px!important;margin:0 auto!important;padding:24px 22px 118px!important}
+body:has(.mast) .mast{background:rgba(5,6,7,.9)!important;border-bottom-color:var(--mw-app-edge)!important}
+body:has(.mast) main>div,body:has(.mast) main section{border-color:var(--mw-app-edge)!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(20,22,25,.97),rgba(7,8,10,.99))!important;box-shadow:0 18px 55px rgba(0,0,0,.28)!important}
+@media(max-width:760px){
+  body:has(.app) .app{padding:12px 14px calc(96px + env(safe-area-inset-bottom))!important}
+  body:has(.app) .app .hero{min-height:250px!important;padding:22px!important;border-radius:22px!important}
+  body:has(.app) .app .quick{grid-template-columns:1fr 1fr!important}
+  body.mw-hybrid-coach .frame{border-radius:0!important}
+  body:has(.mast) main{padding:18px 14px 104px!important}
+}
+
