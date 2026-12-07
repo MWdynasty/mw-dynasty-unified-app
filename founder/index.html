@@ -196,6 +196,40 @@ body:not(.hqMode) .tourCard,body:not(.hqMode) .tourPreparingCard{border-color:rg
 body:not(.hqMode) .topActions .btn{border-color:rgba(217,164,65,.32)}
 @media(max-width:620px){body:not(.hqMode) .tabs{width:100%;border-radius:15px}body:not(.hqMode) .tab{flex:1;white-space:nowrap}body:not(.hqMode) .sectionHead{margin-top:20px}}
 </style>
+<style id="founder-full-workspace-rebuild">
+/* Founder OS Phase 2 structure: shared command-center canvas for every workspace. */
+body:not(.hqMode) .main{padding-top:0}
+body:not(.hqMode) #content.founderWorkspaceCanvas{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:start}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .founderWorkspaceRibbon,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .hero,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .stats,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .sectionHead,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .grid2,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .grid3,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .agentGrid,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .tableWrap{grid-column:1/-1}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .card,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .list{grid-column:span 6}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .founderWorkspaceRibbon{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:15px 18px;border:1px solid rgba(217,164,65,.3);border-radius:16px;background:linear-gradient(90deg,rgba(25,21,14,.96),rgba(10,12,15,.96));box-shadow:0 14px 34px rgba(0,0,0,.25)}
+.founderWorkspaceRibbon small{display:block;color:#e7b753;font-size:9px;font-weight:950;letter-spacing:.18em}
+.founderWorkspaceRibbon strong{display:block;margin-top:5px;color:#f5f4ef;font-size:21px;letter-spacing:-.035em}
+.founderWorkspaceRibbon span{color:#8f98a2;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.founderWorkspaceRibbon .ribbonState{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(77,195,165,.35);border-radius:999px;color:#74d9c0;font-size:9px;font-weight:900;letter-spacing:.1em;white-space:nowrap}
+.founderWorkspaceRibbon .ribbonState i{width:6px;height:6px;border-radius:50%;background:#4dc3a5;box-shadow:0 0 9px #4dc3a5}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .hero{margin:0;min-height:190px}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .stats{margin:0}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .sectionHead{margin:12px 0 0}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .grid2,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .grid3,
+body:not(.hqMode) #content.founderWorkspaceCanvas > .agentGrid{margin:0}
+body:not(.hqMode) #content.founderWorkspaceCanvas > .card{margin:0}
+@media(max-width:860px){
+  body:not(.hqMode) #content.founderWorkspaceCanvas{display:block}
+  body:not(.hqMode) #content.founderWorkspaceCanvas > *{margin-bottom:12px}
+  body:not(.hqMode) #content.founderWorkspaceCanvas > .founderWorkspaceRibbon{display:block}
+  .founderWorkspaceRibbon .ribbonState{margin-top:12px}
+}
+</style>
 </head>
 <body>
 <section id="login" class="login">
@@ -2100,6 +2134,38 @@ document.addEventListener("visibilitychange",()=>{
   founderWatchdog().then(()=>{if(session?.access_token&&!$("appShell").classList.contains("hidden")&&window.MWAccountStorage.local.getItem(FOUNDER_RESUME_VIEW_KEY)){const v=consumeFounderResumeView();setView(v)}}).catch(()=>{})
 });
 (async()=>{try{const s=readStoredFounderSession();if(s?.access_token||s?.refresh_token)await enter(s)}catch(err){const st=$("loginStatus");if(err?.status===401||err?.status===403)clear();st.textContent=err?.transient?"Founder access services are temporarily unavailable. Your saved session was kept; reload or try again shortly.":(err?.message||"Founder sign-in required.");st.className="status error"}})();
+</script>
+<script id="founder-full-workspace-rebuild-script">
+(function(){
+  function frame(){
+    var content=document.getElementById("content");
+    if(!content)return;
+    var active=document.querySelector(".navBtn.active");
+    var view=active&&active.dataset?active.dataset.view:"headquarters";
+    var title=(active&&active.textContent||"Founder OS").replace(/\s+/g," ").trim();
+    var isHQ=view==="headquarters";
+    content.classList.toggle("founderWorkspaceCanvas",!isHQ);
+    content.dataset.workspace=view;
+    document.body.dataset.founderWorkspace=view;
+    if(!isHQ){
+      var ribbon=content.querySelector(".founderWorkspaceRibbon");
+      if(!ribbon){
+        ribbon=document.createElement("div");
+        ribbon.className="founderWorkspaceRibbon";
+        content.insertBefore(ribbon,content.firstChild);
+      }
+      ribbon.innerHTML="<div><small>MW DYNASTY · FOUNDER OS WORKSPACE</small><strong>"+title+"</strong><span>Executive operating surface · Existing controls preserved</span></div><span class="ribbonState"><i></i>LIVE WORKSPACE</span>";
+    }else{
+      var old=content.querySelector(".founderWorkspaceRibbon");
+      if(old)old.remove();
+    }
+  }
+  var content=document.getElementById("content");
+  if(content){
+    new MutationObserver(function(){requestAnimationFrame(frame)}).observe(content,{childList:true});
+    frame();
+  }
+})();
 </script>
 </body>
 </html>
