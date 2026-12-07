@@ -3962,7 +3962,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     const featureAccess=d.features?.access||{};window.mwFeatureAccess=featureAccess;
     window.mwCoachConnected=d.coachRelationship?.connected===true;
     const modeButton=document.getElementById('changeTrainingMode');
-    const canChoose=hasAthlete && window.mwCompanionAvailable===true;
+    const canChoose=hasAthlete;
     const companion=d.trainingPathway==='external_coach';
     document.getElementById('profileTrainingMode').hidden=!(canChoose||companion);
     document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':'MW Velocity';
