@@ -589,7 +589,7 @@ async function admin(method,body){
 function loading(){ $("content").innerHTML='<div class="card empty">Loading Founder OS…</div>'}
 function stat(label,value,note){return '<div class="stat"><small>'+esc(label)+'</small><b>'+esc(value)+'</b>'+(note?'<em>'+esc(note)+'</em>':"")+'</div>'}
 function sectionHead(title,copy,actionHtml){return '<div class="sectionHead"><div><h2>'+esc(title)+'</h2><p>'+esc(copy||"")+'</p></div>'+(actionHtml||"")+'</div>'}
-function setView(v){currentView=v;document.body.classList.toggle("hqMode",v==="headquarters");document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("active",b.dataset.view===v));$("pageTitle").textContent=titles[v]||"Founder OS";$("sidebar").classList.remove("open");return renderView(v)}
+function setView(v){currentView=v;document.body.classList.toggle("hqMode",v==="headquarters");document.body.dataset.founderWorkspace=v;document.querySelectorAll(".navBtn").forEach(b=>b.classList.toggle("active",b.dataset.view===v));$("pageTitle").textContent=titles[v]||"Founder OS";$("sidebar").classList.remove("open");return renderView(v)}
 function attentionRow(x){const sev=x.severity==="high"?"high":x.severity==="low"?"low":"";return '<div class="row attention '+sev+'"><div><b>'+esc(x.title)+'</b><small>'+esc(x.detail||"")+'</small></div><div class="right">'+badge(x.severity||"review",x.severity==="high"?"bad":x.severity==="low"?"blue":"warn")+'</div></div>'}
 function metricPercent(n,d){return d>0?Math.round((n/d)*100):0}
 
