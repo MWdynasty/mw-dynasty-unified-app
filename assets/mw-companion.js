@@ -114,10 +114,12 @@
       const shortAcceleration=distance<=60&&series.intent==='acceleration';
       const title=shortAcceleration?'Starts & Acceleration · '+distance+'m':distance+'m Sprint Time Progression';
       sprintKeys.add(shortAcceleration?'acceleration':String(distance));
-      cards.push({title,subtitle:intent+' · '+timing+' timing',points:series.points||[],lower:true,unit:'s'});
+      const attempts=Number(series.attempts||0);
+      const points=series.points||[];
+      cards.push({title,subtitle:intent+' · '+timing+' timing',points,attempts,lower:true,unit:'s'});
     }
     for(const series of strength){
-      cards.push({title:'Weightlifting Progression · '+series.exercise,subtitle:series.reps+' reps · '+series.unit+' · athlete recorded',points:series.points||[],lower:false,unit:' '+series.unit});
+      cards.push({title:'Weightlifting Progression · '+series.exercise,subtitle:series.reps+' reps · '+series.unit+' · athlete recorded',points:series.points||[],attempts:Number(series.attempts||0),lower:false,unit:' '+series.unit});
     }
     const placeholders=[];
     if(!sprintKeys.has('acceleration'))placeholders.push({title:'Starts & Acceleration',subtitle:'Short sprint distances · 10m–60m',points:[],lower:true,unit:'s'});
@@ -147,7 +149,12 @@
       }
       card.append(svg);
       const note=document.createElement('p');note.className='mw-evolve-chart-note';
-      note.textContent=!points.length?'No matching result saved yet. This panel is ready for your first entry.':points.length<2?'One matching result saved this month. Compare again after another practice.':item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.':'Higher loads show more weight for the same lift, reps, and unit.';
+      note.textContent=!points.length && item.attempts
+        ? item.attempts+' logged attempt'+(item.attempts===1?'':'s')+' — add a '+(item.lower?'time':'weight')+' to plot progress.'
+        : !points.length?'No matching result saved yet. This panel is ready for your first entry.'
+        : points.length<2?'One matching result saved this month. Compare again after another practice.'
+        : item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.'
+        :'Higher loads show more weight for the same lift, reps, and unit.';
       card.append(note);container.append(card);
     }
   }
