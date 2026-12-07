@@ -36,3 +36,7 @@ assert.deepEqual(comparison.sprintProgression.map(series=>series.distance_m),[10
 assert.deepEqual(comparison.sprintProgression.find(series=>series.distance_m===400).points.map(point=>point.value),[55,54]);
 assert.equal(comparison.strengthProgression[0].points.length,2);
 assert.equal(comparison.strengthProgression[0].points[0].value,95);
+
+const untimed=companionEvidence([{date:'2026-12-06',details:{reps:[{distance_m:200,time_seconds:null,timing_method:'unknown',intent:'unknown'}],sets:[]}}]).sprintProgression[0];
+assert.equal(untimed.attempts,1,'untimed attempts remain visible');
+assert.deepEqual(untimed.points,[],'untimed attempts do not create fake chart points');
