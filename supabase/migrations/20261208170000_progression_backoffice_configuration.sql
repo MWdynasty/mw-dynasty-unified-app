@@ -60,6 +60,15 @@ create policy "coach owns progression checkpoints"
   using (config_id in (select id from public.progression_backoffice_configs where coach_user_id = (select auth.uid())))
   with check (config_id in (select id from public.progression_backoffice_configs where coach_user_id = (select auth.uid())));
 
+drop policy if exists "coach writes progression configuration audit" on public.progression_config_audit;
+create policy "coach writes progression configuration audit"
+  on public.progression_config_audit
+  for insert to authenticated
+  with check (
+    actor_user_id = (select auth.uid())
+    and config_id in (select id from public.progression_backoffice_configs where coach_user_id = (select auth.uid()))
+  );
+
 drop policy if exists "coach reads progression configuration audit" on public.progression_config_audit;
 create policy "coach reads progression configuration audit"
   on public.progression_config_audit
@@ -68,4 +77,4 @@ create policy "coach reads progression configuration audit"
 
 grant select, insert, update, delete on public.progression_backoffice_configs to authenticated;
 grant select, insert, update, delete on public.progression_benchmark_assignments to authenticated;
-grant select on public.progression_config_audit to authenticated;
+grant select, insert on public.progression_config_audit to authenticated;
