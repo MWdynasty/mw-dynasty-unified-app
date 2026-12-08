@@ -19,7 +19,7 @@ const PLANS={
 };
 let pricingCatalogLoaded=false;
 function centsToDollars(cents,fallback){const n=Number(cents);return Number.isFinite(n)?n/100:fallback}
-async function loadPricingCatalog(){
+async async function loadPricingCatalog(){
   try{
     const r=await fetch('/api/pricing',{cache:'no-store'}),d=await r.json().catch(()=>({}));
     if(!r.ok||!Array.isArray(d.plans))throw new Error(d.error||'Pricing lookup failed');
