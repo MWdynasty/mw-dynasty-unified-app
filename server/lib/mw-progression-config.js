@@ -173,6 +173,63 @@ function explanation({ athleteName = 'The athlete', phase, metric, status, evide
   };
 }
 
+function defaultProgressionConfig({mode = PROGRESSION_MODES.observation} = {}) {
+  return {
+    mode,
+    version: 1,
+    phases: Object.values(PHASES).map(phase => ({
+      code: phase.code,
+      label: phase.label,
+      start_week: phase.startWeek,
+      end_week: phase.endWeek,
+      checkpoints: phase.checkpoints
+    })),
+    approval_policy: {
+      independent_athlete: 'self_reported_allowed',
+      coach_connected_athlete: 'coach_review_required',
+      verified_meet: 'official'
+    },
+    status_policy: mode === PROGRESSION_MODES.observation
+      ? 'observe_only'
+      : 'configured_targets_required',
+    benchmark_windows: [
+      {phase: 'foundation', checkpoint: 'baseline', start_week: 1, end_week: 2, required: true},
+      {phase: 'foundation', checkpoint: 'foundation_exit', start_week: 11, end_week: 12, required: true},
+      {phase: 'pre_competition', checkpoint: 'phase_entry', start_week: 13, end_week: 14, required: true},
+      {phase: 'pre_competition', checkpoint: 'phase_exit', start_week: 29, end_week: 30, required: true},
+      {phase: 'competition', checkpoint: 'meet_or_controlled_test', cadence_weeks: 3, required: false},
+      {phase: 'peak', checkpoint: 'readiness', start_week: 36, end_week: 38, required: true},
+      {phase: 'peak', checkpoint: 'championship', start_week: 39, end_week: 41, required: false}
+    ]
+  };
+}
+
+function validateProgressionConfig(config = {}) {
+  const errors = [];
+  const mode = config.mode || PROGRESSION_MODES.observation;
+  if (!Object.values(PROGRESSION_MODES).includes(mode)) errors.push('Unsupported progression mode.');
+  const phases = Array.isArray(config.phases) ? config.phases : [];
+  const codes = new Set();
+  for (const phase of phases) {
+    const code = String(phase?.code || '');
+    const start = Number(phase?.start_week), end = Number(phase?.end_week);
+    if (!Object.prototype.hasOwnProperty.call(PHASES, code)) errors.push('Unsupported phase: ' + code);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > 41 || start > end) errors.push('Invalid week range for phase: ' + code);
+    if (codes.has(code)) errors.push('Duplicate phase: ' + code);
+    codes.add(code);
+  }
+  const windows = Array.isArray(config.benchmark_windows) ? config.benchmark_windows : [];
+  for (const checkpoint of windows) {
+    const phase = String(checkpoint?.phase || '');
+    if (!Object.prototype.hasOwnProperty.call(PHASES, phase)) errors.push('Checkpoint has an unsupported phase: ' + phase);
+    const start = checkpoint?.start_week == null ? null : Number(checkpoint.start_week);
+    const end = checkpoint?.end_week == null ? null : Number(checkpoint.end_week);
+    if ((start != null || end != null) && (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > 41 || start > end)) errors.push('Checkpoint has an invalid week range.');
+    if (checkpoint?.cadence_weeks != null && (!Number.isInteger(Number(checkpoint.cadence_weeks)) || Number(checkpoint.cadence_weeks) < 1)) errors.push('Checkpoint cadence must be a positive whole number.');
+  }
+  return {valid: errors.length === 0, errors};
+}
+
 module.exports = {
   PHASES,
   PROGRESSION_MODES,
@@ -196,5 +253,7 @@ module.exports = {
   classifyRecord,
   graphKey,
   benchmarkStatus,
-  explanation
+  explanation,
+  defaultProgressionConfig,
+  validateProgressionConfig
 };
