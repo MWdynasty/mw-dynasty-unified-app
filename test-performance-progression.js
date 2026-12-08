@@ -95,7 +95,7 @@ async function database(){
 }
 
 async function client(){
-  assert.match(athletePage,/mw-performance-progression\.js\?v=dashboard-route-2/,'the real MW Velocity dashboard loads the progression renderer');
+  assert.match(athletePage,/mw-performance-progression\.js\?v=20261208-progression-intelligence-1/,'the real MW Velocity dashboard loads the progression renderer');
   const page=new Window({url:'https://app.mwdynasty.com/athlete/'});
   page.document.body.innerHTML='<main id="home"><header class="top">Today</header><div class="mwHomeProgress"><strong id="homeDone">0/5</strong><strong id="homePct">0%</strong><button id="homeTrainingYear">WHY THIS WEEK?</button><div id="homeProgressBar"></div></div></main><section id="progress"><div class="mwProgressHero">Program progress</div><div class="mwProgressStats">Stats</div></section><nav class="nav"><button data-v="progress"><span>Program</span></button></nav>';
   page.window.MWAccountStorage={local:{getItem:key=>key==='mwSupabaseSession'?JSON.stringify({access_token:'athlete-token',user:{id:ids.userA}}):null},session:{getItem:()=>null}};
@@ -117,7 +117,7 @@ async function client(){
   };
   const calls=[];
   const context={window:page.window,document:page.document,location:page.location,localStorage:page.localStorage,sessionStorage:page.sessionStorage,
-    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('mw_get_athlete_progression_records')?{strength_max_history:[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}],personal_records:[{event:'100m',time_seconds:11.8,date_recorded:'2026-02-02',verified:true,timing_method:'electronic'},{event:'400m',time_seconds:52.4,date_recorded:'2026-02-04',verified:false,timing_method:'hand'}]}:sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
+    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('mw_get_athlete_progression_records')?{strength_max_history:[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}],personal_records:[{event:'100m',time_seconds:11.8,date_recorded:'2026-02-02',verified:true,record_status:'verified',timing_method:'electronic'},{event:'400m',time_seconds:52.4,date_recorded:'2026-02-04',verified:false,record_status:'self_reported',timing_method:'hand'}]}:sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
   vm.runInNewContext(asset,context);
   await new Promise(resolve=>setTimeout(resolve,0));
   const section=page.document.getElementById('mw-performance-progression');
@@ -138,10 +138,11 @@ async function client(){
   assert.equal(calls.length,2);
   assert.match(section.textContent,/WEIGHTLIFTING PROGRESSION/);
   assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
-  assert.match(section.textContent,/SPRINT PERSONAL RECORDS/);
+  assert.match(section.textContent,/SPRINT PERFORMANCE RECORDS/);
   assert.match(section.textContent,/100m: 11\.80s/);
   assert.match(section.textContent,/400m: 52\.40s/,'all saved sprint events, including 400m, are shown');
   assert.match(section.textContent,/electronic · Verified/);
+  assert.match(section.textContent,/hand · Self-reported/,'independent athlete records are clearly labeled without being hidden');
   assert.match(calls[0].url,/rpc\/mw_get_performance_progression_history/);
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
   assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
@@ -156,7 +157,7 @@ async function client(){
   assert.match(section.textContent,/5 workouts completed/);
   assert.match(section.textContent,/3 of 41 program weeks/);
   const selects=section.querySelectorAll('select');
-  assert.equal(selects.length,5,'sprint purpose, distance, and period plus strength exercise and period are selectable');
+  assert.equal(selects.length,8,'sprint and strength controls plus the athlete benchmark entry fields are selectable');
   selects[0].value='tempo';selects[0].dispatchEvent(new page.Event('change'));
   assert.doesNotMatch(section.textContent,/First 14\.00s · Latest 13\.80s/,'tempo times never become a maximum-speed improvement claim');
   assert.match(section.textContent,/For tempo, follow the workout’s pace or skill goal—fastest is not always best/);
