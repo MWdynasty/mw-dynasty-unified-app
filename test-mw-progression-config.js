@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {
-  PHASES,PROGRESSION_MODES,phaseForWeek,isSprintBenchmark,isStrengthBenchmark,classifyRecord,benchmarkStatus,graphEligible,defaultProgressionConfig,validateProgressionConfig
+  PHASES,PROGRESSION_MODES,phaseForWeek,isSprintBenchmark,isStrengthBenchmark,classifyRecord,benchmarkStatus,graphEligible,defaultProgressionConfig,benchmarkPlanForEvent,suggestedBenchmarkCheckpoints,validateProgressionConfig
 }=require('./server/lib/mw-progression-config');
 
 assert.equal(phaseForWeek(1).code,'foundation');
@@ -39,5 +39,12 @@ assert.equal(benchmarkStatus({baseline:12,latest:11.8}).code,'green');
 assert.equal(benchmarkStatus({missing:true}).code,'yellow');
 assert.equal(benchmarkStatus({baseline:12,latest:12.5,regressionCount:2}).code,'red');
 assert.equal(benchmarkStatus({configured:false}).code,'neutral');
+
+assert.deepEqual(benchmarkPlanForEvent('100m'),['acceleration','maximum_velocity','100m']);
+assert.deepEqual(benchmarkPlanForEvent('400m'),['acceleration','speed_endurance','300m_or_400m']);
+const suggested=suggestedBenchmarkCheckpoints({events:['100m','400m'],includeStrength:true});
+assert.equal(suggested.some(x=>x.event==='100m'&&x.checkpoint_code==='baseline'&&x.benchmark_kind==='100m'),true);
+assert.equal(suggested.some(x=>x.event==='400m'&&x.checkpoint_code==='meet_or_controlled_test'&&x.conditional==='only_if_no_valid_meet_result_in_window'),true);
+assert.equal(suggested.some(x=>x.benchmark_kind==='approved_strength_benchmark'&&x.phase_code==='peak'),true);
 
 console.log('PASS: centralized progression phase and benchmark configuration');
