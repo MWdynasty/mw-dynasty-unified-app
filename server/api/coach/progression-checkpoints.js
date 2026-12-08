@@ -1,5 +1,5 @@
 const {getAccountContext,SUPABASE_URL,SUPABASE_KEY}=require('../../lib/mw-coach-auth');
-const {PHASES}=require('../../lib/mw-progression-config');
+const {PHASES,PROGRESSION_MODES,suggestedBenchmarkCheckpoints}=require('../../lib/mw-progression-config');
 
 const allowedStatuses=new Set(['scheduled','completed','missing','waived','superseded']);
 const cleanId=value=>String(value||'').replace(/[^a-f0-9-]/gi,'');
@@ -61,6 +61,30 @@ module.exports=async(req,res)=>{
 
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     if(req.method==='POST'){
+      if(body.action==='generate_suggestions'){
+        if(config.mode!==PROGRESSION_MODES.mw_program)return res.status(409).json({error:'Switch to MW 41-Week Program before generating MW checkpoint suggestions.'});
+        const events=Array.isArray(body.events)?body.events.slice(0,6):[];
+        const suggestions=suggestedBenchmarkCheckpoints({events,includeStrength:Boolean(body.include_strength)});
+        const existing=await request(`progression_benchmark_assignments?config_id=eq.${config.id}&select=event,benchmark_kind,phase_code,checkpoint_code&limit=2000`,c.token);
+        const key=row=>[row.event||'',row.benchmark_kind,row.phase_code,row.checkpoint_code].join('|').toLowerCase();
+        const known=new Set((Array.isArray(existing)?existing:[]).map(key));
+        const rowsToCreate=suggestions.filter(row=>!known.has(key(row))).map(row=>({
+          config_id:config.id,
+          athlete_id:null,
+          event:row.event,
+          benchmark_kind:row.benchmark_kind,
+          phase_code:row.phase_code,
+          checkpoint_code:row.checkpoint_code,
+          window_start_week:row.window_start_week,
+          window_end_week:row.window_end_week,
+          required:row.required,
+          status:'scheduled',
+          coach_notes:row.conditional==='only_if_no_valid_meet_result_in_window'?'Use a verified meet result when available; otherwise schedule a controlled test.':null
+        }));
+        const created=rowsToCreate.length?await request('progression_benchmark_assignments',c.token,{method:'POST',body:rowsToCreate,headers:{Prefer:'return=representation'}}):[];
+        if(rowsToCreate.length)await request('progression_config_audit',c.token,{method:'POST',body:{config_id:config.id,actor_user_id:c.user.id,action:'checkpoint_created',before_config:null,after_config:{generated_checkpoint_count:rowsToCreate.length,events}},headers:{Prefer:'return=minimal'}}).catch(()=>null);
+        return res.status(201).json({ok:true,created:Array.isArray(created)?created:[],skipped:suggestions.length-rowsToCreate.length});
+      }
       const validation=validateCheckpoint(body);
       if(!validation.valid)return res.status(400).json({error:'Checkpoint needs correction.',details:validation.errors});
       if(validation.checkpoint.athlete_id){
