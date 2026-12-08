@@ -1,4 +1,4 @@
-const CACHE='mw-dynasty-shell-v21-progression-dashboard';
+const CACHE='mw-dynasty-shell-v22-session-recovery';
 const CORE=[
   '/',
   '/athlete/',
@@ -15,7 +15,7 @@ const CORE=[
   '/assets/mw-unified-theme.css',
   '/assets/mw-signin-v3.js',
   '/assets/mw-ai-sharing.js?v=20261109-consent',
-  '/assets/mw-athlete-auth-v1.js?v=20261202-dashboard-handoff',
+  '/assets/mw-athlete-auth-v1.js?v=20261208-session-recovery-2',
   '/assets/mw-performance-progression.js?v=dashboard-route-2',
   '/assets/mw-email-verification.js?v=20261128',
   '/assets/mw-email-verification.css?v=20261128',
