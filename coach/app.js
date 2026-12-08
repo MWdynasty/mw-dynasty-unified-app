@@ -1731,7 +1731,8 @@ async function waitForCoachActivation(session){
 }
 
 async function initAuth(){
-  await loadPricingCatalog();
+  // Pricing is enrichment only; never block the sign-in screen on a pricing request.
+  loadPricingCatalog().catch(()=>null);
   const recovery=recoverySessionFromUrl();if(recovery){renderCoachPasswordReset(recovery);return}
   const stored=readStoredSession();
   if(stored){
