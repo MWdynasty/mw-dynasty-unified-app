@@ -1696,7 +1696,8 @@ function setLoginBusy(busy){
   const b=document.getElementById('loginSubmit');if(!b)return;b.disabled=busy;b.innerHTML=busy?'<span class="login-spinner" aria-hidden="true"></span><span>Signing In…</span>':'<span>Sign In</span><span aria-hidden="true">→</span>';
 }
 async function supabasePasswordLogin(email,password){
-  const r=await coachFetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const request=typeof coachFetch==='function'?coachFetch:fetch;
+  const r=await request(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const data=await r.json().catch(()=>({}));
   if(!r.ok){
     if((data.error_code||data.code)==='email_not_confirmed')throw new Error('Open your MW Dynasty Coach setup email to verify your address. If the link expired, enter your email here and tap Forgot password to request a new setup link.');
