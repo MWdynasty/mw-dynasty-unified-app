@@ -1659,7 +1659,7 @@ async function coachFetch(input,init={},timeoutMs=15000){
   catch(error){if(error?.name==='AbortError')throw coachAccessError('Coach sign-in timed out. Check your connection and try again.',408);throw error}
   finally{clearTimeout(timer)}
 }
-function verifyCoachAccess(session){
+async function verifyCoachAccess(session){
   let r;
   try{r=await coachFetch('/api/coach/access',{headers:{Authorization:`Bearer ${session.access_token}`}})}
   catch(e){const err=coachAccessError('Coach access is temporarily unavailable.',503);err.mwTransient=true;throw err}
