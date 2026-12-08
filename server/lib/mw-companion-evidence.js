@@ -1,5 +1,5 @@
 'use strict';
-const {isSprintBenchmark,graphKey}=require('./mw-progression-config');
+const {graphEligible,graphKey}=require('./mw-progression-config');
 function recoveredTime(workout,rep){
   if(rep.time_seconds!=null&&Number.isFinite(Number(rep.time_seconds))&&Number(rep.time_seconds)>0)return Number(rep.time_seconds);
   const text=String(workout.summary||'');
@@ -52,7 +52,7 @@ function companionEvidence(history){
       const key=[rep.distance_m,rep.timing_method,rep.intent].join('|');
       const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'workload',benchmark_eligible:false};
       series.attempts++;
-      const benchmark=isSprintBenchmark({...rep,time_seconds:timeForRecord(workout,rep)});
+      const benchmark=graphEligible({...rep,time_seconds:timeForRecord(workout,rep),source:'athlete_recorded',coach_connected:false,approval_required:false});
       if(benchmark){
         const benchmarkKey=graphKey({...rep,time_seconds:timeForRecord(workout,rep)});
         const approved=benchmarkSeries.get(benchmarkKey)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'benchmark',benchmark_eligible:true};

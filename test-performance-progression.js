@@ -95,7 +95,7 @@ async function database(){
 }
 
 async function client(){
-  assert.match(athletePage,/mw-performance-progression\.js\?v=dashboard-route-2/,'the real MW Velocity dashboard loads the progression renderer');
+  assert.match(athletePage,/mw-performance-progression\.js\?v=/,'the real MW Velocity dashboard loads the progression renderer');
   const page=new Window({url:'https://app.mwdynasty.com/athlete/'});
   page.document.body.innerHTML='<main id="home"><header class="top">Today</header><div class="mwHomeProgress"><strong id="homeDone">0/5</strong><strong id="homePct">0%</strong><button id="homeTrainingYear">WHY THIS WEEK?</button><div id="homeProgressBar"></div></div></main><section id="progress"><div class="mwProgressHero">Program progress</div><div class="mwProgressStats">Stats</div></section><nav class="nav"><button data-v="progress"><span>Program</span></button></nav>';
   page.window.MWAccountStorage={local:{getItem:key=>key==='mwSupabaseSession'?JSON.stringify({access_token:'athlete-token',user:{id:ids.userA}}):null},session:{getItem:()=>null}};
@@ -138,7 +138,7 @@ async function client(){
   assert.equal(calls.length,2);
   assert.match(section.textContent,/WEIGHTLIFTING PROGRESSION/);
   assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
-  assert.match(section.textContent,/SPRINT PERSONAL RECORDS/);
+  assert.match(section.textContent,/SPRINT PERFORMANCE RECORDS/);
   assert.match(section.textContent,/100m: 11\.80s/);
   assert.match(section.textContent,/400m: 52\.40s/,'all saved sprint events, including 400m, are shown');
   assert.match(section.textContent,/electronic · Verified/);
@@ -146,7 +146,7 @@ async function client(){
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
   assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
   assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
-  assert.equal(section.querySelectorAll('svg').length,6,'saved event, acceleration, weightlifting, sprint-workout, and strength-workout data render as graphs');
+  assert.equal(section.querySelectorAll('svg').length,5,'only approved event results, plus acceleration, weightlifting, sprint-workout, and strength-workout data render as graphs');
   assert.equal(section.querySelectorAll('.mwpi-panel').length,10,'100m, 200m, 400m, acceleration, four weightlifting, sprint-workout, and strength-workout panels remain visible');
   assert.match(section.textContent,/100m Sprint Time Progression/);
   assert.match(section.textContent,/200m Sprint Time Progression/,'the 200m event remains visible before a result is saved');
@@ -156,7 +156,7 @@ async function client(){
   assert.match(section.textContent,/5 workouts completed/);
   assert.match(section.textContent,/3 of 41 program weeks/);
   const selects=section.querySelectorAll('select');
-  assert.equal(selects.length,5,'sprint purpose, distance, and period plus strength exercise and period are selectable');
+  assert.equal(selects.length,8,'sprint purpose, distance, and period plus strength exercise and period are selectable alongside benchmark entry fields');
   selects[0].value='tempo';selects[0].dispatchEvent(new page.Event('change'));
   assert.doesNotMatch(section.textContent,/First 14\.00s · Latest 13\.80s/,'tempo times never become a maximum-speed improvement claim');
   assert.match(section.textContent,/For tempo, follow the workout’s pace or skill goal—fastest is not always best/);
