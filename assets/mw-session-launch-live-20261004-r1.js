@@ -65,6 +65,7 @@
       window.setTimeout(() => { overlay.remove(); style.remove(); }, 360);
     }, wait);
   };
+  window.mwSessionLaunchClose = close;
   const ready = () => {
     if (role === 'coach') return Boolean(document.querySelector('#app .app, #app .page, #app [data-mw-signin], #app .coach-login-screen, #app .coach-membership-screen'));
     return document.body.classList.contains('mw-auth-ready') || Boolean(document.querySelector('#mwAuthReset.show, #mwRoleMismatch:not([hidden]), #mwAthleteMembershipContinue'));

@@ -40,6 +40,7 @@
   function saveSession(s,persist=null){mwSession=s;window.mwSetConversationIdentity?.(s);const keep=persist===null?!!localStorage.getItem(SESSION_KEY):!!persist;if(keep){localStorage.setItem(SESSION_KEY,JSON.stringify(s));sessionStorage.removeItem(SESSION_KEY)}else{sessionStorage.setItem(SESSION_KEY,JSON.stringify(s));localStorage.removeItem(SESSION_KEY)}}
   function clearSession(){mwSession=null;window.mwSetConversationIdentity?.(null);localStorage.removeItem(SESSION_KEY);sessionStorage.removeItem(SESSION_KEY);document.body?.classList.remove('mw-tool-return','mw-entering')}
   function token(){return mwSession?.access_token||''}; window.mwGetSessionToken=token; window.mwGetRemoteProfile=()=>({...mwRemoteProfile}); window.mwAuthenticatedFetch=async(path,opts={})=>{const headers={...(opts.headers||{})};const t=token();if(t)headers.Authorization='Bearer '+t;return fetch(path,{...opts,headers})}
+  function fetchWithTimeout(url,opts={},ms=15000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);return fetch(url,{...opts,signal:controller.signal}).finally(()=>clearTimeout(timer));}
   async function api(path,opts={}){const h={...(opts.headers||{})};if(token())h.Authorization='Bearer '+token();try{h['X-MW-Time-Zone']=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{}const r=await fetch(path,{...opts,headers:h});const d=await r.json().catch(()=>({}));if(!r.ok)throw mwAccessError(d.error||'MW connection failed',r.status,d);return d}
   function prsToProfile(prs=[]){const out={p60:'',p100:'',p200:'',p300:'',p400:''};for(const x of prs){const ev=String(x.event||'').toLowerCase().replace(/\s/g,'');if(ev==='60m'||ev==='60')out.p60=String(x.time_seconds??'');if(ev==='100m'||ev==='100')out.p100=String(x.time_seconds??'');if(ev==='200m'||ev==='200')out.p200=String(x.time_seconds??'');if(ev==='300m'||ev==='300')out.p300=String(x.time_seconds??'');if(ev==='400m'||ev==='400')out.p400=String(x.time_seconds??'')}return out}
   function applyAthleteAccessUI(){
@@ -685,7 +686,7 @@
       throw new Error('No refresh token');
     }
 
-    const r=await fetch(
+    const r=await fetchWithTimeout(
       SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',
       {
         method:'POST',
@@ -726,6 +727,7 @@
   }catch(e){
     console.warn('MW session restore failed:',e);
     document.body.classList.remove('mw-entering');
+    window.mwSessionLaunchClose?.();
     if(showRoleMismatch(e))return;
     if(mwSession?.access_token&&mwSession?.refresh_token){
       window.MWDiag?.event('athlete_session_restore_startup_error',{severity:'error',code:'session_restore_startup',context:{message:String(e?.message||e).slice(0,180)}});
