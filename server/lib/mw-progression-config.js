@@ -156,8 +156,8 @@ function benchmarkStatus({ baseline, latest, targetMin = null, targetMax = null,
   const b = Number(baseline), l = Number(latest);
   if (!Number.isFinite(b) || !Number.isFinite(l)) return { code: STATUS_CODES.yellow, label: 'Watch', reason: 'There is not enough verified data yet.' };
   if (regressionCount >= 2) return { code: STATUS_CODES.red, label: 'Needs attention', reason: 'Repeated regression was detected.' };
-  if (Number.isFinite(Number(targetMin)) && l < Number(targetMin)) return { code: STATUS_CODES.yellow, label: 'Watch', reason: 'Progress is below the configured phase range.' };
-  if (Number.isFinite(Number(targetMax)) && l > Number(targetMax)) return { code: STATUS_CODES.yellow, label: 'Watch', reason: 'The result is outside the configured phase range and needs review.' };
+  if (targetMin != null && Number.isFinite(Number(targetMin)) && l < Number(targetMin)) return { code: STATUS_CODES.yellow, label: 'Watch', reason: 'Progress is below the configured phase range.' };
+  if (targetMax != null && Number.isFinite(Number(targetMax)) && l > Number(targetMax)) return { code: STATUS_CODES.yellow, label: 'Watch', reason: 'The result is outside the configured phase range and needs review.' };
   return { code: STATUS_CODES.green, label: 'On track', reason: 'Progress is within the configured phase range.' };
 }
 
