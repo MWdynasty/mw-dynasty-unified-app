@@ -1653,7 +1653,7 @@ async function submitCoachApplication(e){
     m.textContent=err.message;m.className='login-message show error';b.disabled=false;b.innerHTML='<span>Submit for Coach Verification</span><span>→</span>';
   }
 }
-async async function coachFetch(input,init={},timeoutMs=15000){
+async function coachFetch(input,init={},timeoutMs=15000){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{return await fetch(input,{...init,signal:controller.signal})}
   catch(error){if(error?.name==='AbortError')throw coachAccessError('Coach sign-in timed out. Check your connection and try again.',408);throw error}
