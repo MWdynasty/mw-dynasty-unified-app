@@ -167,16 +167,16 @@
   }
   function renderPersonalRecords(parent,rows){
     var section=node('section',null,'mwpi-personal-records');
-    section.appendChild(node('h3','APPROVED SPRINT BENCHMARKS'));
-    var approved=(rows||[]).filter(function(row){return row.verified===true});
-    var items=approved.filter(function(row){return Number(row.time_seconds)>0}).map(function(row){
+    section.appendChild(node('h3','SPRINT PERFORMANCE RECORDS'));
+    var visible=(rows||[]).filter(function(row){return row.verified===true||row.record_status==='self_reported'});
+    var items=visible.filter(function(row){return Number(row.time_seconds)>0}).map(function(row){
       var text=String(row.event||'Sprint')+': '+number(row.time_seconds,2)+'s';
       if(row.date_recorded){var dateText=String(row.date_recorded),recorded=/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)?new Date(dateText+'T00:00:00'):new Date(dateText);text+=' · '+recorded.toLocaleDateString();}
       if(row.timing_method)text+=' · '+String(row.timing_method).replace(/_/g,' ');
-      text+=' · '+(row.verified===true?'Verified':'Athlete recorded');
+      text+=' · '+(row.verified===true?'Verified':row.record_status==='self_reported'?'Self-reported':'Pending review');
       return text;
     });
-    section.appendChild(node('p',items.length?items.join('  |  '):'No approved sprint benchmarks yet. Your saved running times remain in training history until they are verified or coach-approved.','mwpi-result'));
+    section.appendChild(node('p',items.length?items.join('  |  '):'No performance benchmark has been saved yet. Workouts stay in training history until they are recorded as a meet, test, or benchmark.','mwpi-result'));
     parent.appendChild(section);
   }
   function eventDate(row){
@@ -288,10 +288,10 @@
     renderDataStatus(content,sprint,strength);
     renderJourney(content,sprint.concat(strength));
     renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
-    var approvedPersonalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.verified===true});
-    renderPersonalRecords(content,approvedPersonalRecords);
+    var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.verified===true||row.record_status==='self_reported'});
+    renderPersonalRecords(content,personalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
-    renderEventProgressions(content,approvedPersonalRecords);
+    renderEventProgressions(content,personalRecords);
     renderStartsAccelerationProgressions(content,sprint);
     var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
     var speedGroups=new Map();
