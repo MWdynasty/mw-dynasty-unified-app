@@ -152,8 +152,8 @@ html.mw-native-app .nativeIapDisclosure{display:block}
   </section>
 </div>
 <script>
-const SUPABASE_URL=window.MW_COMPANION_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':'https://keqgunlfwhjgcsurynef.supabase.co';
-const SUPABASE_KEY=window.MW_COMPANION_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+const SUPABASE_URL=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co';
+const SUPABASE_KEY=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const SESSION_KEY=window.MWAccountScope.sessionKey;
 let session=null,account=null;
 const el=id=>document.getElementById(id);
