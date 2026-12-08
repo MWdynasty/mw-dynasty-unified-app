@@ -1917,7 +1917,8 @@ async function waitForCoachActivation(session){
 }
 
 async function initAuth(){
-  await loadPricingCatalog();
+  // Pricing is enrichment only; never block the sign-in screen on a pricing request.
+  loadPricingCatalog().catch(()=>null);
   const linkParams=new URLSearchParams(location.hash.replace(/^#/,''));
   if(linkParams.get('error')){
     history.replaceState({},document.title,location.pathname+location.search);
