@@ -18,6 +18,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var motion3DActive = false
     private var motion3DPreview: ARSCNView?
     private var pushTokenObserver: NSObjectProtocol?
+    private var appActiveObserver: NSObjectProtocol?
 
     private let voiceEngine = AVAudioEngine()
     private var voiceRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -120,6 +121,13 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             guard let token = note.object as? String, !token.isEmpty else { return }
             self?.sendPushTokenToWeb(token)
         }
+        appActiveObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.recoverWebViewAfterActivation()
+        }
 
         let config = WKWebViewConfiguration()
         config.userContentController = content
@@ -187,6 +195,25 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
         #endif
         return nil
+    }
+
+    @objc private func reloadMWDynasty() {
+        guard webView?.url != nil else {
+            loadMWDynasty()
+            return
+        }
+        webView.reloadFromOrigin()
+    }
+
+    private func recoverWebViewAfterActivation() {
+        guard isViewLoaded, webView?.url != nil else { return }
+        // A WKWebView can remain visually rendered while its JavaScript page is
+        // unresponsive. Re-entering the app is a safe recovery point because
+        // cookies and the MW session remain in the persistent website store.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.viewIfLoaded?.window != nil else { return }
+            self.webView.reloadFromOrigin()
+        }
     }
 
     private func loadMWDynasty() {
@@ -697,6 +724,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwSmartLogVoice")
         transactionUpdatesTask?.cancel()
         if let observer = pushTokenObserver { NotificationCenter.default.removeObserver(observer) }
+        if let observer = appActiveObserver { NotificationCenter.default.removeObserver(observer) }
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwPermissions")
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwPurchase")
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwRestorePurchase")
