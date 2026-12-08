@@ -1653,9 +1653,15 @@ async function submitCoachApplication(e){
     m.textContent=err.message;m.className='login-message show error';b.disabled=false;b.innerHTML='<span>Submit for Coach Verification</span><span>→</span>';
   }
 }
-async function verifyCoachAccess(session){
+async async function coachFetch(input,init={},timeoutMs=15000){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(input,{...init,signal:controller.signal})}
+  catch(error){if(error?.name==='AbortError')throw coachAccessError('Coach sign-in timed out. Check your connection and try again.',408);throw error}
+  finally{clearTimeout(timer)}
+}
+function verifyCoachAccess(session){
   let r;
-  try{r=await fetch('/api/coach/access',{headers:{Authorization:`Bearer ${session.access_token}`}})}
+  try{r=await coachFetch('/api/coach/access',{headers:{Authorization:`Bearer ${session.access_token}`}})}
   catch(e){const err=coachAccessError('Coach access is temporarily unavailable.',503);err.mwTransient=true;throw err}
   const d=await r.json().catch(()=>({}));
   if(!r.ok){
@@ -1690,7 +1696,7 @@ function setLoginBusy(busy){
   const b=document.getElementById('loginSubmit');if(!b)return;b.disabled=busy;b.innerHTML=busy?'<span class="login-spinner" aria-hidden="true"></span><span>Signing In…</span>':'<span>Sign In</span><span aria-hidden="true">→</span>';
 }
 async function supabasePasswordLogin(email,password){
-  const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const r=await coachFetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const data=await r.json().catch(()=>({}));
   if(!r.ok){
     if((data.error_code||data.code)==='email_not_confirmed')throw new Error('Open your MW Dynasty Coach setup email to verify your address. If the link expired, enter your email here and tap Forgot password to request a new setup link.');
