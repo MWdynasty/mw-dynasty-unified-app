@@ -204,6 +204,58 @@ function defaultProgressionConfig({mode = PROGRESSION_MODES.observation} = {}) {
   };
 }
 
+function benchmarkPlanForEvent(event) {
+  const distance = Number(String(event || '').match(/\d+/)?.[0]);
+  if (distance === 100) return ['acceleration', 'maximum_velocity', '100m'];
+  if (distance === 200) return ['acceleration', 'maximum_velocity', '150m_or_200m'];
+  if (distance === 400) return ['acceleration', 'speed_endurance', '300m_or_400m'];
+  return [];
+}
+
+// These are suggested windows, never automatic performance judgments. A coach can
+// change, waive, or replace them in the back office. Competition windows remain
+// conditional so a verified meet result is used instead of adding needless tests.
+function suggestedBenchmarkCheckpoints({events = [], includeStrength = false} = {}) {
+  const uniqueEvents = [...new Set(events.map(event => String(event || '').trim()).filter(Boolean))];
+  const checkpoints = [];
+  for (const event of uniqueEvents) {
+    const kinds = benchmarkPlanForEvent(event);
+    if (!kinds.length) continue;
+    for (const window of defaultProgressionConfig({mode: PROGRESSION_MODES.mw_program}).benchmark_windows) {
+      for (const benchmarkKind of kinds) {
+        checkpoints.push({
+          event,
+          benchmark_kind: benchmarkKind,
+          phase_code: window.phase,
+          checkpoint_code: window.checkpoint,
+          window_start_week: window.start_week || null,
+          window_end_week: window.end_week || null,
+          cadence_weeks: window.cadence_weeks || null,
+          required: Boolean(window.required),
+          conditional: window.phase === 'competition' ? 'only_if_no_valid_meet_result_in_window' : null
+        });
+      }
+    }
+  }
+  if (includeStrength) {
+    for (const window of defaultProgressionConfig({mode: PROGRESSION_MODES.mw_program}).benchmark_windows) {
+      if (!['foundation', 'pre_competition', 'peak'].includes(window.phase)) continue;
+      checkpoints.push({
+        event: null,
+        benchmark_kind: 'approved_strength_benchmark',
+        phase_code: window.phase,
+        checkpoint_code: window.checkpoint,
+        window_start_week: window.start_week || null,
+        window_end_week: window.end_week || null,
+        cadence_weeks: null,
+        required: Boolean(window.required),
+        conditional: null
+      });
+    }
+  }
+  return checkpoints;
+}
+
 function validateProgressionConfig(config = {}) {
   const errors = [];
   const mode = config.mode || PROGRESSION_MODES.observation;
@@ -255,5 +307,7 @@ module.exports = {
   benchmarkStatus,
   explanation,
   defaultProgressionConfig,
+  benchmarkPlanForEvent,
+  suggestedBenchmarkCheckpoints,
   validateProgressionConfig
 };
