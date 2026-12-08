@@ -1,6 +1,6 @@
 const {getAccountContext,SUPABASE_URL,SUPABASE_KEY}=require('../../lib/mw-coach-auth');
 const {coachRepTrackingEnabled}=require('../../lib/mw-coach-performance-access');
-const {phaseForWeek,classifyRecord,explanation}=require('../../lib/mw-progression-config');
+const {phaseForWeek,classifyRecord,explanation,defaultProgressionConfig}=require('../../lib/mw-progression-config');
 
 async function rows(path,token){
   const r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${token}`}});
@@ -255,7 +255,7 @@ module.exports=async(req,res)=>{
     if(requested)athleteIds=[requested];
     if(!athleteIds.length)return res.status(200).json({ok:true,rep_tracking_enabled:repTrackingEnabled,athletes:[],summary:{athletes_with_sprint_data:0,athletes_with_strength_data:0,review_flags:0,average_latest_execution_pct:null}});
     const filter=`athlete_id=in.${inList(athleteIds)}`;
-    const [pace,athletePractice,completions,strength,strengthCheckins,practiceTiming,strengthMaxHistory,personalRecords]=await Promise.all([
+    const [pace,athletePractice,completions,strength,strengthCheckins,practiceTiming,strengthMaxHistory,personalRecords,configRows]=await Promise.all([
       repTrackingEnabled?rows(`athlete_pace_logs?select=athlete_id,program_week,program_day,workout_key,rep_number,distance_m,target_seconds,actual_seconds,intensity_percent,recorded_at&${filter}&actual_seconds=not.is.null&order=recorded_at.desc&limit=1500`,c.token):Promise.resolve([]),
       repTrackingEnabled?rows(`athlete_practice_rep_results?select=athlete_id,program_week,program_day,workout_key,rep_number,distance_m,time_seconds,target_seconds,pace_status,recorded_at,entry_source,timing_source,result_status,coach_session_id&${filter}&time_seconds=not.is.null&order=recorded_at.desc&limit=1500`,c.token):Promise.resolve([]),
       repTrackingEnabled?rows(`workout_completions?select=athlete_id,program_week,program_day,workout_key,completion_status,session_rpe,pace_check_status,pace_reps_total,pace_reps_hit,performance_checked_at,completed_at&${filter}&completion_status=eq.completed&order=completed_at.desc&limit=1000`,c.token):Promise.resolve([]),
@@ -263,8 +263,20 @@ module.exports=async(req,res)=>{
       rows(`athlete_strength_checkins?select=athlete_id,program_week,strength_day,day_label,status,note,session_feel,lifecycle_status,completed_at,recorded_at&${filter}&order=recorded_at.desc&limit=1000`,c.token),
       rows(`coach_practice_timing_results?select=session_id,athlete_id,session_date,division,group_name,lane_number,rep_number,time_seconds,target_min_seconds,target_max_seconds,actual_rest_seconds,timing_source,pace_status,created_at&${filter}&order=created_at.desc&limit=2000`,c.token).catch(()=>[]),
       rows(`athlete_strength_max_history?select=athlete_id,power_clean_max,front_squat_max,back_squat_max,deadlift_max,deadlift_type,weight_unit,last_max_test,recorded_at,change_source&${filter}&order=recorded_at.asc&limit=1500`,c.token).catch(()=>[]),
-      rows(`athlete_prs?select=athlete_id,event,time_seconds,date_recorded,verified,timing_method,mark_type&${filter}&order=date_recorded.asc&limit=2000`,c.token).catch(()=>[])
+      rows(`athlete_prs?select=athlete_id,event,time_seconds,date_recorded,verified,timing_method,mark_type&${filter}&order=date_recorded.asc&limit=2000`,c.token).catch(()=>[]),
+      rows(`progression_backoffice_configs?select=id,mode,config,version,updated_at&coach_user_id=eq.${encodeURIComponent(c.user.id)}&limit=1`,c.token).catch(()=>[])
     ]);
+    const savedConfig=Array.isArray(configRows)?configRows[0]:null;
+    const fallbackConfig=defaultProgressionConfig({mode:coachTier==='mw_sprint_performance'?'mw_program':'observation'});
+    const progressionConfig={
+      persisted:Boolean(savedConfig),
+      id:savedConfig?.id||null,
+      mode:savedConfig?.mode||fallbackConfig.mode,
+      version:Number(savedConfig?.version||0),
+      updated_at:savedConfig?.updated_at||null,
+      config:savedConfig?.config||fallbackConfig
+    };
+    const observationOnly=progressionConfig.mode==='observation';
     const paceMap=new Map();
     for(const row of pace||[])paceMap.set(`${row.athlete_id}|${row.workout_key}|${row.rep_number}`,row);
     for(const row of athletePractice||[]){
@@ -277,7 +289,12 @@ module.exports=async(req,res)=>{
       });
     }
     const combinedPace=[...paceMap.values()];
-    const athletes=athleteIds.map(id=>summarizeAthlete(id,combinedPace,completions,strength,strengthCheckins,practiceTiming,strengthMaxHistory,personalRecords));
+    const rawAthletes=athleteIds.map(id=>summarizeAthlete(id,combinedPace,completions,strength,strengthCheckins,practiceTiming,strengthMaxHistory,personalRecords));
+    const athletes=observationOnly?rawAthletes.map(athlete=>({
+      ...athlete,
+      flags:[],
+      coach_mus_evidence:explanation({athleteName:'This athlete',phase:athlete.phase,metric:'Observed development',status:'observing',evidence:['Training data is being collected. Coach benchmarks have not been configured yet.'],recommendation:'Configure benchmarks when you want MW Dynasty to assess phase progress. Coach has final authority.'})
+    })):rawAthletes;
     const latestExec=athletes.map(a=>a.sprint.latest?.execution_score_pct).filter(Number.isFinite);
     const summary={
       athletes_with_sprint_data:athletes.filter(a=>a.sprint.session_count>0).length,
@@ -286,6 +303,6 @@ module.exports=async(req,res)=>{
       watch_flags:athletes.reduce((n,a)=>n+a.flags.filter(f=>f.level==='watch').length,0),
       average_latest_execution_pct:round(avg(latestExec),1)
     };
-    return res.status(200).json({ok:true,rep_tracking_enabled:repTrackingEnabled,athletes,summary,athlete:requested?athletes[0]||null:undefined});
+    return res.status(200).json({ok:true,rep_tracking_enabled:repTrackingEnabled,progression_configuration:progressionConfig,athletes,summary,athlete:requested?athletes[0]||null:undefined});
   }catch(e){return res.status(e.status||500).json({error:e.message||'Performance intelligence request failed'})}
 };
