@@ -132,7 +132,7 @@
     if(!strength.length)placeholders.push({title:'Weightlifting Progression',subtitle:'Recorded lift, reps and weight',points:[],lower:false,unit:' lb'});
     cards.push(...placeholders);
     for(const item of cards){
-      const card=document.createElement('article');card.className='mw-evolve-chart';
+      const card=document.createElement('article');card.className='mw-evolve-chart mwpi-panel';
       const heading=document.createElement('h3');heading.textContent=item.title;card.append(heading);
       const subtitle=document.createElement('p');subtitle.className='mw-evolve-chart-meta';subtitle.textContent=item.subtitle;card.append(subtitle);
       const points=[...item.points].sort((a,b)=>a.date.localeCompare(b.date));
@@ -147,12 +147,17 @@
         coords.forEach(({point,x,y})=>{const circle=document.createElementNS(svg.namespaceURI,'circle');circle.setAttribute('cx',String(x));circle.setAttribute('cy',String(y));circle.setAttribute('r','6');circle.setAttribute('fill','#f0c768');svg.append(circle);const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=Number(point.value).toFixed(item.lower?2:1)+item.unit+' · '+point.date;circle.append(title)});
         const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x','50%');label.setAttribute('y','198');label.setAttribute('text-anchor','middle');label.setAttribute('fill','#b7c3cd');label.setAttribute('font-size','12');label.textContent=points.length===1?points[0].date:points[0].date+'  →  '+points.at(-1).date;svg.append(label);
       }
-      if(points.length)card.append(svg);
+      if(!points.length){
+        const placeholder=document.createElementNS(svg.namespaceURI,'line');
+        placeholder.setAttribute('x1','42');placeholder.setAttribute('x2','620');placeholder.setAttribute('y1','95');placeholder.setAttribute('y2','95');
+        placeholder.setAttribute('stroke','#405568');placeholder.setAttribute('stroke-width','3');placeholder.setAttribute('stroke-dasharray','10 10');svg.append(placeholder);
+      }
+      card.append(svg);
       const note=document.createElement('p');note.className='mw-evolve-chart-note';
       note.textContent=!points.length && item.attempts
         ? item.attempts+' logged attempt'+(item.attempts===1?'':'s')+' — add a '+(item.lower?'time':'weight')+' to plot progress.'
-        : !points.length?(item.lower?'No timed result for this event this month.':'No matching lift recorded this month.')
-        : points.length<2?'One matching result saved this month. Compare again after another practice.'
+        : !points.length?(item.lower?'Your first result will appear here. Add an approved benchmark to plot progress.':'Your first result will appear here. Add an approved strength benchmark to plot progress.')
+        : points.length<2?'One matching result saved. Add another approved result to see a trend.'
         : item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.'
         :'Higher loads show more weight for the same lift, reps, and unit.';
       card.append(note);container.append(card);
