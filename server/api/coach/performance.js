@@ -1,5 +1,6 @@
 const {getAccountContext,SUPABASE_URL,SUPABASE_KEY}=require('../../lib/mw-coach-auth');
 const {coachRepTrackingEnabled}=require('../../lib/mw-coach-performance-access');
+const {phaseForWeek,classifyRecord,explanation}=require('../../lib/mw-progression-config');
 
 async function rows(path,token){
   const r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${token}`}});
@@ -198,6 +199,8 @@ function summarizeAthlete(athleteId,paceRows,completionRows,strengthRows,strengt
   for(const r of practiceRows.filter(x=>x.athlete_id===athleteId)){const key=r.session_id||`${r.session_date}|${r.group_name||''}`;if(!practiceGroups.has(key))practiceGroups.set(key,[]);practiceGroups.get(key).push(r)}
   const coachPracticeSessions=[...practiceGroups.values()].map(coachPracticeSession).filter(Boolean).sort((a,b)=>String(b.session_date||'').localeCompare(String(a.session_date||'')));
   const latest=sprintSessions[0]||null;
+  const currentPhase=phaseForWeek(latest?.program_week);
+  const benchmarkRecords=(personalRecords||[]).filter(row=>classifyRecord({distance_m:Number(String(row.event||'').match(/\\d+/)?.[0]),time_seconds:row.time_seconds,intent:'competition'}).benchmark_eligible);
   const latestSprintExecution=latest?.execution_score_pct==null?NaN:Number(latest.execution_score_pct);
   let combinedStrengthSprintSignal='insufficient_shared_data';
   if(completedStrength.length>=2&&Number.isFinite(latestSprintExecution)){
@@ -216,6 +219,9 @@ function summarizeAthlete(athleteId,paceRows,completionRows,strengthRows,strengt
   else if(strengthResponseTrend==='watch')flags.push({level:'watch',type:'strength_response',message:'Recent strength-session responses are mixed. Continue monitoring before changing the programmed progression.'});
   return {
     athlete_id:athleteId,
+    phase:currentPhase,
+    benchmark_summary:{eligible_sprint_records:benchmarkRecords.length,latest_benchmark:benchmarkRecords.at(-1)||null},
+    coach_mus_evidence:explanation({athleteName:'This athlete',phase:currentPhase,metric:'Training response',status:flags[0]?.level||'informational',evidence:flags.map(f=>f.message),recommendation:flags[0]?.message||'Continue monitoring verified performance and workload.'}),
     sprint:{latest,trend,recent_average_execution_pct:round(recentAccuracy,1),session_count:sprintSessions.length,sessions:sprintSessions.slice(0,8),event_progression:sprintEventProgression(personalRecords,athleteId),coach_practice_latest:coachPracticeSessions[0]||null,coach_practice_sessions:coachPracticeSessions.slice(0,8)},
     strength:{session_count:completedStrength.length,detailed_session_count:strengthSessions.length,latest:strengthSessions[0]||null,sessions:strengthSessions.slice(0,6),quick_checkins:quickStrength.slice(0,12),latest_checkin:quickStrength[0]||null,as_prescribed_pct:asWrittenPct,response_trend:strengthResponseTrend,latest_response:responseStrength[0]?.session_feel||null,response_history:responseStrength.map(x=>({program_week:x.program_week,strength_day:x.strength_day,day_label:x.day_label,session_feel:x.session_feel,status:x.status,completed_at:x.completed_at||x.recorded_at})),combined_signal:combinedStrengthSprintSignal,max_progression:maxProgression},
     flags

@@ -2,8 +2,6 @@
 (() => {
   const el=id=>document.getElementById(id);
   function showPanel(){
-    const shared={'#coach':'coach','#profile':'athlete'}[location.hash];
-    if(shared){location.replace('/athlete/?companionView='+shared);return;}
     const tabs=document.querySelectorAll('nav a');
     const active=Array.from(tabs).find(tab=>tab.hash===location.hash)?.hash || '#home';
     for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active.slice(1);
@@ -91,6 +89,7 @@
       const label=new Date(year,index-1,day).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
       const result=count ? count+' logged '+(count===1?'practice':'practices') : 'No practice logged';
       cell.dataset.logged=String(count>0);
+      cell.dataset.date=key;
       cell.setAttribute('aria-label',label+' · '+result);
       cell.setAttribute('aria-pressed','false');
       cell.onclick=()=>{
@@ -106,28 +105,32 @@
   function renderProgressCharts(evidence){
     const container=el('progressCharts');if(!container)return;
     container.replaceChildren();
-    const sprint=evidence?.sprintProgression||[],strength=evidence?.strengthProgression||[];
+    const sprint=evidence?.benchmarkProgression||[],strength=evidence?.strengthProgression||[];
     const cards=[];
     const sprintKeys=new Set();
     for(const series of sprint){
-      const distance=Number(series.distance_m),intent=String(series.intent||'practice').replace(/_/g,' '),timing=String(series.timing_method||'unspecified');
+      const distance=Number(series.distance_m);
+      const intent=series.intent && series.intent!=='unknown'?series.intent.replace(/_/g,' '):'Practice result';
+      const timing=series.timing_method && series.timing_method!=='unknown'?series.timing_method+' timing':'Timing method unspecified';
       const shortAcceleration=distance<=60&&series.intent==='acceleration';
       const title=shortAcceleration?'Starts & Acceleration · '+distance+'m':distance+'m Sprint Time Progression';
       sprintKeys.add(shortAcceleration?'acceleration':String(distance));
-      cards.push({title,subtitle:intent+' · '+timing+' timing',points:series.points||[],lower:true,unit:'s'});
+      const attempts=Number(series.attempts||0);
+      const points=series.points||[];
+      cards.push({title,subtitle:intent+' · '+timing,points,attempts,lower:true,unit:'s'});
     }
     for(const series of strength){
-      cards.push({title:'Weightlifting Progression · '+series.exercise,subtitle:series.reps+' reps · '+series.unit+' · athlete recorded',points:series.points||[],lower:false,unit:' '+series.unit});
+      cards.push({title:'Weightlifting Progression · '+series.exercise,subtitle:series.reps+' reps · '+series.unit+' · athlete recorded',points:series.points||[],attempts:Number(series.attempts||0),lower:false,unit:' '+series.unit});
     }
     const placeholders=[];
     if(!sprintKeys.has('acceleration'))placeholders.push({title:'Starts & Acceleration',subtitle:'Short sprint distances · 10m–60m',points:[],lower:true,unit:'s'});
     for(const distance of [100,200,400]){
       if(!sprintKeys.has(String(distance)))placeholders.push({title:distance+'m Sprint Time Progression',subtitle:'Event results stay separate',points:[],lower:true,unit:'s'});
     }
-    if(!strength.length)placeholders.push({title:'Weightlifting Progression',subtitle:'Saved maxes and matching lift results',points:[],lower:false,unit:' lb'});
+    if(!strength.length)placeholders.push({title:'Weightlifting Progression',subtitle:'Recorded lift, reps and weight',points:[],lower:false,unit:' lb'});
     cards.push(...placeholders);
     for(const item of cards){
-      const card=document.createElement('article');card.className='mw-evolve-chart';
+      const card=document.createElement('article');card.className='mw-evolve-chart mwpi-panel';
       const heading=document.createElement('h3');heading.textContent=item.title;card.append(heading);
       const subtitle=document.createElement('p');subtitle.className='mw-evolve-chart-meta';subtitle.textContent=item.subtitle;card.append(subtitle);
       const points=[...item.points].sort((a,b)=>a.date.localeCompare(b.date));
@@ -141,15 +144,47 @@
         const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',coords.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#f0c768');path.setAttribute('stroke-width','4');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);
         coords.forEach(({point,x,y})=>{const circle=document.createElementNS(svg.namespaceURI,'circle');circle.setAttribute('cx',String(x));circle.setAttribute('cy',String(y));circle.setAttribute('r','6');circle.setAttribute('fill','#f0c768');svg.append(circle);const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=Number(point.value).toFixed(item.lower?2:1)+item.unit+' · '+point.date;circle.append(title)});
         const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x','50%');label.setAttribute('y','198');label.setAttribute('text-anchor','middle');label.setAttribute('fill','#b7c3cd');label.setAttribute('font-size','12');label.textContent=points.length===1?points[0].date:points[0].date+'  →  '+points.at(-1).date;svg.append(label);
-      }else{
-        const baseline=document.createElementNS(svg.namespaceURI,'path');baseline.setAttribute('d','M55 150 L210 112 L370 125 L552 68');baseline.setAttribute('fill','none');baseline.setAttribute('stroke','#40505d');baseline.setAttribute('stroke-width','3');baseline.setAttribute('stroke-dasharray','9 9');svg.append(baseline);
-        const empty=document.createElementNS(svg.namespaceURI,'text');empty.setAttribute('x','50%');empty.setAttribute('y','198');empty.setAttribute('text-anchor','middle');empty.setAttribute('fill','#b7c3cd');empty.setAttribute('font-size','12');empty.textContent='Your saved results will appear here';svg.append(empty);
+      }
+      if(!points.length){
+        const placeholder=document.createElementNS(svg.namespaceURI,'line');
+        placeholder.setAttribute('x1','42');placeholder.setAttribute('x2','620');placeholder.setAttribute('y1','95');placeholder.setAttribute('y2','95');
+        placeholder.setAttribute('stroke','#405568');placeholder.setAttribute('stroke-width','3');placeholder.setAttribute('stroke-dasharray','10 10');svg.append(placeholder);
       }
       card.append(svg);
       const note=document.createElement('p');note.className='mw-evolve-chart-note';
-      note.textContent=!points.length?'No matching result saved yet. This panel is ready for your first entry.':points.length<2?'One matching result saved this month. Compare again after another practice.':item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.':'Higher loads show more weight for the same lift, reps, and unit.';
+      note.textContent=!points.length && item.attempts
+        ? item.attempts+' logged attempt'+(item.attempts===1?'':'s')+' — add a '+(item.lower?'time':'weight')+' to plot progress.'
+        : !points.length?(item.lower?'Your first result will appear here. Add an approved benchmark to plot progress.':'Your first result will appear here. Add an approved strength benchmark to plot progress.')
+        : points.length<2?'One matching result saved. Add another approved result to see a trend.'
+        : item.lower?'Lower times mean faster. This chart compares matching distance, training goal, and timing method.'
+        :'Higher loads show more weight for the same lift, reps, and unit.';
       card.append(note);container.append(card);
     }
+  }
+  function renderPracticeActivity(entries){
+    const dates=el('practiceDates');
+    dates.replaceChildren();
+    const counts=new Map();
+    for(const workout of entries)counts.set(workout.date,(counts.get(workout.date)||0)+1);
+    el('practiceSummary').textContent=entries.length
+      ? entries.length+' saved '+(entries.length===1?'practice':'practices')+' across '+counts.size+' '+(counts.size===1?'day':'days')+' this month.'
+      : 'No saved practices in this month.';
+    for(const date of [...counts.keys()].sort().reverse()){
+      const button=document.createElement('button');
+      button.type='button';
+      const label=new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      const count=counts.get(date);
+      button.textContent=label+' · '+count+' '+(count===1?'practice':'practices');
+      button.setAttribute('aria-label','Open practices for '+label);
+      button.onclick=()=>{
+        location.hash='home';
+        const day=[...el('calendar').querySelectorAll('button')].find(cell=>cell.dataset.date===date);
+        day?.click();
+        requestAnimationFrame(()=>el('dateResult').scrollIntoView({block:'center'}));
+      };
+      dates.append(button);
+    }
+    el('practiceActivity').hidden=false;
   }
   async function history(){
     const request=++requestNumber;
@@ -157,15 +192,20 @@
     for(const line of document.querySelectorAll('[data-companion-change]'))line.remove();
     el('allDates').hidden=true;el('dateResult').textContent='';
     el('history').replaceChildren();el('calendar').replaceChildren();
+    el('practiceActivity').hidden=true;el('progressCharts').replaceChildren();
     for(const id of ['totals','season','progress','answer'])el(id).textContent='';
     const {history:entries,evidence}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
     if(request!==requestNumber)return;
     drawCalendar(entries,el('month').value);
+    renderPracticeActivity(entries);
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
       renderProgressCharts(evidence);
-      el('progress').textContent=evidence.fastestRecorded.map(r=>r.label+' · '+r.seconds+' s on '+r.date).join(' • ')||'No timed repetitions recorded this month.';
+      el('progress').textContent=evidence.fastestRecorded.map(result=>{
+        const label=result.label.split(' · ').filter(part=>!part.startsWith('unknown')).join(' · ');
+        return label+' · Best '+result.seconds+' s on '+result.date;
+      }).join(' • ')||'No timed repetitions recorded this month.';
       for(const change of [...(evidence.trackChanges||[]),...(evidence.strengthChanges||[])]){
         const line=document.createElement('p');
         line.textContent=change.label+': '+change.first+' on '+change.firstDate+' → '+change.last+' on '+change.lastDate+'.';
@@ -228,7 +268,7 @@
   el('transition').onsubmit=async event=>{
     event.preventDefault();const form=el('transition'),button=form.querySelector('button');button.disabled=true;
     try{
-      await api('/api/companion',{method:'POST',body:JSON.stringify({action:'choose_mode',mode:'independent'})});
+      await window.MWPathwayScreen.saveChoice(api,'independent');
       window.MWPathwayScreen.enter('/athlete/');
     }catch(error){el('transitionStatus').textContent=error.message;}finally{button.disabled=false;}
   };
@@ -291,15 +331,16 @@
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
     el('practiceFocus').hidden=pathway!=='external_coach';
+    el('evolvePathwayBar').hidden=!(available===true && pathway==='external_coach');
+    el('evolveSwitch').onclick=()=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),'external_coach');
     for(const note of document.querySelectorAll('.locked'))note.hidden=pathway==='external_coach';
     if(pathway!=='external_coach'){
       const params=new URLSearchParams(location.search);
       if(!params.has('home')&&(!pathway||!params.has('history'))){location.replace('/athlete/');return;}
       for(const id of ['log','ask','transition'])el(id).closest('section').hidden=true;
-      if(params.has('home') && (available===true || window.MW_COMPANION_PREVIEW===true)){
+      if(params.has('home') && available===true){
         el('setup').hidden=false;
-        const account=await api('/api/me');
-        const eligible=canEnroll ?? (pathway==='independent'&&account.features?.access?.access_mode==='individual_full');
+        const eligible=canEnroll===true;
         el('setupMessage').textContent=eligible
           ? 'Choose this when a coach outside MW Dynasty sets your workouts. You can keep your training history.'
           : 'Try Smart Log below. You can review a practice entry here. Saving requires an independent Athlete account with full individual access.';
@@ -313,8 +354,7 @@
         el('startCompanion').onclick=async()=>{
           el('startCompanion').disabled=true;
           try{
-            if(!window.MW_COMPANION_PREVIEW){location.replace('/athlete/');return;}
-            await api('/api/smart-entry',{method:'POST',body:JSON.stringify({trainingPathway:'external_coach'})});
+            await window.MWPathwayScreen.saveChoice(api,'external_coach');
             location.replace('/athlete/companion');
           }catch(error){el('setupMessage').textContent=error.message;el('startCompanion').disabled=false;}
         };

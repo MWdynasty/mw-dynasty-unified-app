@@ -12,12 +12,17 @@ window.MWPathwayScreen=(()=>{
         #mwPathwayScreen h2{font:800 27px/1.1 system-ui;margin:12px 0 18px}
         #mwPathwayScreen button{display:block;text-align:left;width:100%;padding:16px;margin:12px 0;border-radius:13px;border:1px solid #77643a;background:#192530;color:#f4d27d;font:750 17px system-ui}
         #mwPathwayScreen small{display:block;font:400 14px/1.45 system-ui;margin-top:4px;color:#d4dbe0}
+        #mwPathwayScreen button[hidden]{display:none}
+        #mwPathwayScreen button[aria-current="true"]{border-color:#d6b46b;background:#25251f}
         #mwPathwayScreen img{width:60px;border-radius:14px}#mwPathwayScreen.wait{text-align:center}
         @keyframes mwEnterPath{50%{transform:scale(1.09);filter:drop-shadow(0 0 12px #c19a48)}}
         #mwPathwayScreen.wait img{animation:mwEnterPath .9s ease-in-out infinite}
         @media(prefers-reduced-motion:reduce){#mwPathwayScreen.wait img{animation:none}}
       `;document.head.append(style);document.body.append(dialog);
-      dialog.addEventListener('cancel',e=>e.preventDefault());
+      dialog.addEventListener('cancel',event=>{
+        const back=dialog.querySelector('[data-dismiss]');
+        if(!back || back.hidden || back.disabled)event.preventDefault();
+      });
     }
     if(!dialog.open)dialog.showModal();
     return dialog;
@@ -27,18 +32,30 @@ window.MWPathwayScreen=(()=>{
     d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt=""><h2 id="modeTitle">Opening your dashboard…</h2>';
     setTimeout(()=>location.replace(destination),matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);
   }
+  async function saveChoice(api,mode){
+    const result=await api('/api/companion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'choose_mode',mode})});
+    if(result?.pathway!==mode)throw Error('Your selection could not be confirmed. Try again.');
+    return result.pathway;
+  }
   function choose(save,current){
     const d=screen();if(d.className==='wait')return;
     d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt="MW Dynasty"><h2 id="modeTitle">Who plans your training?</h2><button data-mode="independent">MW Velocity<small>Follow your MW Dynasty training plan.</small></button><button data-mode="external_coach">MW Evolve<small>Follow your own coach’s plan and log your practice.</small></button><p role="status"></p>';
-    if(current){
-      const cancel=document.createElement('button');cancel.textContent='Keep current dashboard';
-      cancel.onclick=()=>d.close();d.append(cancel);
-    }
+    const cancel=document.createElement('button');cancel.type='button';cancel.dataset.dismiss='';
+    cancel.textContent=current?'Keep current dashboard':'Return to dashboard';
+    cancel.hidden=!current;
+    cancel.onclick=()=>d.close();d.append(cancel);
+    if(current)d.querySelector('[data-mode="'+current+'"]')?.setAttribute('aria-current','true');
     for(const button of d.querySelectorAll('[data-mode]'))button.onclick=async()=>{
       const buttons=d.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
-      try{await save(button.dataset.mode);enter(button.dataset.mode==='independent'?'/athlete/':'/athlete/companion');}
-      catch(error){d.querySelector('[role=status]').textContent=error.message;buttons.forEach(b=>b.disabled=false);}
+      const mode=button.dataset.mode;
+      if(mode===current){d.close();return;}
+      d.querySelector('[role=status]').textContent='Saving your pathway…';
+      try{await save(mode);enter(mode==='independent'?'/athlete/':'/athlete/companion');}
+      catch(error){
+        d.querySelector('[role=status]').textContent=error.message||'Your selection could not be saved. Try again.';
+        buttons.forEach(b=>b.disabled=false);cancel.hidden=false;
+      }
     };
   }
-  return {enter,choose};
+  return {enter,choose,saveChoice};
 })();

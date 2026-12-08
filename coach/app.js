@@ -1,7 +1,9 @@
 const app=document.getElementById('app');
-const MW_QA_PREVIEW=window.MW_COMPANION_PREVIEW===true||location.hostname.includes('-git-f-bc0584-');
-const SUPABASE_URL=MW_QA_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':'https://keqgunlfwhjgcsurynef.supabase.co';
-const SUPABASE_KEY=MW_QA_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+const MW_QA_PREVIEW=false;
+// Coach sign-in must use the same canonical production account system as MW Velocity and MW Evolve.
+// Preview builds change the UI only; they must not change which Supabase project owns credentials.
+const SUPABASE_URL='https://keqgunlfwhjgcsurynef.supabase.co';
+const SUPABASE_KEY='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const SESSION_KEY='mwCoachSupabaseSession';
 const MW_APP_VERSION='3.0.16';
 const MW_IOS_BUILD='13';
@@ -1480,9 +1482,15 @@ async function submitCoachApplication(e){
     m.textContent=err.message;m.className='login-message show error';b.disabled=false;b.innerHTML='<span>Submit for Coach Verification</span><span>→</span>';
   }
 }
+async function coachFetch(input,init={},timeoutMs=15000){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(input,{...init,signal:controller.signal})}
+  catch(error){if(error?.name==='AbortError')throw coachAccessError('Coach sign-in timed out. Check your connection and try again.',408);throw error}
+  finally{clearTimeout(timer)}
+}
 async function verifyCoachAccess(session){
   let r;
-  try{r=await fetch('/api/coach/access',{headers:{Authorization:`Bearer ${session.access_token}`}})}
+  try{r=await coachFetch('/api/coach/access',{headers:{Authorization:`Bearer ${session.access_token}`}})}
   catch(e){const err=coachAccessError('Coach access is temporarily unavailable.',503);err.mwTransient=true;throw err}
   const d=await r.json().catch(()=>({}));
   if(!r.ok){
@@ -1505,7 +1513,7 @@ function setLoginBusy(busy){
   const b=document.getElementById('loginSubmit');if(!b)return;b.disabled=busy;b.innerHTML=busy?'<span class="login-spinner" aria-hidden="true"></span><span>Signing In…</span>':'<span>Sign In</span><span aria-hidden="true">→</span>';
 }
 async function supabasePasswordLogin(email,password){
-  const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const r=await coachFetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const data=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(data.error_description||data.msg||data.message||'Unable to sign in. Check your email and password.');
   return data;
@@ -1723,7 +1731,8 @@ async function waitForCoachActivation(session){
 }
 
 async function initAuth(){
-  await loadPricingCatalog();
+  // Pricing is enrichment only; never block the sign-in screen on a pricing request.
+  loadPricingCatalog().catch(()=>null);
   const recovery=recoverySessionFromUrl();if(recovery){renderCoachPasswordReset(recovery);return}
   const stored=readStoredSession();
   if(stored){

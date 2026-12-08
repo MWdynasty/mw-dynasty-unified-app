@@ -6,14 +6,19 @@ module.exports = async (req,res) => {
   res.setHeader('Cache-Control','private, no-store');
   if (!companionEnabled) return res.status(404).json({error:'Pathway unavailable'});
   const {token} = await authenticate(req);
-  const available = require('../lib/mw-companion-runtime').companionPreview || await rpc('mw_companion_available',token);
+  const available = await rpc('mw_companion_available',token);
   if (!available) {
     if(req.method==='GET' && req.query.month===undefined) return res.json({available:false,pathway:null});
     return res.status(404).json({error:'Pathway unavailable'});
   }
   if (req.method==='GET') {
     const month=req.query.month;
-    if (month===undefined) return res.json({velocityChosen:require('../lib/mw-companion-runtime').companionPreview ? true : await rpc('mw_has_velocity_choice',token),available:true,pathway:await rpc('mw_training_pathway',token),canEnroll:require('../lib/mw-companion-runtime').companionPreview ? undefined : await rpc('mw_companion_can_enroll',token)});
+    if (month===undefined) {
+      const [pathway,canEnroll,velocityChosen]=await Promise.all([
+        rpc('mw_training_pathway',token),rpc('mw_companion_can_enroll',token),rpc('mw_has_velocity_choice',token)
+      ]);
+      return res.json({available:true,pathway,canEnroll,velocityChosen});
+    }
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({error:'Choose a calendar month.'});
     const history=await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
     return res.json({history,evidence:require('../lib/mw-companion-evidence').companionEvidence(history)});

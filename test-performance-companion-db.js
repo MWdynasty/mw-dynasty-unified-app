@@ -21,6 +21,9 @@ async function run() {
     await db.exec(read('supabase/migrations/20261202000001_companion_transitions.sql'));
     await db.exec(read('supabase/migrations/20261202000002_companion_first_velocity_placement.sql'));
     await db.exec(read('supabase/migrations/20261202000003_companion_legacy_training_guards.sql'));
+    await db.exec(read('supabase/migrations/20261202000004_companion_rollout.sql'));
+    await db.exec(read('supabase/migrations/20261202000005_companion_pilot_eligibility.sql'));
+    await db.exec(read('supabase/migrations/20261202000006_saved_pathway_choice.sql'));
     const access = { has_access:true, smart_entry:true, mw_training_system:true, access_mode:'individual_full' };
     const users = [];
     for (let i=0;i<2;i++) {
@@ -83,6 +86,13 @@ async function run() {
     const returned=await moveBack('clear');
     assert.equal(returned.locked,false);
     assert.equal(await scalar('select public.mw_training_pathway()'),'independent');
+    assert.equal(await history(),1);
+    const choose=mode=>scalar("select public.mw_choose_training_mode($1,2,'foundation')",[mode]);
+    assert.equal(await scalar('select public.mw_companion_can_enroll()'),true);
+    assert.equal(await choose('external_coach'),'external_coach');
+    assert.equal(await scalar('select public.mw_training_pathway()'),'external_coach');
+    assert.equal(await choose('independent'),'independent');
+    assert.equal(await scalar('select public.mw_has_velocity_choice()'),true);
     assert.equal(await history(),1);
     await assert.rejects(save(),{code:'42501'});
     await login(users[1]);

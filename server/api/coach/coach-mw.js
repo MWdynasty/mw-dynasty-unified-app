@@ -1,11 +1,12 @@
 const GroupProposals=require('../../lib/mw-group-proposals');
 const {requireConsent,permittedAthleteIds,filterAthleteContext}=require('../../lib/mw-ai-consent');
 const MW_QA_PREVIEW=require('../../lib/mw-companion-runtime').companionPreview||process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='feature/season-intelligence-v1';
-const SUPABASE_URL=MW_QA_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':(process.env.SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co');
-const SUPABASE_ANON_KEY=MW_QA_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':(process.env.SUPABASE_ANON_KEY||process.env.SUPABASE_PUBLISHABLE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm');
+const SUPABASE_URL=process.env.SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabase.co';
+const SUPABASE_ANON_KEY=process.env.SUPABASE_ANON_KEY||process.env.SUPABASE_PUBLISHABLE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const {PROGRAM_VERSION,TIERS}=require('../../lib/mw-program-service');
 const SUPPORTING_KNOWLEDGE=require('../../knowledge/coach-mw-book-knowledge.json');
 const {evaluatePerformance}=require('../../lib/mw-performance-intelligence');
+const {phaseForWeek,classifyRecord,explanation}=require('../../lib/mw-progression-config');
 const {replyInstructions,incompleteResponse}=require('../../lib/mw-coach-reply-policy');
 
 async function sb(path,token){
@@ -183,7 +184,10 @@ module.exports=async function handler(req,res){
       recentPaceLogs:(paceLogs||[]).filter(x=>String(x.athlete_id)===athleteId).slice(0,32),
       recentStrengthLogs:(strengthLogs||[]).filter(x=>String(x.athlete_id)===athleteId).slice(0,24)
     };
-    return {athleteId,...evaluatePerformance(perfContext,{coachManaged:true,officialWeek:state.current_week,officialDay:state.current_day})};
+    const phase=phaseForWeek(state.current_week);
+    const benchmarkRecords=(prs||[]).filter(x=>String(x.athlete_id)===athleteId).map(x=>classifyRecord({distance_m:Number(String(x.event||'').match(/\\d+/)?.[0]),time_seconds:x.time_seconds,intent:'competition'})).filter(x=>x.benchmark_eligible);
+    const base={athleteId,...evaluatePerformance(perfContext,{coachManaged:true,officialWeek:state.current_week,officialDay:state.current_day})};
+    return {...base,phase,benchmark_summary:{eligible_sprint_records:benchmarkRecords.length,latest_benchmark:benchmarkRecords.at(-1)||null},coach_mus_evidence:explanation({phase,metric:'Training response',status:base.status||'informational',evidence:base.reasons||base.flags||[],recommendation:base.recommendation||'Review the athlete response with the coach.'})};
   });
   const allowedAI=await permittedAthleteIds(token,athletes,assignments);
   const context=filterAthleteContext({coach:me,coachTier,seasonIntelligenceMode:coachTier==='mw_sprint_performance'?'engine':'insights',repTrackingEnabled,assignments:assignments||[],athletes:athletes||[],attendance:attendance||[],programState:states||[],prs:prs||[],flags:flags||[],calendarEvents:calendarEvents||[],athleteAvailability:athleteAvailability||[],seasonContexts:seasonContexts||[],coachGroups:coachGroups||[],performanceIntelligence,performance:{paceLogs:paceLogs||[],strengthLogs:strengthLogs||[],strengthCheckins:strengthCheckins||[],strengthMaxHistory:strengthMaxHistory||[],workoutCompletions:completions||[]}},allowedAI);
@@ -218,6 +222,11 @@ EVENT BRANCH RULE:
 - If 400m is among the athlete's selected events, use the 400m branch.
 - Do not automatically give women more repetitions or reduce men's repetitions because of sex. Individual event, tier, training age, readiness, mechanics, recovery and measured response determine dosage.
 When recommending a tier or week change, explain the evidence and require coach approval. Never claim a recommendation has changed the athlete record until the coach uses the approved assignment control.
+PROGRESSION INTELLIGENCE RULES:
+- Use the shared phase, benchmark_summary, coach_mus_evidence, performance flags, saved workouts, and graph evidence supplied in the authenticated context.
+- Treat normal volume distances such as 90m, 150m, 250m, 350m, and 450m as workload unless explicitly classified as a benchmark.
+- When explaining a red or watch status, identify the observed evidence, phase rule, missing data, and a coach-review recommendation. Never invent a reason.
+- Separate verified benchmark progression from workload response. A saved workout alone does not prove an athlete got faster.
 CURVE-RUNNING COACHING (especially 200m; adapt to 400m race rhythm): When a coach or athlete asks about bends, curve mechanics, lane position, or coming off the turn, apply the founder's curveRunning200m400m teaching guidance below. Explain a controlled, smooth path near the middle of the lane as Coach Mus's practical rhythm and safety cue—not as the mathematically shortest or universally fastest path. Nearer the inside boundary means tighter curvature, which can affect balance and stride organization, but does not automatically shorten stride length. Unnecessary drifting outward within the SAME lane adds distance; outer-lane competitors do not inherently run farther because staggered starts compensate. Describe the founder's "boomerang" or "downhill" feeling off the curve as imagery for relaxed rhythm and transition, never literal gravitational assistance or guaranteed speed gain. Do not instruct crossing lane lines. Keep advice simple and age-appropriate.
 KNOWLEDGE PROVENANCE: The book-derived mwSynthesis and related supporting science were distilled from 85 founder-supplied screenshots of Track & Field Coaching Essentials. They are not original MW authorship and must not be reproduced at length. The separately identified founderCoaching guidance is the founder's own coaching instruction and must not be attributed to the textbook. Both are supporting knowledge, not replacement prescriptions:
 ${JSON.stringify(SUPPORTING_KNOWLEDGE)}

@@ -1,7 +1,9 @@
 const app=document.getElementById('app');
-const MW_QA_PREVIEW=window.MW_COMPANION_PREVIEW===true||location.hostname.includes('-git-f-bc0584-');
-const SUPABASE_URL=MW_QA_PREVIEW?'https://nktemtmsfhjcgjvkavrm.supabase.co':'https://keqgunlfwhjgcsurynef.supabase.co';
-const SUPABASE_KEY=MW_QA_PREVIEW?'sb_publishable_I6p9Atq2zd_-1vA85PjAtA_FILbwc99':'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
+const MW_QA_PREVIEW=false;
+// Coach sign-in must use the same canonical production account system as MW Velocity and MW Evolve.
+// Preview builds change the UI only; they must not change which Supabase project owns credentials.
+const SUPABASE_URL='https://keqgunlfwhjgcsurynef.supabase.co';
+const SUPABASE_KEY='sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const SESSION_KEY='mwCoachSupabaseSession';
 const MW_APP_VERSION='3.0.16';
 window.MW_SUPABASE_URL=SUPABASE_URL;
@@ -129,11 +131,12 @@ function simpleCoachHome(primaryPage,primaryLabel,showIntel=false){
   const coachMW=experience==='core'?'':`<button type="button" class="mwHybridCoachLink" data-page="coachmw"><img src="/assets/mw-nav-mw.webp" alt=""><span><strong>Coach Mus</strong><small>Your next move, made clear.</small></span><em aria-hidden="true">›</em></button>`;
   const attention=showIntel?athleteStatusBoardShell():'';
   shell(`<div class="mwHybridCoachHome">${topbar('Search your team...')}
-  <section class="coach-command-head"><span class="status-kicker">TODAY · ${escapeHtml(today.toUpperCase())}</span><h1>${greeting}, Coach.</h1><p>Keep your team moving in the right direction.</p></section>
-  <div class="mwHybridHomeGrid">
+  <section class="coach-command-head"><div class="mwCoachEyebrow">MW Coach Intelligence · Executive performance view</div><span class="status-kicker">TODAY · ${escapeHtml(today.toUpperCase())}</span><h1>${greeting}, Coach.</h1><p>See team readiness, athlete development, and the next coaching decision from one command center.</p></section>
+  <div class="mwCoachKpis"><div class="mwCoachKpi"><span>Live roster</span><strong data-coach-kpi-roster>Connected</strong></div><div class="mwCoachKpi"><span>Team readiness</span><strong>Live</strong></div><div class="mwCoachKpi"><span>Needs attention</span><strong>Review</strong></div><div class="mwCoachKpi"><span>Coach authority</span><strong>Active</strong></div></div>
+  <div class="mwCoachGrid"><section class="mwCoachPanel"><h2>Today’s command view</h2><div class="mwHybridHomeGrid">
     <section class="mwHybridPracticeCard"><span class="status-kicker">YOUR NEXT PRACTICE</span><h2>Run your next practice.</h2><p>Open today’s session, time your groups, and record results.</p><div class="stats"><button type="button" class="stat" data-stat="Athletes" data-count-state="loading" aria-busy="true"><b aria-live="polite" aria-atomic="true">Loading…</b><span data-coach-count-label>Athletes connected</span></button></div><p class="mwHybridRosterStatus" data-coach-count-status role="status" hidden></p><button type="button" class="back mwHybridRosterRetry" data-coach-count-retry hidden>Retry athlete count</button><button type="button" class="action" data-page="practice">Open practice</button></section>
     <div class="mwHybridHomeSecondary"><section class="mwHybridAttention"><h2>Team check-in</h2><button type="button" data-page="athletes"><span>Review your athletes</span><em aria-hidden="true">›</em></button><button type="button" data-page="messages"><span>Open messages</span><em aria-hidden="true">›</em></button><button type="button" data-page="${primaryPage}"><span>Open ${escapeHtml(primaryLabel.toLowerCase())}</span><em aria-hidden="true">›</em></button></section>${coachMW}</div>
-  </div>
+  </div></section><aside class="mwCoachPanel"><h2>Decision queue</h2><p>On-track athletes, watch-list signals, and support needs appear here as live data loads.</p><button type="button" class="action" data-page="athletes">Open athlete monitoring →</button></aside></div>
   ${attention}
   ${coachTrainingYearShell()}
   <details class="coach-first-run"><summary>Set up your team <small>Profile → connect athletes → set the team season</small></summary><div class="coach-first-run-actions"><button data-page="account"><b>1</b><span>Complete Profile</span><em>→</em></button><button data-page="athletes"><b>2</b><span>Connect Athletes</span><em>→</em></button><button type="button" data-coach-setup-season><b>3</b><span>Set Team Season</span><em>→</em></button></div></details></div>`);
@@ -1650,9 +1653,15 @@ async function submitCoachApplication(e){
     m.textContent=err.message;m.className='login-message show error';b.disabled=false;b.innerHTML='<span>Submit for Coach Verification</span><span>→</span>';
   }
 }
+async function coachFetch(input,init={},timeoutMs=15000){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{return await fetch(input,{...init,signal:controller.signal})}
+  catch(error){if(error?.name==='AbortError')throw coachAccessError('Coach sign-in timed out. Check your connection and try again.',408);throw error}
+  finally{clearTimeout(timer)}
+}
 async function verifyCoachAccess(session){
   let r;
-  try{r=await fetch('/api/coach/access',{headers:{Authorization:`Bearer ${session.access_token}`}})}
+  try{r=await coachFetch('/api/coach/access',{headers:{Authorization:`Bearer ${session.access_token}`}})}
   catch(e){const err=coachAccessError('Coach access is temporarily unavailable.',503);err.mwTransient=true;throw err}
   const d=await r.json().catch(()=>({}));
   if(!r.ok){
@@ -1687,7 +1696,7 @@ function setLoginBusy(busy){
   const b=document.getElementById('loginSubmit');if(!b)return;b.disabled=busy;b.innerHTML=busy?'<span class="login-spinner" aria-hidden="true"></span><span>Signing In…</span>':'<span>Sign In</span><span aria-hidden="true">→</span>';
 }
 async function supabasePasswordLogin(email,password){
-  const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const r=await coachFetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const data=await r.json().catch(()=>({}));
   if(!r.ok){
     if((data.error_code||data.code)==='email_not_confirmed')throw new Error('Open your MW Dynasty Coach setup email to verify your address. If the link expired, enter your email here and tap Forgot password to request a new setup link.');
@@ -1908,7 +1917,8 @@ async function waitForCoachActivation(session){
 }
 
 async function initAuth(){
-  await loadPricingCatalog();
+  // Pricing is enrichment only; never block the sign-in screen on a pricing request.
+  loadPricingCatalog().catch(()=>null);
   const linkParams=new URLSearchParams(location.hash.replace(/^#/,''));
   if(linkParams.get('error')){
     history.replaceState({},document.title,location.pathname+location.search);
@@ -2873,8 +2883,10 @@ function mwCoachInsightSummary(roster,performance,repEnabled){
   const flags=athletes.flatMap(x=>(x.performance?.flags||[]).filter(flag=>flag?.level==='watch'||flag?.level==='attention').map(flag=>({
     name:x.profile.name||'Assigned athlete',athleteId:x.profile.id,level:flag.level,message:String(flag.message||'Review recorded training')
   }))).sort((x,y)=>(x.level==='attention'?0:1)-(y.level==='attention'?0:1));
+  const phaseCounts={};for(const x of athletes){const phase=String(x.performance?.phase?.label||'Phase not available');phaseCounts[phase]=(phaseCounts[phase]||0)+1}
+  const benchmarkCount=athletes.reduce((n,x)=>n+Number(x.performance?.benchmark_summary?.eligible_sprint_records||0),0);
   return {athletes,sprintCount:sprint.length,strengthCount:strength.length,executionMean,
-    executionCount:execution.length,improvingExecution,strengthProgress,flags,
+    executionCount:execution.length,improvingExecution,strengthProgress,flags,phaseCounts,benchmarkCount,
     mismatch:extraRecords>0||missingRecords>0,extraRecords,missingRecords};
 }
 async function insightsPage(){
@@ -2909,9 +2921,11 @@ async function insightsPage(){
     const priorityDescription=view.flags.length
       ?view.flags.slice(0,3).map(f=>`${escapeHtml(f.name)}: ${escapeHtml(f.message)}`).join(' · ')
       :'No flags currently recorded. Missing athlete data is not evidence that every athlete is doing well.';
+    const phaseDescription=Object.entries(view.phaseCounts).map(([phase,count])=>`${count} ${phase}`).join(' · ')||'Phase data not available';
     insightLive.innerHTML=
       tile('Athlete Development',development,developmentNote)
       +tile('Training Effectiveness',trainingLead,trainingDescription)
+      +tile('Season Phase',`${view.benchmarkCount} benchmark result${view.benchmarkCount===1?'':'s'}`,phaseDescription)
       +tile('Coach Priorities',priorityLead,priorityDescription)
       +(view.mismatch?`<div class="tile" role="status"><b>Roster data needs review.</b><p>Performance records and assigned athletes do not fully match. Only athletes in your current roster are counted.</p></div>`:'');
     athletePerformanceLive.innerHTML='<div class="tile"><h3>Athlete-by-athlete review</h3><small>Choose an assigned athlete for their recorded performance details.</small></div>'

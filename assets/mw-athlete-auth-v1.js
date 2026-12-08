@@ -535,6 +535,7 @@
     let authenticated=false;
     const email=document.querySelector('#mwAuthEmail').value.trim(),password=document.querySelector('#mwAuthPassword').value;
     if(!email||!password){authStatus('Enter your email and password.',true);return}
+    if(!email.includes('@')){authStatus('Use the email address connected to your MW Dynasty account.',true);return}
     hideRoleMismatch();
     authStatus('Signing in…');
     try{
@@ -580,7 +581,15 @@
         document.querySelector('#mwEmailVerificationHelp')?.closest('details')?.setAttribute('open','');
         return;
       }
-      authStatus('Sign-in could not be completed. Check your email and password, then try again.',true)
+      const code=String(e?.code||'').toLowerCase();
+      const detail=String(e?.message||'').toLowerCase();
+      if(code==='invalid_credentials'||detail.includes('invalid login credentials')){
+        authStatus('The email or password is incorrect. Use Forgot password if needed.',true);
+      }else if(code==='email_not_confirmed'||detail.includes('email not confirmed')){
+        authStatus('Verify your MW Dynasty email before signing in.',true);
+      }else{
+        authStatus('MW sign-in error: '+String(e?.message||'Please try again.'),true);
+      }
     }
   }
 

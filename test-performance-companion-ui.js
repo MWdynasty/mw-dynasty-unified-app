@@ -58,6 +58,8 @@ async function run(){
   assert.equal(writes[0].sets.length,3);assert.equal(writes[0].confirmed,true);
   assert.equal(extractWorkout('four by one hundred meters in twelve point five seconds').reps[3].time_seconds,12.5);
   assert.equal(extractWorkout('6x200m').reps.length,6);
+  assert.equal(extractWorkout('100m in 12.4.').reps[0].time_seconds,12.4);
+  assert.ok(extractWorkout('4 x 2 x 200m').reps.every(rep=>rep.distance_m===200));
   assert.equal(extractWorkout('Squat three sets of five at ninety-five pounds').sets[2].weight,95);
   const spoken=extractWorkout('I had three sets of 200 m and ran 24.5 25.6 and 23.9 with two minutes rest in between');
   assert.deepEqual(spoken.reps.map(rep=>[rep.distance_m,rep.time_seconds,rep.recovery_seconds]),[[200,24.5,120],[200,25.6,120],[200,23.9,120]]);
@@ -67,8 +69,8 @@ async function run(){
   assert.equal(extractWorkout('Easy jog').category,'other');
   assert.throws(()=>extractWorkout('999 x 200m'));
   assert.equal(el('status').textContent,'Workout saved.');
-  for(const [pathway,mode,eligible] of [
-    ['independent','individual_full',true],['independent','internal_test',false],['connected_coach','individual_full',false]
+  for(const [pathway,eligible] of [
+    ['independent',true],['independent',false],['coach_connected',false]
   ]){
     const home=new Window({url:'https://preview.example/athlete/companion?home=1',settings:{navigation:{disableMainFrameNavigation:true},disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
     home.document.write(w.document.documentElement.outerHTML.replace(/<script[^>]*>[\s\S]*?<\/script>|<link[^>]*>/g,''));
@@ -78,9 +80,10 @@ async function run(){
     const posts=[];
     home.fetch=async(url,options)=>{
       if(options.method==='POST')posts.push([url,JSON.parse(options.body)]);
-      const data=url==='/api/me'?{features:{access:{access_mode:mode}}}:url.includes('month=')?{history:[]}:{pathway};
+      const data=options.method==='POST'?{pathway:'external_coach'}:url.includes('month=')?{history:[]}:{pathway,available:true,canEnroll:eligible};
       return {ok:true,json:async()=>data};
     };
+    home.eval(fs.readFileSync('assets/mw-pathway-screen.js','utf8'));
     home.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
     await new Promise(resolve=>setImmediate(resolve));
     const button=home.document.getElementById('startCompanion');
@@ -89,7 +92,7 @@ async function run(){
     assert.deepEqual(posts,[]);
     if(eligible){
       await button.onclick();
-      assert.deepEqual(posts,[['/api/smart-entry',{trainingPathway:'external_coach'}]]);
+      assert.deepEqual(posts,[['/api/companion',{action:'choose_mode',mode:'external_coach'}]]);
     }
     if(!eligible){
       assert.equal(home.document.getElementById('log').hidden,false);
@@ -101,6 +104,24 @@ async function run(){
     }
     await home.happyDOM.abort();
   }
+  const chooser=new Window({url:'https://preview.example/athlete/',settings:{navigation:{disableMainFrameNavigation:true}}});
+  chooser.eval(fs.readFileSync('assets/mw-pathway-screen.js','utf8'));
+  const screen=chooser.MWPathwayScreen;
+  let writesToPathway=0;
+  const rejected=async()=>{writesToPathway++;return {pathway:'independent'}};
+  screen.choose(mode=>screen.saveChoice(rejected,mode));
+  const dialog=chooser.document.getElementById('mwPathwayScreen');
+  const pick=dialog.querySelector('[data-mode="external_coach"]');
+  await pick.onclick();
+  assert.equal(writesToPathway,1);
+  assert.match(dialog.querySelector('[role=status]').textContent,/could not be confirmed/);
+  assert.equal(pick.disabled,false);
+  dialog.querySelector('[data-dismiss]').click();
+  assert.equal(dialog.open,false,'an unsuccessful first choice must leave an exit');
+  screen.choose(mode=>screen.saveChoice(rejected,mode),'independent');
+  await dialog.querySelector('[data-mode="independent"]').onclick();
+  assert.equal(writesToPathway,1,'keeping the current pathway does not write');
+  await chooser.happyDOM.abort();
   await w.happyDOM.abort();console.log('Smart Log review, extraction, calendar load and retry identity passed.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
