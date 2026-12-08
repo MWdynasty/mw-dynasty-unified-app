@@ -107,7 +107,7 @@
   function renderProgressCharts(evidence){
     const container=el('progressCharts');if(!container)return;
     container.replaceChildren();
-    const sprint=evidence?.sprintProgression||[],strength=evidence?.strengthProgression||[];
+    const sprint=evidence?.benchmarkProgression||[],strength=evidence?.strengthProgression||[];
     const cards=[];
     const sprintKeys=new Set();
     for(const series of sprint){
