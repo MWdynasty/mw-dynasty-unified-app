@@ -146,7 +146,7 @@ async function client(){
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
   assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
   assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
-  assert.equal(section.querySelectorAll('svg').length,6,'saved event, acceleration, weightlifting, sprint-workout, and strength-workout data render as graphs');
+  assert.equal(section.querySelectorAll('svg').length,5,'only approved event results, plus acceleration, weightlifting, sprint-workout, and strength-workout data render as graphs');
   assert.equal(section.querySelectorAll('.mwpi-panel').length,10,'100m, 200m, 400m, acceleration, four weightlifting, sprint-workout, and strength-workout panels remain visible');
   assert.match(section.textContent,/100m Sprint Time Progression/);
   assert.match(section.textContent,/200m Sprint Time Progression/,'the 200m event remains visible before a result is saved');
