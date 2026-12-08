@@ -2874,8 +2874,10 @@ function mwCoachInsightSummary(roster,performance,repEnabled){
   const flags=athletes.flatMap(x=>(x.performance?.flags||[]).filter(flag=>flag?.level==='watch'||flag?.level==='attention').map(flag=>({
     name:x.profile.name||'Assigned athlete',athleteId:x.profile.id,level:flag.level,message:String(flag.message||'Review recorded training')
   }))).sort((x,y)=>(x.level==='attention'?0:1)-(y.level==='attention'?0:1));
+  const phaseCounts={};for(const x of athletes){const phase=String(x.performance?.phase?.label||'Phase not available');phaseCounts[phase]=(phaseCounts[phase]||0)+1}
+  const benchmarkCount=athletes.reduce((n,x)=>n+Number(x.performance?.benchmark_summary?.eligible_sprint_records||0),0);
   return {athletes,sprintCount:sprint.length,strengthCount:strength.length,executionMean,
-    executionCount:execution.length,improvingExecution,strengthProgress,flags,
+    executionCount:execution.length,improvingExecution,strengthProgress,flags,phaseCounts,benchmarkCount,
     mismatch:extraRecords>0||missingRecords>0,extraRecords,missingRecords};
 }
 async function insightsPage(){
@@ -2910,9 +2912,11 @@ async function insightsPage(){
     const priorityDescription=view.flags.length
       ?view.flags.slice(0,3).map(f=>`${escapeHtml(f.name)}: ${escapeHtml(f.message)}`).join(' · ')
       :'No flags currently recorded. Missing athlete data is not evidence that every athlete is doing well.';
+    const phaseDescription=Object.entries(view.phaseCounts).map(([phase,count])=>`${count} ${phase}`).join(' · ')||'Phase data not available';
     insightLive.innerHTML=
       tile('Athlete Development',development,developmentNote)
       +tile('Training Effectiveness',trainingLead,trainingDescription)
+      +tile('Season Phase',`${view.benchmarkCount} benchmark result${view.benchmarkCount===1?'':'s'}`,phaseDescription)
       +tile('Coach Priorities',priorityLead,priorityDescription)
       +(view.mismatch?`<div class="tile" role="status"><b>Roster data needs review.</b><p>Performance records and assigned athletes do not fully match. Only athletes in your current roster are counted.</p></div>`:'');
     athletePerformanceLive.innerHTML='<div class="tile"><h3>Athlete-by-athlete review</h3><small>Choose an assigned athlete for their recorded performance details.</small></div>'
