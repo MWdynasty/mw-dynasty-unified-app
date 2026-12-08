@@ -1,4 +1,13 @@
 'use strict';
+function recoveredTime(workout,rep){
+  if(rep.time_seconds!=null&&Number.isFinite(Number(rep.time_seconds))&&Number(rep.time_seconds)>0)return Number(rep.time_seconds);
+  const text=String(workout.summary||'');
+  const distance=String(Number(rep.distance_m));
+  const direct=new RegExp('\\\\b'+distance+'\\\\s*(?:m|meters?)?\\\\s*(?:in|at|=|ran|run)\\\\s*(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*(?:s|sec|secs|seconds?)?\\\\b','i').exec(text);
+  const reverse=new RegExp('\\\\b(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*(?:s|sec|secs|seconds?)\\\\s*(?:for|in)\\\\s*'+distance+'\\\\s*(?:m|meters?)?\\\\b','i').exec(text);
+  const value=Number(direct?.[1]||reverse?.[1]);
+  return Number.isFinite(value)&&value>0?value:null;
+}
 function addDailyBest(groups,label,date,value,choose){
   const dates=groups.get(label)||new Map();
   dates.set(date,dates.has(date)?choose(dates.get(date),value):value);
@@ -36,13 +45,14 @@ function companionEvidence(history){
       const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map()};
       series.attempts++;
       const label=rep.distance_m+' m · '+rep.timing_method+' timing · '+rep.intent;
-      if(rep.time_seconds!=null){
+      const time=recoveredTime(workout,rep);
+      if(time!=null){
         const previous=timed.get(label);
-        if(!previous||rep.time_seconds<previous.seconds)timed.set(label,{label,seconds:rep.time_seconds,date:workout.date});
+        if(!previous||time<previous.seconds)timed.set(label,{label,seconds:time,date:workout.date});
         const dailyBest=series.days.get(workout.date);
-        series.days.set(workout.date,dailyBest==null?rep.time_seconds:Math.min(dailyBest,rep.time_seconds));
+        series.days.set(workout.date,dailyBest==null?time:Math.min(dailyBest,time));
         if(rep.timing_method!=='unknown'&&['acceleration','maximum_velocity','speed_endurance','competition'].includes(rep.intent)){
-          addDailyBest(trackDays,label,workout.date,rep.time_seconds,Math.min);
+          addDailyBest(trackDays,label,workout.date,time,Math.min);
         }
       }
       sprintSeries.set(key,series);
