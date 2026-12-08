@@ -1,0 +1,56 @@
+(function(){
+  'use strict';
+  const endpoint='/api/coach/progression-config';
+  const token=()=>{
+    try{return window.mwGetSessionToken?.()||JSON.parse((window.MWAccountStorage?.local||localStorage).getItem('mwSupabaseSession')||'null')?.access_token||''}catch{return ''}
+  };
+  const request=async(method='GET',body)=>{
+    const headers={Authorization:'Bearer '+token()};
+    if(body)headers['Content-Type']='application/json';
+    const response=await fetch(endpoint,{method,headers,body:body?JSON.stringify(body):undefined});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'Progression settings could not be loaded.');
+    return data;
+  };
+  const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const label={observation:'Observation Mode',guided_setup:'Guided Setup',coach_defined:'Coach-Defined Mode',mw_program:'MW 41-Week Program',external_companion:'External Companion'};
+  function card(){
+    const item=document.createElement('details');
+    item.className='tile coach-profile-section';
+    item.id='coachProgressionBackOffice';
+    item.innerHTML='<summary><b>PROGRESSION INTELLIGENCE</b></summary><div class="coach-profile-inner"><p>Choose how MW Dynasty should interpret team development. Your dashboards stay simple; detailed rules remain here in your coach settings.</p><label>Coaching mode<select id="coachProgressionMode"><option value="observation">Observation Mode — collect data without rating athletes</option><option value="guided_setup">Guided Setup — approve suggested checkpoints</option><option value="coach_defined">Coach-Defined Mode — use your own checkpoints and targets</option><option value="mw_program">MW 41-Week Program — use MW phase checkpoints</option><option value="external_companion">External Companion — track an outside program without changing it</option></select></label><p id="coachProgressionSummary" class="muted">Loading secure progression settings…</p><button class="action" id="saveCoachProgression">Save Progression Mode</button><div id="coachProgressionState" role="status" style="margin-top:8px"></div></div>';
+    return item;
+  }
+  async function hydrate(root){
+    const select=root.querySelector('#coachProgressionMode'),summary=root.querySelector('#coachProgressionSummary'),state=root.querySelector('#coachProgressionState'),button=root.querySelector('#saveCoachProgression');
+    try{
+      const data=await request();
+      const config=data.config||{};
+      select.value=data.mode||config.mode||'observation';
+      summary.textContent=data.persisted
+        ? (label[select.value]||select.value)+' is active. Version '+(data.version||1)+' is saved in the coach back office.'
+        : 'No team progression mode is saved yet. Observation Mode is active until you choose one.';
+      button.onclick=async()=>{
+        button.disabled=true;state.textContent='Saving…';
+        try{
+          config.mode=select.value;
+          config.status_policy=select.value==='observation'?'observe_only':'configured_targets_required';
+          const saved=await request('PUT',{config});
+          state.textContent='✓ Saved. '+(label[saved.mode]||saved.mode)+' is now active.';
+          summary.textContent=(label[saved.mode]||saved.mode)+' is active. Version '+saved.version+' is saved in the coach back office.';
+        }catch(error){state.textContent=error.message||'Could not save progression settings.'}
+        finally{button.disabled=false}
+      };
+    }catch(error){summary.textContent='Progression settings are unavailable right now. '+(error.message||'');}
+  }
+  function mount(){
+    const profile=document.getElementById('coachProfileState');
+    if(!profile||document.getElementById('coachProgressionBackOffice'))return;
+    const item=card();
+    const calendar=document.getElementById('seasonCalendarSettings');
+    if(calendar)calendar.before(item);else profile.closest('.page-wrap')?.appendChild(item);
+    hydrate(item);
+  }
+  new MutationObserver(mount).observe(document.documentElement,{childList:true,subtree:true});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+})();
