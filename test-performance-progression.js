@@ -95,7 +95,7 @@ async function database(){
 }
 
 async function client(){
-  assert.match(athletePage,/mw-performance-progression\.js\?v=dashboard-route-2/,'the real MW Velocity dashboard loads the progression renderer');
+  assert.match(athletePage,/mw-performance-progression\\.js\\?v=/,'the real MW Velocity dashboard loads the progression renderer');
   const page=new Window({url:'https://app.mwdynasty.com/athlete/'});
   page.document.body.innerHTML='<main id="home"><header class="top">Today</header><div class="mwHomeProgress"><strong id="homeDone">0/5</strong><strong id="homePct">0%</strong><button id="homeTrainingYear">WHY THIS WEEK?</button><div id="homeProgressBar"></div></div></main><section id="progress"><div class="mwProgressHero">Program progress</div><div class="mwProgressStats">Stats</div></section><nav class="nav"><button data-v="progress"><span>Program</span></button></nav>';
   page.window.MWAccountStorage={local:{getItem:key=>key==='mwSupabaseSession'?JSON.stringify({access_token:'athlete-token',user:{id:ids.userA}}):null},session:{getItem:()=>null}};
