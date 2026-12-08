@@ -18,6 +18,8 @@ const round=(n,d=1)=>Number.isFinite(n)?Number(n.toFixed(d)):null;
 function sprintEventProgression(rows,athleteId){
   const groups=new Map();
   for(const row of (rows||[]).filter(x=>x.athlete_id===athleteId)){
+    const approval=String(row.verification_status||row.benchmark_status||row.mark_type||'').toLowerCase();
+    if(row.verified!==true && !['approved','coach_approved','verified','official','confirmed'].includes(approval))continue;
     const value=Number(row.time_seconds),date=String(row.date_recorded||'').slice(0,10),event=String(row.event||'').trim(),timing=String(row.timing_method||'unspecified').toLowerCase();
     if(!event||!date||!Number.isFinite(value)||value<=0)continue;
     const key=event.toLowerCase()+'|'+timing;
