@@ -68,6 +68,7 @@ workflows:
       - $HOME/Library/Developer/Xcode/DerivedData/**/Build/Products/Debug-iphonesimulator/*.app
 
 
+  # Production TestFlight release from live PR #274/#275 line (commit 47054ec).
   ios-signed-build:
     name: MW Dynasty iOS V3.0.17 Signed IPA
     instance_type: mac_mini_m2
