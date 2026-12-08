@@ -138,7 +138,7 @@ async function client(){
   assert.equal(calls.length,2);
   assert.match(section.textContent,/WEIGHTLIFTING PROGRESSION/);
   assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
-  assert.match(section.textContent,/SPRINT PERSONAL RECORDS/);
+  assert.match(section.textContent,/SPRINT PERFORMANCE RECORDS/);
   assert.match(section.textContent,/100m: 11\.80s/);
   assert.match(section.textContent,/400m: 52\.40s/,'all saved sprint events, including 400m, are shown');
   assert.match(section.textContent,/electronic · Verified/);
