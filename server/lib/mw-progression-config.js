@@ -89,6 +89,7 @@ function isStrengthBenchmark(record) {
 }
 
 function independentAthleteRecord(record) {
+  if (record?.coach_connected === true || record?.approval_required === true) return false;
   if (record?.coach_connected === false || record?.approval_required === false) return true;
   const source = normalizedSource(record?.source || record?.record_source || record?.entry_source);
   return source === 'athlete' || source === 'athlete_recorded' || source === 'athlete_reported' || source === 'coach_mus';
