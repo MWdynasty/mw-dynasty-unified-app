@@ -1,4 +1,5 @@
 'use strict';
+const {isSprintBenchmark,graphKey}=require('./mw-progression-config');
 function recoveredTime(workout,rep){
   if(rep.time_seconds!=null&&Number.isFinite(Number(rep.time_seconds))&&Number(rep.time_seconds)>0)return Number(rep.time_seconds);
   const text=String(workout.summary||'');
@@ -23,9 +24,16 @@ function changes(groups,unit){
   }
   return comparisons.sort((a,b)=>a.label.localeCompare(b.label));
 }
+function timeForRecord(workout,rep){
+  if(rep.time_seconds!=null&&Number.isFinite(Number(rep.time_seconds))&&Number(rep.time_seconds)>0)return Number(rep.time_seconds);
+  const text=String(workout.summary||''),distance=String(Number(rep.distance_m));
+  const direct=new RegExp('\\\\b'+distance+'\\\\s*(?:m|meters?)?\\\\s*(?:in|at|=|ran|run)\\\\s*(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*(?:s|sec|secs|seconds?)?\\\\b','i').exec(text);
+  const reverse=new RegExp('\\\\b(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*(?:s|sec|secs|seconds?)\\\\s*(?:for|in)\\\\s*'+distance+'\\\\s*(?:m|meters?)?\\\\b','i').exec(text);
+  const value=Number(direct?.[1]||reverse?.[1]);return Number.isFinite(value)&&value>0?value:null;
+}
 function companionEvidence(history){
   const days=new Set(),timed=new Map(),trackDays=new Map(),liftDays=new Map();
-  const sprintSeries=new Map(),strengthSeries=new Map();
+  const sprintSeries=new Map(),benchmarkSeries=new Map(),strengthSeries=new Map();
   let distance=0,sets=0;
   for(const workout of history){
     days.add(workout.date);
@@ -42,10 +50,19 @@ function companionEvidence(history){
     for(const rep of workout.details.reps){
       distance+=rep.distance_m;
       const key=[rep.distance_m,rep.timing_method,rep.intent].join('|');
-      const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map()};
+      const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'workload',benchmark_eligible:false};
       series.attempts++;
+      const benchmark=isSprintBenchmark({...rep,time_seconds:timeForRecord(workout,rep)});
+      if(benchmark){
+        const benchmarkKey=graphKey({...rep,time_seconds:timeForRecord(workout,rep)});
+        const approved=benchmarkSeries.get(benchmarkKey)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'benchmark',benchmark_eligible:true};
+        approved.attempts++;
+        const benchmarkTime=timeForRecord(workout,rep);
+        if(benchmarkTime!=null){const prior=approved.days.get(workout.date);approved.days.set(workout.date,prior==null?benchmarkTime:Math.min(prior,benchmarkTime));}
+        benchmarkSeries.set(benchmarkKey,approved);
+      }
       const label=rep.distance_m+' m · '+rep.timing_method+' timing · '+rep.intent;
-      const time=recoveredTime(workout,rep);
+      const time=timeForRecord(workout,rep);
       if(time!=null){
         const previous=timed.get(label);
         if(!previous||time<previous.seconds)timed.set(label,{label,seconds:time,date:workout.date});
@@ -63,6 +80,7 @@ function companionEvidence(history){
     fastestRecorded:[...timed.values()].sort((a,b)=>a.label.localeCompare(b.label)),
     trackChanges:changes(trackDays,'s'),strengthChanges:changes(liftDays,'load'),
     sprintProgression:[...sprintSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.distance_m-b.distance_m||a.intent.localeCompare(b.intent)||a.timing_method.localeCompare(b.timing_method)),
+    benchmarkProgression:[...benchmarkSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.distance_m-b.distance_m||a.intent.localeCompare(b.intent)),
     strengthProgression:[...strengthSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.exercise.localeCompare(b.exercise)||a.reps-b.reps||a.unit.localeCompare(b.unit)),
     source:'Athlete-confirmed external practice'};
 }
