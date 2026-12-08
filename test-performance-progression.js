@@ -157,7 +157,7 @@ async function client(){
   assert.match(section.textContent,/5 workouts completed/);
   assert.match(section.textContent,/3 of 41 program weeks/);
   const selects=section.querySelectorAll('select');
-  assert.equal(selects.length,5,'sprint purpose, distance, and period plus strength exercise and period are selectable');
+  assert.equal(selects.length,8,'sprint and strength controls plus the athlete benchmark entry fields are selectable');
   selects[0].value='tempo';selects[0].dispatchEvent(new page.Event('change'));
   assert.doesNotMatch(section.textContent,/First 14\.00s · Latest 13\.80s/,'tempo times never become a maximum-speed improvement claim');
   assert.match(section.textContent,/For tempo, follow the workout’s pace or skill goal—fastest is not always best/);
