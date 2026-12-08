@@ -120,7 +120,6 @@ module.exports=async(req,res)=>{
       const planIds=[...new Set(states.map(x=>x.season_plan_id).filter(Boolean))];
       const plans=planIds.length?await rest(`athlete_season_plans?select=id,athlete_id,source_week_map,phase_plan,plan_status,season_type,season_length_weeks,season_start_date,primary_peak_date&id=in.${inList(planIds)}`,c.token):[];
       const planMap=new Map(plans.map(plan=>[plan.id,plan]));
-      const localCalendar=localCalendarDate(new Date(),clientTimeZone);
       const athleteMeta=new Map();
       for(const x of results){
         const athleteId=cleanId(x.athleteId),programWeek=Number(x.programWeek),programDay=Number(x.programDay),sourceProgramWeek=Number(x.sourceProgramWeek||programWeek),distanceM=x.distanceM==null?null:Number(x.distanceM),workoutKey=String(x.workoutKey||''),seasonPlanId=cleanId(x.seasonPlanId);
@@ -131,9 +130,12 @@ module.exports=async(req,res)=>{
         if(x.workoutCycleId&&cleanId(x.workoutCycleId)!==currentCycle)return res.status(409).json({error:'Practice training cycle changed. Reload the roster.',code:'workout_scope_changed'});
         // Old clients may omit plan metadata. A supplied plan must still match the database.
         if(seasonPlanId&&seasonPlanId!==currentPlan)return res.status(409).json({error:'Practice season changed. Reload the roster.',code:'workout_scope_changed'});
-        const livePosition=programPosition(state,currentPlan?planMap.get(currentPlan)||null:null,localCalendar);
-        if(role==='coach'&&Number(livePosition.week)!==programWeek)return res.status(409).json({error:'Practice session no longer matches the athlete current week',code:'workout_scope_changed'});
-        if(role==='coach'&&programDay!==Number(livePosition.day||localProgramDay))return res.status(409).json({error:'Practice session no longer matches today in the coach local timezone',code:'workout_day_changed'});
+        // The athlete program state is the source of truth. Do not derive the active
+        // workout from the calendar here: an athlete may have an incomplete workout
+        // carried forward from an earlier training day, and Coach Save must complete
+        // that exact assigned workout.
+        if(role==='coach'&&Number(state.current_week)!==programWeek)return res.status(409).json({error:'Practice session no longer matches the athlete active workout. Reload the roster.',code:'workout_scope_changed'});
+        if(role==='coach'&&Number(state.current_day)!==programDay)return res.status(409).json({error:'Practice session no longer matches the athlete active workout day. Reload the roster.',code:'workout_day_changed'});
         let identity;
         try{identity=WorkoutIdentity.create({athleteId,seasonPlanId:currentPlan,workoutCycleId:currentCycle,week:programWeek,day:programDay})}catch(e){return res.status(400).json({error:e.message})}
         if(!WorkoutIdentity.acceptsInput(workoutKey,identity))return res.status(400).json({error:'Practice workout identity does not match the athlete current season/workout'});
