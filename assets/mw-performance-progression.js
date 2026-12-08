@@ -167,15 +167,16 @@
   }
   function renderPersonalRecords(parent,rows){
     var section=node('section',null,'mwpi-personal-records');
-    section.appendChild(node('h3','SPRINT PERSONAL RECORDS'));
-    var items=(rows||[]).filter(function(row){return Number(row.time_seconds)>0}).map(function(row){
+    section.appendChild(node('h3','APPROVED SPRINT BENCHMARKS'));
+    var approved=(rows||[]).filter(function(row){return row.verified===true});
+    var items=approved.filter(function(row){return Number(row.time_seconds)>0}).map(function(row){
       var text=String(row.event||'Sprint')+': '+number(row.time_seconds,2)+'s';
       if(row.date_recorded){var dateText=String(row.date_recorded),recorded=/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)?new Date(dateText+'T00:00:00'):new Date(dateText);text+=' · '+recorded.toLocaleDateString();}
       if(row.timing_method)text+=' · '+String(row.timing_method).replace(/_/g,' ');
       text+=' · '+(row.verified===true?'Verified':'Athlete recorded');
       return text;
     });
-    section.appendChild(node('p',items.length?items.join('  |  '):'No sprint personal records saved yet.','mwpi-result'));
+    section.appendChild(node('p',items.length?items.join('  |  '):'No approved sprint benchmarks yet. Your saved running times remain in training history until they are verified or coach-approved.','mwpi-result'));
     parent.appendChild(section);
   }
   function eventDate(row){
@@ -287,9 +288,10 @@
     renderDataStatus(content,sprint,strength);
     renderJourney(content,sprint.concat(strength));
     renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
-    renderPersonalRecords(content,data.personal_records);
+    var approvedPersonalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.verified===true});
+    renderPersonalRecords(content,approvedPersonalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
-    renderEventProgressions(content,data.personal_records);
+    renderEventProgressions(content,approvedPersonalRecords);
     renderStartsAccelerationProgressions(content,sprint);
     var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
     var speedGroups=new Map();
