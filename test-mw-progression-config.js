@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {
-  PHASES,PROGRESSION_MODES,phaseForWeek,isSprintBenchmark,isStrengthBenchmark,classifyRecord,benchmarkStatus,graphEligible
+  PHASES,PROGRESSION_MODES,phaseForWeek,isSprintBenchmark,isStrengthBenchmark,classifyRecord,benchmarkStatus,graphEligible,defaultProgressionConfig,validateProgressionConfig
 }=require('./server/lib/mw-progression-config');
 
 assert.equal(phaseForWeek(1).code,'foundation');
@@ -10,6 +10,12 @@ assert.equal(phaseForWeek(31).code,'competition');
 assert.equal(phaseForWeek(41).code,'peak');
 
 assert.equal(PROGRESSION_MODES.coach_defined,'coach_defined');
+const observation=defaultProgressionConfig();
+assert.equal(observation.mode,'observation');
+assert.equal(observation.status_policy,'observe_only');
+assert.equal(observation.benchmark_windows.length,7);
+assert.equal(validateProgressionConfig(observation).valid,true);
+assert.equal(validateProgressionConfig({...observation,mode:'made_up'}).valid,false);
 assert.deepEqual(PHASES.foundation.checkpoints,['baseline','foundation_exit']);
 assert.equal(isSprintBenchmark({distance_m:100,time_seconds:12,intent:'competition'}),true);
 assert.equal(graphEligible({distance_m:100,time_seconds:12,intent:'competition',source:'athlete_recorded',coach_connected:false}),true);
