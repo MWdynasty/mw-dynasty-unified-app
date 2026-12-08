@@ -19,6 +19,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var motion3DPreview: ARSCNView?
     private var pushTokenObserver: NSObjectProtocol?
     private var appActiveObserver: NSObjectProtocol?
+    private var appInactiveObserver: NSObjectProtocol?
+    private var lastResignDate: Date?
 
     private let voiceEngine = AVAudioEngine()
     private var voiceRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -121,12 +123,23 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             guard let token = note.object as? String, !token.isEmpty else { return }
             self?.sendPushTokenToWeb(token)
         }
+        appInactiveObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.lastResignDate = Date()
+        }
         appActiveObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.recoverWebViewAfterActivation()
+            guard let self else { return }
+            let inactiveFor = self.lastResignDate.map { Date().timeIntervalSince($0) } ?? 0
+            self.lastResignDate = nil
+            guard inactiveFor >= 8 else { return }
+            self.recoverWebViewAfterActivation()
         }
 
         let config = WKWebViewConfiguration()
@@ -725,6 +738,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         transactionUpdatesTask?.cancel()
         if let observer = pushTokenObserver { NotificationCenter.default.removeObserver(observer) }
         if let observer = appActiveObserver { NotificationCenter.default.removeObserver(observer) }
+        if let observer = appInactiveObserver { NotificationCenter.default.removeObserver(observer) }
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwPermissions")
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwPurchase")
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "mwRestorePurchase")
