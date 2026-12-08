@@ -162,7 +162,7 @@ body:has(.membership-card) .footer{border-top:1px solid var(--mwp-line)!importan
 .mwPathwayBar strong{font:750 17px/1.4 system-ui;color:#f6f3ec}
 .mwPathwayBar button{margin:0;width:auto;min-height:44px;padding:9px 14px;background:#27231a;border:1px solid #826c41;border-radius:10px;color:#f5d693;font:700 13px/1.25 system-ui;cursor:pointer}
 .mwPathwayBar button:focus-visible,#practiceDates button:focus-visible{outline:2px solid #f5d693;outline-offset:3px}
-#home .mwPerformanceHero{min-height:0;align-items:center;border-radius:18px;padding:clamp(20px,4vw,34px);background:linear-gradient(90deg,#101214 14%,rgba(13,15,16,.92) 42%,rgba(10,12,13,.47) 70%,rgba(10,12,13,.22)),url("/athlete/mw-athlete-crouch-clean.jpg") right 30% / auto 175% no-repeat,#111416}
+#home .mwPerformanceHero{min-height:0;align-items:center;border-radius:18px;padding:clamp(20px,4vw,34px);background:linear-gradient(90deg,#101214 12%,rgba(13,15,16,.92) 44%,rgba(10,12,13,.52) 72%,rgba(10,12,13,.26)),url("/athlete/mw-athlete-crouch-clean.jpg") 72% center / cover no-repeat,#111416}
 #home .mwPerformanceHeroCopy{max-width:100%}
 #home .mwPerformanceHero h1{font:750 clamp(32px,6vw,54px)/1.03 system-ui;letter-spacing:-.05em!important;max-width:13ch}
 #home .mwPerformanceHero p{color:#e3e4e5;margin:8px 0}
@@ -176,4 +176,5 @@ body:has(.membership-card) .footer{border-top:1px solid var(--mwp-line)!importan
 #homeProgressBar{display:block;width:0;height:100%;background:#e4bf72}
 #practiceDates{display:flex;gap:8px;flex-wrap:wrap}
 #practiceDates button{width:auto;min-height:44px;margin:0;background:#171c21;color:#f4d38a;border:1px solid #625946;font-size:14px}
-@media(max-width:480px){.mwPathwayBar{padding:10px 12px}.mwEvolveCommand:has(#evolvePathwayBar){padding:0}#home .mwPerformanceHero{background-size:auto,auto 150%}#home .mwPerformanceHeroActions button{padding:10px 12px}}
+@media(max-width:700px){#home .mwPerformanceCommand{padding-bottom:calc(128px + env(safe-area-inset-bottom))}#home .mwPerformanceHero{min-height:392px;align-items:flex-start;background-position:center,68% center,center;background-size:auto,cover,auto}.mwTodayPanel{scroll-margin-bottom:calc(128px + env(safe-area-inset-bottom))}}
+@media(max-width:480px){.mwPathwayBar{padding:10px 12px}.mwEvolveCommand:has(#evolvePathwayBar){padding:0}#home .mwPerformanceHero{background-position:center,64% center,center;background-size:auto,cover,auto}#home .mwPerformanceHeroActions button{padding:10px 12px}}
