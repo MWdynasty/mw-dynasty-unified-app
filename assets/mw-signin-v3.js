@@ -75,7 +75,7 @@
       if (document.querySelector('#mwAthleteLoginForm')?.dataset.mwAuthOwner === 'shell') return;
       if (document.querySelector('script[data-mw-athlete-auth]')) return;
       const script = document.createElement('script');
-      script.src = '/assets/mw-athlete-auth-v1.js?v=20261202-dashboard-handoff';
+      script.src = '/assets/mw-athlete-auth-v1.js?v=20261208-session-recovery-2';
       script.async = false;
       script.dataset.mwAthleteAuth = '1';
       (document.head || document.documentElement).appendChild(script);
