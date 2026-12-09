@@ -21,7 +21,7 @@
       <div class="mwHeatClocks"><div><span>REP STOPWATCH</span><strong id="heatClock">00.00</strong><small id="heatClockState">Loading athletes…</small></div><div id="heatRestPanel"><span>REST COUNTDOWN</span><strong id="heatRestClock">01:30</strong><small id="heatRestState" role="status">READY BETWEEN REPS</small><div><button class="back" id="heatRestToggle">START REST</button><button class="back" id="heatRestReset">RESET REST</button></div></div></div>
       <div class="mwHeatStartRow"><button class="action" id="heatStart" disabled>START REP</button><button class="back" id="heatStop" disabled>STOP CLOCK</button></div>
       <div id="heatLanes" class="mwHeatLanes"></div>
-      <div class="mwHeatPrimary"><button class="action" id="heatNext" disabled>NEXT REP</button><button class="action" id="heatSave" disabled>FINISH & SAVE</button></div>
+      <div class="mwHeatPrimary"><button class="action" id="heatNext" disabled>NEXT REP</button><button class="action" id="heatSave" disabled>FINISH & SAVE</button></div><p id="heatSaveStatus" role="status" aria-live="polite" style="margin:8px 0;overflow-wrap:anywhere"></p>
       <details class="mwHeatMore"><summary>Corrections</summary><div><button class="back" id="heatUndo">UNDO LAST FINISH</button><button class="back" id="heatDNF">DID NOT FINISH</button><button class="back" id="heatManual">ENTER A TIME</button></div></details>
       </section>
       <details class="mwHeatPlan"><summary>Today’s workout</summary><div id="practiceTodayPlan"></div></details>
@@ -40,7 +40,7 @@
     let restored;
     try{restored=JSON.parse((root.MWAccountStorage?.local||localStorage).getItem(storageKey)||'null')}catch{}
     model=new root.MWPracticeHeats.Session({coachId:uid,date:today,draft:restored});
-    const notice=text=>{if(panel.isConnected)find('heatStatus').textContent=text;};
+    const notice=text=>{if(panel.isConnected){find('heatStatus').textContent=text;const status=find('heatSaveStatus');if(status)status.textContent=text;}};
     const guide=text=>{if(narratorMode==='workout'&&document.visibilityState!=='hidden'&&!narrator.speak(text))notice('Workout voice is unavailable on this device. Timing controls still work.');};
     const persist=()=>{try{(root.MWAccountStorage?.local||localStorage).setItem(storageKey,JSON.stringify({...model.snapshot(),...(d.customProgram?{customWorkoutKey:customSelection?.key||restored?.customWorkoutKey}: {})}));persistError=false}catch{persistError=true;notice('Device storage is unavailable. Keep this page open until you save.')}};
     const h=()=>model.heats[model.active];
@@ -209,13 +209,13 @@
       find('heatManualSave').onclick=()=>{const id=find('heatManualAthlete').value,seconds=Number(find('heatManualSeconds').value);if(!(seconds>0)){find('heatManualError').textContent='Enter a positive time.';return}finish(id,{...pace(seconds,id),manualSeconds:seconds,resultStatus:'manual'});const r=h().repResults.find(x=>x.athleteId===id);if(r)r.ms=seconds*1000;persist();render();document.getElementById('mwModal')?.remove()};
     };
     find('heatSave').onclick=async()=>{
-      if(saving)return;let batches;try{batches=model.toSave()}catch(err){notice(err.message);return}if(!batches.length)return;
+      if(saving)return;let batches;try{batches=model.toSave()}catch(err){notice(err.message);return}if(!batches.length){notice('No unsaved repetitions found.');return;}
       saving=true;persist();render();let saved=0,warnings=0;
       try{for(const {heat,results} of batches){
         const body={sessionId:heat.sessionId,clientTimeZone:d.mwClientTimeZone(),results:results.map(x=>({athleteId:x.athleteId,assignmentId:x.assignmentId,customSessionId:x.customSessionId,revision:x.revision,blockIndex:x.blockIndex,sessionDate:model.date,division:x.division,groupName:x.groupName,laneNumber:x.laneNumber,repNumber:x.repNumber,timeSeconds:x.ms/1000,targetSeconds:x.targetSeconds,targetMinSeconds:x.targetMinSeconds,targetMaxSeconds:x.targetMaxSeconds,actualRestSeconds:x.actualRestSeconds,timingSource:x.resultStatus==='manual'?'manual':'coach',resultStatus:x.resultStatus||'finished',paceStatus:x.paceStatus,mwIntent:x.mwIntent,mwInterpretation:x.mwInterpretation,prescribedReps:x.reps,programWeek:x.week,programDay:x.day,sourceProgramWeek:x.sourceWeek,workoutKey:x.workoutKey,distanceM:x.distance,seasonPlanId:x.seasonPlanId||null,workoutCycleId:x.workoutCycleId||null}))};
         notice('Saving '+heat.groupName+' · Heat '+heat.heatNumber+'…');
         const custom=results.every(x=>x.custom);if(custom)body.action='practice';
-        const response=await fetch(custom?'/api/coach/custom-program':'/api/coach/practice-timing',{method:'POST',headers:{Authorization:'Bearer '+d.mwSessionToken(),'Content-Type':'application/json'},body:JSON.stringify(body)}),receipt=await response.json().catch(()=>({}));if(!response.ok||receipt.ok!==true)throw Error(receipt.error||'Practice save failed');
+        const response=await fetch(custom?'/api/coach/custom-program':'/api/coach/practice-timing',{method:'POST',headers:{Authorization:'Bearer '+d.mwSessionToken(),'Content-Type':'application/json'},body:JSON.stringify(body),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(25000):undefined}),receipt=await response.json().catch(()=>({}));if(!response.ok||receipt.ok!==true)throw Error(receipt.error||'Practice save failed');
         model.receipt(heat.key);if(custom)for(const x of results)customComplete.add(x.athleteId);persist();saved+=Number(receipt.count)||results.length;warnings+=(receipt.intelligenceWarnings||[]).length;
       }
       // The atomic API receipt confirms coach timing, athlete reps, and completion together.
