@@ -105,7 +105,7 @@ Deno.serve(async(req:Request)=>{
         if(d?.ok!==true||String(d?.task_id||"")!==String(task.id))throw new Error("Worker result identity or success flag invalid");
         let disposition=dispositions.includes(String(d?.disposition))?String(d.disposition):"blocked_evidence";
         const answer=typeof d?.answer==="string"?d.answer.trim():"";
-        const requiredReview=["urgent","high"].includes(String(task.priority||""))||String(task.source||"")==="system_signal";
+        const requiredReview=["urgent","high"].includes(String(task.priority||""))||String(task.source||"")==="system_signal"||/\b(standardiz\w*|orchestrat\w*|continuous improvement|business development|operating procedure|SOP)\b/i.test(String(task.title||"")+" "+String(task.description||""));
         const validReview=d?.review?.approved===true&&typeof d?.review?.reviewer_code==="string"&&d.review.reviewer_code.trim().length>0&&d.review.reviewer_code!==item?.agent?.code;
         if(disposition==="completed_internal"&&(!answer||(requiredReview&&!validReview)||d?.review?.approved===false))disposition="blocked_evidence";
         const recorded=await rpc("mw_autonomy_record_task_result",{
