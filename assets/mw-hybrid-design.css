@@ -454,3 +454,18 @@ body.mw-hybrid-coach #app .coach-mus-guide-step em {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
   }
 }
+/* Current athlete home has a single command wrapper, not legacy grid cards. */
+@media (min-width:600px) {
+  html body.mw-hybrid-athlete.mw-auth-ready main.app #home.view.active {
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-areas:none!important;
+  }
+  html body.mw-hybrid-athlete.mw-auth-ready main.app #home.view.active > .mwPerformanceCommand {
+    grid-column:1 / -1!important;
+    grid-area:auto / 1 / auto / -1!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+}
