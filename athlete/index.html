@@ -2502,6 +2502,7 @@ if($('#replayTour'))$('#replayTour').onclick=()=>startQuickStart(true);
 const DEFAULT_PREFS={voiceSpeed:'1',voiceMode:'fast',autoVoice:'off',workoutReminders:'on',meetReminders:'on',messageAlerts:'on'};
 function getPrefs(){return {...DEFAULT_PREFS,...JSON.parse(window.MWAccountStorage.local.getItem('mwPrefs')||'{}'),autoVoice:'off'}}
 let mwCompletionCache={};
+let mwSharedCurrentWeekCompleted=0;
 let mwWorkoutStatusCache={};
 let mwSessionRpeCache={};
 let mwPaceCheckCache={};
@@ -2672,9 +2673,12 @@ function rowsToCompletion(rows){
 }
 async function loadWorkoutCompletions(){
   const aid=completionAthleteId();if(!aid)return;
-  const planId=activeSeasonPlanId(),cycleId=activeWorkoutCycleId(),scope=planId?'&season_plan_id=eq.'+encodeURIComponent(planId):'&season_plan_id=is.null'+(cycleId?'&workout_cycle_id=eq.'+encodeURIComponent(cycleId):'&workout_cycle_id=is.null');
-  const r=await fetch(MW_SB_URL+'/rest/v1/workout_completions?athlete_id=eq.'+encodeURIComponent(aid)+scope+'&select=athlete_id,program_week,program_day,workout_key,completion_status,session_rpe,pace_check_status,pace_reps_total,pace_reps_hit,performance_checked_at,completed_at,scheduled_date,started_at,last_activity_at,completed_late,season_plan_id,workout_cycle_id,source_program_week',{headers:completionHeaders({'Accept':'application/json'}),cache:'no-store'});
+  // Read the athlete's own saved completions across coach and personal plan contexts.
+  // The identity filter below still protects the active program; this extra count keeps
+  // the home "sessions this week" display aligned with a coach-saved practice.
+  const r=await fetch(MW_SB_URL+'/rest/v1/workout_completions?athlete_id=eq.'+encodeURIComponent(aid)+'&select=athlete_id,program_week,program_day,workout_key,completion_status,session_rpe,pace_check_status,pace_reps_total,pace_reps_hit,performance_checked_at,completed_at,scheduled_date,started_at,last_activity_at,completed_late,season_plan_id,workout_cycle_id,source_program_week',{headers:completionHeaders({'Accept':'application/json'}),cache:'no-store'});
   const rows=await r.json().catch(()=>[]);if(!r.ok)throw new Error(rows?.message||'Could not load workout completion history.');
+  mwSharedCurrentWeekCompleted=sharedCurrentCalendarWeekCount(rows);
   mwCompletionCache=rowsToCompletion(rows);mwCompletionLoaded=true;
 }
 async function paceRepTotalForWorkout(w,d){
@@ -2732,6 +2736,18 @@ document.getElementById('paceBack')?.addEventListener('click',()=>{document.getE
 document.getElementById('mwPaceModal')?.addEventListener('click',e=>{if(e.target?.id==='mwPaceModal')closePaceCheckin()});
 function weekDone(w){const c=getCompletion()[String(w)]||{};return [1,2,3,4,5].every(i=>!!c['s'+i])}
 function completedCount(){const c=getCompletion();return Object.values(c).reduce((n,w)=>n+Object.values(w).filter(Boolean).length,0)}
+function sharedCurrentCalendarWeekCount(rows){
+  const now=new Date(),start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-start.getDay());
+  const end=new Date(start);end.setDate(end.getDate()+7);
+  const seen=new Set();
+  for(const row of (Array.isArray(rows)?rows:[])){
+    if(String(row?.completion_status||'')!=='completed')continue;
+    const raw=row.completed_at||row.scheduled_date||row.last_activity_at;if(!raw)continue;
+    const date=new Date(raw);if(!Number.isFinite(date.getTime())||date<start||date>=end)continue;
+    seen.add(String(row.workout_key||'')+'|'+String(raw).slice(0,10));
+  }
+  return seen.size;
+}
 function weeksComplete(){let n=0;for(let w=1;w<=41;w++)if(weekDone(w))n++;return n}
 function scheduledWeek(){const p=getProfile();const start=Number(p.startWeek||p.entryAssessment?.assignedWeek||1);const d=p.startDate?new Date(p.startDate+'T00:00:00'):new Date();const days=Math.max(0,Math.floor((Date.now()-d.getTime())/86400000));return Math.min(41,start+Math.floor(days/7))}
 function unlockedThrough(){const p=getProfile();const seasonWeek=Number(mwSeasonCalendar?.week);return Math.max(1,Math.min(41,Number.isFinite(seasonWeek)&&seasonWeek>0?seasonWeek:Number(p.week||scheduledWeek()||p.startWeek||1)))}
@@ -2936,7 +2952,7 @@ function renderVelocityInsights(w,wc){
    return '<div class="mwVelocityWeekColumn" aria-label="Week '+week+': '+n+' of 5 sessions"><b>'+n+'/5</b><div class="mwVelocityWeekPillar"><i style="height:'+(n/5*100)+'%"></i></div><small>W'+week+'</small></div>';
  }).join('');
 }
-function renderProgressUI(){const p=getProfile(),w=advanceCurrentWeek(),total=completedCount(),wc=(getCompletion()[String(w)]||{}),weekN=Object.values(wc).filter(Boolean).length,pct=Math.min(100,Math.round(total/(41*5)*100)),ready=mwCompletionLoaded;if($('#homeName'))$('#homeName').textContent=p.name||'Athlete';if($('#homeWeek'))$('#homeWeek').textContent=w;if($('#homeDone'))$('#homeDone').textContent=ready?weekN+'/5':'SYNCING';if($('#homePct'))$('#homePct').textContent=ready?pct+'%':'—';if($('#homeProgressBar'))$('#homeProgressBar').style.width=ready?pct+'%':'0';if($('#progressPct'))$('#progressPct').textContent=ready?pct+'%':'—';if($('#mwProgressRing'))$('#mwProgressRing').style.background=`conic-gradient(var(--gold) ${ready?pct:0}%,#17222c ${ready?pct:0}% 100%)`;if($('#progressBarFill'))$('#progressBarFill').style.width=ready?pct+'%':'0';if($('#progressHeadline'))$('#progressHeadline').textContent=`Week ${w} of 41`;if($('#progressStart'))$('#progressStart').textContent=p.startDate?new Date(p.startDate+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'—';if($('#progressCompleted'))$('#progressCompleted').textContent=ready?total:'—';if($('#progressWeeks'))$('#progressWeeks').textContent=ready?weeksComplete():'—';if($('#progressCurrentWeek'))$('#progressCurrentWeek').textContent='WEEK '+w;[['progressP60','p60'],['progressP100','p100'],['progressP150','p150'],['progressP200','p200'],['progressP300','p300'],['progressP400','p400'],['progressP500','p500']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.textContent=p[k]?Number(p[k]).toFixed(2):'—'});const pb=$('#progressChecklist');if(pb){pb.innerHTML='';for(let i=1;i<=5;i++){let r=document.createElement('div');r.className='mwWeekDot'+(ready&&wc['s'+i]?' done':'');r.innerHTML=`<i>${ready&&wc['s'+i]?'✓':i}</i><span>SESSION ${i}</span>`;pb.appendChild(r)}}renderWeightRoomProgressUI();renderVelocityInsights(w,wc)}
+function renderProgressUI(){const p=getProfile(),w=advanceCurrentWeek(),total=completedCount(),wc=(getCompletion()[String(w)]||{}),weekN=Math.max(Object.values(wc).filter(Boolean).length,Number(mwSharedCurrentWeekCompleted||0)),pct=Math.min(100,Math.round(Math.max(total,weekN)/(41*5)*100)),ready=mwCompletionLoaded;if($('#homeName'))$('#homeName').textContent=p.name||'Athlete';if($('#homeWeek'))$('#homeWeek').textContent=w;if($('#homeDone'))$('#homeDone').textContent=ready?weekN+'/5':'SYNCING';if($('#homePct'))$('#homePct').textContent=ready?pct+'%':'—';if($('#homeProgressBar'))$('#homeProgressBar').style.width=ready?pct+'%':'0';if($('#progressPct'))$('#progressPct').textContent=ready?pct+'%':'—';if($('#mwProgressRing'))$('#mwProgressRing').style.background=`conic-gradient(var(--gold) ${ready?pct:0}%,#17222c ${ready?pct:0}% 100%)`;if($('#progressBarFill'))$('#progressBarFill').style.width=ready?pct+'%':'0';if($('#progressHeadline'))$('#progressHeadline').textContent=`Week ${w} of 41`;if($('#progressStart'))$('#progressStart').textContent=p.startDate?new Date(p.startDate+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'—';if($('#progressCompleted'))$('#progressCompleted').textContent=ready?total:'—';if($('#progressWeeks'))$('#progressWeeks').textContent=ready?weeksComplete():'—';if($('#progressCurrentWeek'))$('#progressCurrentWeek').textContent='WEEK '+w;[['progressP60','p60'],['progressP100','p100'],['progressP150','p150'],['progressP200','p200'],['progressP300','p300'],['progressP400','p400'],['progressP500','p500']].forEach(([id,k])=>{const el=$('#'+id);if(el)el.textContent=p[k]?Number(p[k]).toFixed(2):'—'});const pb=$('#progressChecklist');if(pb){pb.innerHTML='';for(let i=1;i<=5;i++){let r=document.createElement('div');r.className='mwWeekDot'+(ready&&wc['s'+i]?' done':'');r.innerHTML=`<i>${ready&&wc['s'+i]?'✓':i}</i><span>SESSION ${i}</span>`;pb.appendChild(r)}}renderWeightRoomProgressUI();renderVelocityInsights(w,wc)}
 function renderProfileIdentity(){const p=getProfile(),first=(document.getElementById('name')?.value||p.name||'Athlete').trim(),last=(document.getElementById('profileLastName')?.value||'').trim(),events=(document.getElementById('profileEvents')?.value||'SPRINT PERFORMANCE').trim();const nm=document.getElementById('mwProfileDisplayName'),ev=document.getElementById('mwProfileEventLine'),mo=document.getElementById('mwProfileMonogram');if(nm)nm.textContent=(first+' '+last).trim();if(ev)ev.textContent=events||'SPRINT PERFORMANCE';if(mo)mo.textContent=((first[0]||'M')+(last[0]||'W')).toUpperCase()}
 document.querySelectorAll('.mwProfileSaveAlias').forEach(b=>b.onclick=()=>document.getElementById('save')?.click());
 ['name','profileLastName','profileEvents'].forEach(id=>document.getElementById(id)?.addEventListener('input',renderProfileIdentity));
@@ -3551,7 +3567,10 @@ async function loadSeasonCalendar(){
     const r=await fetch('/api/season-calendar',{cache:'no-store',headers:{Authorization:'Bearer '+tok,'X-MW-Time-Zone':(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{return'UTC'}})()}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Calendar unavailable');
     mwSeasonCalendar=d.calendar||null;
     if(mwSeasonCalendar){
-      const seasonWeek=Math.max(1,Math.min(41,Number(mwSeasonCalendar.week||1)));
+      // Account program state is authoritative. The calendar must never advance an athlete
+      // past the approved season length (which would reject strength saves).
+      const officialWeek=Number(window.mwGetRemoteProfile?.()?.authoritativeWeek||0);
+      const seasonWeek=Math.max(1,Math.min(41,Number.isFinite(officialWeek)&&officialWeek>0?officialWeek:Number(mwSeasonCalendar.week||1)));
       if(typeof mwRemoteProfile!=='undefined'&&mwRemoteProfile){
         mwRemoteProfile.week=String(seasonWeek);
         mwRemoteProfile.authoritativeWeek=String(seasonWeek);
@@ -4024,7 +4043,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     if(window.getProfile) window.getProfile=()=>({...mwRemoteProfile});
     else getProfile=()=>({...mwRemoteProfile});
 
-    try{activeMWWeek=(q='')=>{const m=String(q||'').match(/week\s*(\d{1,2})/i);if(m)return Math.max(1,Math.min(41,Number(m[1])));return Math.max(1,Math.min(41,Number(mwSeasonCalendar?.week||mwRemoteProfile.authoritativeWeek||mwRemoteProfile.week||1)))}}catch{}
+    try{activeMWWeek=(q='')=>{const m=String(q||'').match(/week\s*(\d{1,2})/i);if(m)return Math.max(1,Math.min(41,Number(m[1])));return Math.max(1,Math.min(41,Number(mwRemoteProfile.authoritativeWeek||mwRemoteProfile.week||mwSeasonCalendar?.week||1)))}}catch{}
     try{advanceCurrentWeek=()=>activeMWWeek()}catch{}
     try{unlockedThrough=()=>activeMWWeek()}catch{}
 
