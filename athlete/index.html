@@ -4327,20 +4327,20 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     window.mwCompanionCanEnroll=false;
     window.mwVelocityChosen=null;
     window.mwPathwayStatusFailed=false;
-    if(window.MW_COMPANION_ENABLED){
-      const current=await api('/api/companion',{cache:'no-store'}).catch(()=>{window.mwPathwayStatusFailed=true;return {};});
-      window.mwCompanionAvailable=current.available===true;
-      window.mwVelocityChosen=current.velocityChosen ?? null;
-      window.mwCompanionCanEnroll=current.canEnroll===true;
-      window.mwCompanionPathway=current.pathway;
-    }
-    for(let attempt=1;attempt<=3;attempt++){
-      try{d=await api('/api/me',{cache:'no-store'});break}catch(e){
+    const startupRead=(path,ms)=>api(path,{cache:'no-store',signal:AbortSignal.timeout(ms)});
+    const pathwayRequest=window.MW_COMPANION_ENABLED?startupRead('/api/companion',6000).catch(()=>{window.mwPathwayStatusFailed=true;return {};}):Promise.resolve({});
+    for(let attempt=1;attempt<=2;attempt++){
+      try{d=await startupRead('/api/me',8000);break}catch(e){
         const status=Number(e?.status||0);
-        if(attempt===3||!(status===0||status>=500))throw e;
-        await new Promise(r=>setTimeout(r,350*attempt));
+        if(attempt===2||!(status===0||status>=500))throw e;
+        await new Promise(r=>setTimeout(r,350));
       }
     }
+    const current=await pathwayRequest;
+    window.mwCompanionAvailable=current.available===true;
+    window.mwVelocityChosen=current.velocityChosen ?? null;
+    window.mwCompanionCanEnroll=current.canEnroll===true;
+    window.mwCompanionPathway=current.pathway;
     const companion=d.trainingPathway==='external_coach'||window.mwCompanionPathway==='external_coach';
     window.mwSharedAthleteView=null;
     if(companion){
@@ -4616,6 +4616,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',
       {
         method:'POST',
+        signal:AbortSignal.timeout(10000),
         headers:{
           'Content-Type':'application/json',
           'apikey':SUPABASE_KEY
