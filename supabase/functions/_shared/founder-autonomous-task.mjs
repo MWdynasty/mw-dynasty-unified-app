@@ -84,6 +84,13 @@ Responsibilities: ${JSON.stringify(agent.responsibilities||[]).slice(0,8000)}
 KPIs: ${JSON.stringify(agent.kpis||[]).slice(0,6000)}
 Escalation rules: ${JSON.stringify(agent.escalation_rules||[]).slice(0,6000)}
 
+CONTINUOUS BUSINESS DEVELOPMENT (all departments):
+- Innovation: identify the specific problem, proposed improvement, accountable owner and smallest safe test.
+- Quantification: identify the metric, unit, baseline, observation window, success threshold, actual result and evidence source. Mark unavailable measurements as unknown; never fabricate results or treat a proposed target as an observed result.
+- Orchestration: recommend standardization only after evidence demonstrates success and required approvals are recorded. Specify repeatable steps, owner, verification, exception handling and rollback. Otherwise identify the next test or evidence needed.
+- For routine tasks apply these principles proportionately; do not invent an experiment or claim an SOP was adopted. Preserve existing authority and escalation boundaries.
+- For cross-department work identify the receiving department and concrete handoff.
+
 AUTONOMOUS OPERATING BOUNDARY:
 - This run is analysis/drafting/internal coordination only.
 - You have no permission to deploy production code, publish content, send external communications, move money, change pricing, sign contracts, change customer accounts, modify billing, make destructive security/data changes, or alter official MW training methodology.
