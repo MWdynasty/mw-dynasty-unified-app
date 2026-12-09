@@ -1477,47 +1477,31 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
   }
   #entry.view.active{height:auto!important;max-height:none!important;overflow:visible!important;touch-action:pan-y!important}
 }
-/* Athlete Home is a command center, not a feed. On phone-sized screens it stays
-   pinned to one viewport while every other Athlete view keeps normal scrolling. */
+/* Home content can exceed one viewport. Keep navigation fixed, not the document. */
 @media (max-width:599px){
   html.mw-home-locked{
-    height:100dvh!important;
-    min-height:100dvh!important;
-    overflow:hidden!important;
-    overscroll-behavior:none!important;
+    height:auto!important;min-height:100%!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior-y:auto!important;
   }
   body.mw-auth-ready.mw-home-locked{
-    /* Keep Home stationary without fixing the document itself.
-       Fixed body on iOS can persist through the first auth-to-entry paint. */
-    position:relative!important;
-    inset:auto!important;
-    width:100%!important;
-    height:auto!important;
-    min-height:100dvh!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    overscroll-behavior-y:auto!important;
-    padding-bottom:0!important;
-    touch-action:pan-y!important;
-    -webkit-overflow-scrolling:touch!important;
+    position:relative!important;inset:auto!important;width:100%!important;
+    height:auto!important;min-height:100dvh!important;
+    overflow-x:hidden!important;overflow-y:visible!important;
+    padding-bottom:0!important;touch-action:pan-y!important;
   }
   body.mw-auth-ready.mw-home-locked .app{
-    height:100dvh!important;
-    min-height:0!important;
-    overflow:hidden!important;
-    padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
+    height:auto!important;max-height:none!important;min-height:100dvh!important;
+    overflow:visible!important;
+    padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
   }
   body.mw-auth-ready.mw-home-locked #home.view.active{
-    max-height:100%!important;
-    overflow:hidden!important;
-    overscroll-behavior:none!important;
+    height:auto!important;max-height:none!important;overflow:visible!important;
+    touch-action:pan-y!important;
   }
   body.mw-auth-ready.mw-home-locked #home .mwHomeMenu{
-    max-height:min(70dvh,520px);
-    overflow-y:auto;
-    overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch;
-    touch-action:pan-y!important;
+    max-height:min(70dvh,520px);overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y!important;
   }
 }
 </style>
