@@ -134,7 +134,7 @@ ${JSON.stringify(priorWork).slice(0,24000)}`;
     let finalOutput=usableOutput||'No usable autonomous work product was returned.';
     let review={reviewer_code:null,approved:true,notes:'Peer review not required for this routine task.'};
 
-    const needsPeerReview=['urgent','high'].includes(String(task.priority||''))||String(task.source||'')==='system_signal';
+    const needsPeerReview=['urgent','high'].includes(String(task.priority||''))||String(task.source||'')==='system_signal'||/\b(standardiz\w*|orchestrat\w*|continuous improvement|business development|operating procedure|SOP)\b/i.test(String(task.title||'')+' '+String(task.description||''));
     if(needsPeerReview){
       const reviewer=reviewerFor(task,agent);
       try{
