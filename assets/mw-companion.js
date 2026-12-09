@@ -216,7 +216,7 @@
     for(const w of entries){
       const row=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p'),numbers=document.createElement('p');
       title.textContent=w.date+' · '+w.details.category;
-      body.textContent=w.summary;numbers.textContent=describe(w.details)+' · Athlete reported · '+w.source;
+      body.textContent=w.summary;numbers.textContent=describe(w.details)+' · '+(w.evidenceLabel||'Athlete reported')+' · '+w.source;
       row.dataset.date=w.date;row.append(title,body,numbers);el('history').append(row);
     }
   }
@@ -330,10 +330,22 @@
   el('progressMonth').onchange=()=>{el('month').value=el('progressMonth').value;history().catch(error=>status(error.message));};
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
-    el('practiceFocus').hidden=pathway!=='external_coach';
-    el('evolvePathwayBar').hidden=!(available===true && pathway==='external_coach');
-    el('evolveSwitch').onclick=()=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),'external_coach');
-    for(const note of document.querySelectorAll('.locked'))note.hidden=pathway==='external_coach';
+    const coachConnected=pathway==='coach_connected';
+    const evolveActive=pathway==='external_coach'||coachConnected;
+    el('practiceFocus').hidden=!evolveActive;
+    el('evolvePathwayBar').hidden=!(available===true && evolveActive);
+    el('evolveSwitch').textContent=coachConnected?'Back to MW Velocity →':'Switch to Velocity →';
+    el('evolveSwitch').onclick=coachConnected?()=>location.assign('/athlete/'):()=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),'external_coach');
+    for(const note of document.querySelectorAll('.locked'))note.hidden=evolveActive;
+    if(coachConnected){
+      // The coach owns the plan. Evolve shows the same saved practice record,
+      // context, and progression without offering a competing workout editor.
+      for(const id of ['log','transition'])el(id).closest('section').hidden=true;
+      el('setup').hidden=false;
+      el('setupMessage').textContent='Your coach controls the training plan. This view shows the same saved practices, results, and development context they see.';
+      el('startCompanion').hidden=true;
+      return history().catch(()=>status('Coach-linked history could not load. Return to MW Velocity and reopen MW Evolve.'));
+    }
     if(pathway!=='external_coach'){
       const params=new URLSearchParams(location.search);
       if(!params.has('home')&&(!pathway||!params.has('history'))){location.replace('/athlete/');return;}

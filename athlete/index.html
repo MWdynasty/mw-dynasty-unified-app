@@ -3960,20 +3960,23 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     window.mwCoachConnected=d.coachRelationship?.connected===true;
     const modeButton=document.getElementById('changeTrainingMode');
     const companion=window.mwCompanionPathway==='external_coach' || d.trainingPathway==='external_coach';
+    // A connected athlete keeps access to MW Evolve as a coach-linked development view.
+    // It never changes the coach’s program or turns their workout into an athlete self-log.
+    const coachEvolve=hasAthlete && window.mwCoachConnected===true && window.mwCompanionAvailable;
     const canChoose=hasAthlete && window.mwCompanionAvailable && window.mwCompanionCanEnroll===true;
-    const canSwitch=canChoose || (hasAthlete && companion && window.mwCompanionAvailable);
+    const canSwitch=canChoose || (hasAthlete && companion && window.mwCompanionAvailable) || coachEvolve;
     document.getElementById('profileTrainingMode').hidden=!canSwitch;
-    document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':'MW Velocity';
+    document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':coachEvolve?'MW Velocity + MW Evolve':'MW Velocity';
     const pathwaySwitcher=document.getElementById('mwPathwaySwitcher');
     const pathwayCurrent=document.getElementById('mwPathwayCurrent');
     pathwaySwitcher.hidden=!(canSwitch || (hasAthlete && window.mwPathwayStatusFailed));
     pathwayCurrent.textContent=window.mwPathwayStatusFailed?'Couldn’t load pathways':companion?'MW Evolve':'MW Velocity';
     if(companion){document.querySelector('#athlete .mwProfileIdentity small').textContent='MW EVOLVE · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
     window.mwChooseTrainingMode=(current)=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),current);
-    const changePathway=()=>!companion && window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode(companion?'external_coach':'independent');
+    const changePathway=()=>coachEvolve?location.assign('/athlete/companion'):!companion && window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode(companion?'external_coach':'independent');
     modeButton.onclick=changePathway;
     const pathwayButton=document.getElementById('mwSwitchPathway');
-    pathwayButton.textContent=window.mwPathwayStatusFailed?'Retry':companion?'Switch to Velocity →':'Switch to Evolve →';
+    pathwayButton.textContent=window.mwPathwayStatusFailed?'Retry':coachEvolve?'Open MW Evolve →':companion?'Switch to Velocity →':'Switch to Evolve →';
     pathwayButton.onclick=window.mwPathwayStatusFailed?()=>location.reload():changePathway;
     document.getElementById('companionHistory').hidden=!window.mwCompanionAvailable;
     window.MWDiag?.snapshot({audience:'athlete',role,access_mode:String(featureAccess.access_mode||''),has_access:featureAccess.has_access===true,current_week:Number(officialWeek),program_status:String(ps.program_status||''),evaluation_complete:Boolean(ps.onboarding_assessment_completed_at)});

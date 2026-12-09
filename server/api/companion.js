@@ -1,7 +1,40 @@
 'use strict';
-const {authenticate,rpc} = require('../lib/mw-auth');
+const {authenticate,rpc,getAthleteContext,SUPABASE_URL,SUPABASE_KEY} = require('../lib/mw-auth');
 const {companionEnabled} = require('../lib/mw-companion-runtime');
 const {validateExternalWorkout} = require('../lib/mw-external-workout-validation');
+// Coach-linked athletes can see the same saved practice facts in MW Evolve.
+// The athlete JWT and row-level permissions remain the authority; this never exposes team data.
+async function coachLinkedHistory(token,month){
+  const context=await getAthleteContext({headers:{authorization:'Bearer '+token}});
+  const athleteId=context.athlete?.id;
+  if(!athleteId) throw Error('Athlete profile not found.');
+  const start=month+'-01';
+  const end=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),1)).toISOString().slice(0,10);
+  const headers={apikey:SUPABASE_KEY,Authorization:'Bearer '+token};
+  const read=async path=>{
+    const response=await fetch(SUPABASE_URL+'/rest/v1/'+path,{headers});
+    const data=await response.json().catch(()=>[]);
+    if(!response.ok) throw Error(data?.message||'Could not load coach-linked history.');
+    return data;
+  };
+  const encoded=encodeURIComponent(athleteId);
+  const [completions,reps]=await Promise.all([
+    read('workout_completions?athlete_id=eq.'+encoded+'&completion_status=eq.completed&scheduled_date=gte.'+start+'&scheduled_date=lt.'+end+'&select=workout_key,program_week,program_day,scheduled_date,completed_at,pace_reps_total,pace_reps_hit&order=scheduled_date.desc'),
+    read('athlete_practice_rep_results?athlete_id=eq.'+encoded+'&recorded_at=gte.'+start+'T00:00:00Z&recorded_at=lt.'+end+'T00:00:00Z&select=workout_key,distance_m,time_seconds,timing_source,mw_intent,recorded_at&order=recorded_at.asc')
+  ]);
+  const repsByWorkout=new Map();
+  for(const rep of reps){
+    if(!rep.workout_key) continue;
+    const rows=repsByWorkout.get(rep.workout_key)||[];
+    rows.push({distance_m:Number(rep.distance_m)||0,time_seconds:rep.time_seconds==null?null:Number(rep.time_seconds),recovery_seconds:null,timing_method:rep.timing_source||'unknown',intent:rep.mw_intent||'unknown'});
+    repsByWorkout.set(rep.workout_key,rows);
+  }
+  return completions.map(row=>{
+    const completed=Number(row.pace_reps_total)>0?' · '+Number(row.pace_reps_hit||0)+'/'+Number(row.pace_reps_total)+' pace reps saved':'';
+    return {id:row.workout_key,date:row.scheduled_date||String(row.completed_at||'').slice(0,10),source:'Coach practice',evidenceLabel:'Coach saved',summary:'Coach-saved practice · Week '+row.program_week+' · Session '+row.program_day+completed,details:{category:'track',sets:[],reps:repsByWorkout.get(row.workout_key)||[]}};
+  });
+}
+
 module.exports = async (req,res) => {
   res.setHeader('Cache-Control','private, no-store');
   if (!companionEnabled) return res.status(404).json({error:'Pathway unavailable'});
@@ -20,7 +53,10 @@ module.exports = async (req,res) => {
       return res.json({available:true,pathway,canEnroll,velocityChosen});
     }
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({error:'Choose a calendar month.'});
-    const history=await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
+    const pathway=await rpc('mw_training_pathway',token);
+    const history=pathway==='coach_connected'
+      ? await coachLinkedHistory(token,month)
+      : await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
     return res.json({history,evidence:require('../lib/mw-companion-evidence').companionEvidence(history)});
   }
   if (req.method!=='POST') return res.status(405).json({error:'GET or POST required'});
