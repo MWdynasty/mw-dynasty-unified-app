@@ -341,6 +341,16 @@
       // The coach owns the plan. Evolve shows the same saved practice record,
       // context, and progression without offering a competing workout editor.
       for(const id of ['log','transition'])el(id).closest('section').hidden=true;
+      const logNotice=document.querySelector('[data-panel=log] .locked');
+      logNotice.replaceChildren();
+      const explanation=document.createElement('p');
+      explanation.textContent='Your coach assigns your workouts. Record and save your results in MW Velocity so your coach and MW Evolve see the same training record.';
+      const openTraining=document.createElement('a');
+      openTraining.href='/athlete/';
+      openTraining.className='primary';
+      openTraining.textContent='Open MW Velocity training →';
+      logNotice.append(explanation,openTraining);
+      logNotice.hidden=false;
       el('setup').hidden=false;
       el('setupMessage').textContent='Your coach controls the training plan. This view shows the same saved practices, results, and development context they see.';
       el('startCompanion').hidden=true;
@@ -375,6 +385,6 @@
       return history();
     }
     el('log').hidden=false;return history().catch(()=>status('History could not load. You can still record practice.'));
-  }).catch(error=>status(error.message));
+  }).catch(error=>{status(error.message);const note=document.querySelector('[data-panel=log] .locked');note.textContent='Smart Log could not load. Reopen MW Evolve and try again. '+error.message;note.hidden=false;});
 })();
 
