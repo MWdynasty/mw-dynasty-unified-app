@@ -3899,7 +3899,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   }
   function clearSession(){mwSession=null;window.mwSetConversationIdentity?.(null);window.MWAccountStorage.local.removeItem(SESSION_KEY);window.MWAccountStorage.session.removeItem(SESSION_KEY);document.body?.classList.remove('mw-tool-return','mw-entering')}
   function token(){return mwSession?.access_token||''}; window.mwGetSessionToken=token; window.mwGetRemoteProfile=()=>({...mwRemoteProfile}); window.mwAuthenticatedFetch=async(path,opts={})=>{const headers={...(opts.headers||{})};const t=token();if(t)headers.Authorization='Bearer '+t;return fetch(path,{...opts,headers})}
-  async function api(path,opts={}){const h={...(opts.headers||{})};if(token())h.Authorization='Bearer '+token();try{h['X-MW-Time-Zone']=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{}const r=await fetch(path,{...opts,headers:h});const d=await r.json().catch(()=>({}));if(!r.ok)throw mwAccessError(d.error||'MW connection failed',r.status,d);return d}
+  async function api(path,opts={}){const h={...(opts.headers||{})};if(token())h.Authorization='Bearer '+token();try{h['X-MW-Time-Zone']=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{}const r=await fetch(path,{...opts,headers:h,signal:opts.signal||((!opts.method||opts.method==='GET')?AbortSignal.timeout(10000):undefined)});const d=await r.json().catch(()=>({}));if(!r.ok)throw mwAccessError(d.error||'MW connection failed',r.status,d);return d}
   function prsToProfile(prs=[]){const out=Object.fromEntries([60,100,150,200,300,400,500].map(d=>['p'+d,'']));for(const x of prs){const d=String(x.event||'').toLowerCase().replace(/\s/g,'').replace(/m$/,'');if(Object.hasOwn(out,'p'+d))out['p'+d]=String(x.time_seconds??'')}return out}
   function applyAthleteAccessUI(){
     const a=window.mwFeatureAccess||{};
@@ -4362,12 +4362,14 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       document.querySelector('#coach .mwSmartEntryOneBox')?.setAttribute('hidden','');
       return d;
     }
-    try{await loadSeasonCalendar()}catch(e){console.warn('MW training-year calendar unavailable',e)}
-    try{await loadSmartEntry()}catch(e){console.warn('MW Smart Entry sync unavailable',e)}
-    try{await loadAthleteSettings()}catch(e){console.warn('MW settings sync unavailable',e)}
-    try{await loadStrengthMaxes()}catch(e){const st=document.getElementById('liftMaxStatus');if(st)st.textContent='MW strength sync unavailable: '+e.message}
-    try{await loadStrengthQuickCheckins();bindStrengthPerformanceLogger();await loadStrengthPerformanceLogs()}catch(e){const st=document.getElementById('strengthPerformanceStatus');if(st)st.textContent='Strength performance sync unavailable: '+e.message}
-    try{await loadWorkoutCompletions();renderCompletion();renderProgressUI()}catch(e){console.warn('MW completion sync unavailable',e);if($('#unlockNote'))$('#unlockNote').textContent='Workout history could not sync from MW Dynasty. Please refresh.'}
+    await Promise.all([
+      (async()=>{try{await loadSeasonCalendar()}catch(e){console.warn('MW training-year calendar unavailable',e)}})(),
+      (async()=>{try{await loadSmartEntry()}catch(e){console.warn('MW Smart Entry sync unavailable',e)}})(),
+      (async()=>{try{await loadAthleteSettings()}catch(e){console.warn('MW settings sync unavailable',e)}})(),
+      (async()=>{try{await loadStrengthMaxes()}catch(e){const st=document.getElementById('liftMaxStatus');if(st)st.textContent='MW strength sync unavailable: '+e.message}})(),
+      (async()=>{try{await loadStrengthQuickCheckins();bindStrengthPerformanceLogger();await loadStrengthPerformanceLogs()}catch(e){const st=document.getElementById('strengthPerformanceStatus');if(st)st.textContent='Strength performance sync unavailable: '+e.message}})(),
+      (async()=>{try{await loadWorkoutCompletions();renderCompletion();renderProgressUI()}catch(e){console.warn('MW completion sync unavailable',e);if($('#unlockNote'))$('#unlockNote').textContent='Workout history could not sync from MW Dynasty. Please refresh.'}})()
+    ]);
     window.mwHasCustomCoachProgram=false;
     if(window.mwFeatureAccess?.coach_assigned_training){try{const assigned=await api('/api/assigned-program',{cache:'no-store',headers:{'X-MW-Time-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}});window.mwHasCustomCoachProgram=!!assigned.programs?.some(p=>p.content?.reviewed&&p.content?.sessions?.length);}catch(e){console.warn('Coach program sync unavailable',e);}}
     if(window.mwHasCustomCoachProgram){const homeStatus=document.querySelector('#home .mwTodayStatus');if(homeStatus)homeStatus.innerHTML='<strong>YOUR COACH’S TRAINING</strong><span>Open today’s assigned workout and view your recorded results.</span>';}
@@ -4654,6 +4656,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   }catch(e){
     console.warn('MW session restore failed:',e);
     document.body.classList.remove('mw-entering');
+    window.mwSessionLaunchClose?.();
     if(showRoleMismatch(e))return;
     if(mwSession?.access_token&&mwSession?.refresh_token){
       window.MWDiag?.event('athlete_session_restore_startup_error',{severity:'error',code:'session_restore_startup',context:{message:String(e?.message||e).slice(0,180)}});
