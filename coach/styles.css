@@ -3492,3 +3492,22 @@ img,svg,video,canvas{max-width:100%}
 .mwCoachProgressCardHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.mwCoachProgressCardHead h4{margin:0;color:#e7bd62;font-size:.9rem}.mwCoachProgressCardHead small{display:block;margin-top:5px;color:#8fa3b9}.mwCoachProgressCardHead>b{color:#bad69c;white-space:nowrap}
 .mwCoachProgressChart{display:block;width:100%;height:auto;margin-top:8px}.mwCoachProgressChart line{stroke:#2c4055;stroke-width:1}.mwCoachProgressChart path{fill:none;stroke:#e7bd62;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.mwCoachProgressChart circle{fill:#e7bd62}.mwCoachProgressChart text{fill:#99aabd;font-size:11px}.mwCoachProgressChart .mwCoachChartValue{fill:#eef3f8;font-weight:700}.mwCoachChartDirection{margin:0;color:#8fa3b9;font-size:.74rem}
 @media(max-width:760px){.mwCoachProgressGrid{grid-template-columns:1fr}.mwCoachProgressCard{padding:13px}.mwCoachProgressTableWrap{margin-inline:-4px}.mwCoachProgressTable th,.mwCoachProgressTable td{padding:12px 10px}}
+
+/* Desktop quick start: responsive reading surface, independent of mobile layout. */
+@media (min-width: 768px) {
+ .coach-tour-quickstart{padding:24px;align-items:safe center;justify-content:center}
+ .coach-tour-qs-shell{width:min(100%,960px);min-height:0;margin:auto;padding:clamp(24px,4vw,48px);border:1px solid #30404c;border-radius:24px;background:linear-gradient(145deg,#101d29,#071018);box-shadow:0 24px 80px #0006}
+ .coach-tour-qs-topline,.coach-tour-qs-eyebrow{font-size:12px}
+ .coach-tour-qs-main{padding:clamp(24px,5vh,48px) 0 24px;justify-content:flex-start}
+ .coach-tour-qs-main h2{max-width:none;font-size:clamp(32px,4vw,46px)}
+ .coach-tour-qs-main>p{max-width:720px;font-size:18px;line-height:1.6}
+ .coach-tour-qs-preview{padding:20px;margin-top:24px}
+ .coach-tour-qs-preview>small{font-size:11px}
+ .coach-tour-qs-preview-card{grid-template-columns:56px minmax(0,1fr);padding:18px;gap:16px}
+ .coach-tour-qs-preview-card>i{width:52px;height:52px}
+ .coach-tour-qs-preview-card b{font-size:14px}
+ .coach-tour-qs-preview-card p{font-size:15px;line-height:1.5}
+ .coach-tour-qs-tagline{font-size:12px}
+ .coach-tour-qs-actions{grid-template-columns:1fr 1fr 1.5fr;gap:12px}
+ .coach-tour-qs-actions button{min-height:48px;font-size:13px}
+}
