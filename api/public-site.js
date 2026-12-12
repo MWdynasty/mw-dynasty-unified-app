@@ -26,6 +26,16 @@ function enhancementScript() {
   return `
 <script id="mw-public-site-enhancement">
 (() => {
+  // Keep the public homepage hero composition fully visible on iPad/tablet widths.
+  const tabletHeroStyle = document.createElement('style');
+  tabletHeroStyle.id = 'mw-tablet-hero-framing';
+  tabletHeroStyle.textContent = \`@media (min-width:621px) and (max-width:980px){
+    .showcase-hero{min-height:auto;}
+    .showcase-hero>.hero-scene{object-fit:contain;object-position:center center;background:#02060d;}
+    .showcase-hero>.hero-content{min-height:clamp(620px,92svh,820px);}
+  }\`;
+  document.head.appendChild(tabletHeroStyle);
+
   const APP = 'https://app.mwdynasty.com';
   const STYLE_ID = 'mw-system-detail-style';
   const MEMBERSHIPS = '/memberships';

@@ -61,3 +61,14 @@
 .plan-comparison-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px}.plan-comparison-table th,.plan-comparison-table td{padding:20px 28px;border-bottom:1px solid #2b3e55;vertical-align:middle;overflow-wrap:break-word}.plan-comparison-table th:first-child{width:64%;text-align:left}.plan-comparison-table th:last-child,.plan-comparison-table td{text-align:right}.plan-comparison-table thead{font-size:14px;color:#d3dfed;background:#102034}.plan-comparison-table tbody th{color:#cbd8e7;font-weight:500}.plan-comparison-table td{color:#d9c083;font-size:14px}.plan-comparison-table td.is-included{color:#a8dbce}.plan-comparison-table td.not-included{color:#a5b0c0}.plan-comparison-table tr:last-child>*{border-bottom:0}.comparison-note{padding:17px 28px;color:#a6b6cb;font-size:13px;border-top:1px solid #2b3e55}.walkthrough-heading{padding:15px 0 7px}.walkthrough-heading>p{margin:9px 0 4px;color:#adbed2;font-size:15px}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:760px){.tier-selector{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;position:sticky;top:0;z-index:20;padding:10px 0;margin:20px 0;background:#070d17;box-shadow:0 6px 14px #070d17}.tier-choice{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;min-height:109px;padding:12px 4px;text-align:center}.tier-choice>span,.tier-choice>p{display:none}.tier-choice>b{font-size:21px;line-height:1.1;margin:0;overflow-wrap:normal}.tier-choice>div{margin:8px 0 0;white-space:normal}.tier-choice strong{font-size:22px}.tier-choice small{display:block;font-size:10px;margin:0}.tier-intro{margin-top:18px}.tier-intro h3{font-size:37px}.comparison-heading{padding:20px 17px;gap:12px}.comparison-heading h3{font-size:29px}.comparison-heading strong{font-size:24px}.comparison-heading>p>span{display:block;font-size:12px;text-align:right}.comparison-heading .mini-label{font-size:9px}.comparison-hint{font-size:13px;padding:15px 17px}.plan-comparison-table{font-size:14px}.plan-comparison-table th,.plan-comparison-table td{padding:17px 15px}.plan-comparison-table th:first-child{width:62%}.plan-comparison-table td{font-size:13px;line-height:1.7}.comparison-note{font-size:12px;padding:15px 17px}.walkthrough-heading>p{font-size:14px}}
+
+
+/* Tablet hero framing: keep the complete coach-and-athlete composition visible on iPad/tablet widths. */
+@media (min-width:761px) and (max-width:1100px){
+  .hero{grid-template-columns:1fr;min-height:auto;padding-top:28px;padding-bottom:44px}
+  .hero-copy{max-width:900px}
+  .hero-visual{min-height:min(70vw,620px);margin-top:24px}
+  .hero-photo{inset:0;background-size:contain;background-repeat:no-repeat;background-position:center center;opacity:.74}
+  .hero-phone{margin-left:0}
+  .vertical-label{right:12px}
+}
