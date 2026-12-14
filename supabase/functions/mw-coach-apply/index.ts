@@ -120,9 +120,7 @@ Deno.serve(async (req: Request) => {
 
     const missing: string[] = [];
     if (!organization) missing.push("organization");
-    if (!coachTitle) missing.push("coach_title");
     if (!coachingLevel) missing.push("coaching_level");
-    if (years === null) missing.push("years_coaching");
     if (!websiteOrSocial) missing.push("website_or_social");
 
     const evidence = {
