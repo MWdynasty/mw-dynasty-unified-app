@@ -47,6 +47,23 @@ function enhancementScript() {
     return null;
   }
 
+  function injectAccessibilityFooter() {
+    if (document.querySelector('a[data-mw-accessibility-link]')) return;
+    const footer = document.querySelector('footer') || document.querySelector('.footer') || document.body;
+    if (!footer) return;
+    const link = document.createElement('a');
+    link.href = '/accessibility.html';
+    link.textContent = 'Accessibility';
+    link.setAttribute('aria-label', 'Accessibility statement');
+    link.dataset.mwAccessibilityLink = 'true';
+    link.style.cssText = 'color:#f6d987;text-decoration:underline;margin-left:12px';
+    const statement = document.createElement('p');
+    statement.textContent = 'MW Dynasty is committed to an accessible website.';
+    statement.style.cssText = 'color:#b8c2ca;font-size:13px;margin:10px 0';
+    footer.appendChild(link);
+    footer.appendChild(statement);
+  }
+
   function wireMembershipLinks() {
     const links = [...document.querySelectorAll('a')];
     for (const a of links) {
@@ -269,6 +286,7 @@ function enhancementScript() {
     return true;
   }
 
+  injectAccessibilityFooter();
   wireMembershipLinks();
   rewriteAthleteMembershipCopy();
   enhanceCoachMembershipDisplay();
@@ -313,6 +331,13 @@ function enhancementScript() {
 module.exports = async function handler(req, res) {
   const ua = String(req.headers['user-agent'] || '');
   const path = cleanPath(req.query && req.query.path);
+  if (path === 'accessibility' || path === 'accessibility.html') {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    return res.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accessibility Statement · MW Dynasty</title><style>body{margin:0;background:#050b12;color:#f5f7fb;font:16px/1.6 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:64px 24px}h1,h2{color:#f0c768}a{color:#f6d987}:focus-visible{outline:3px solid #f6d987;outline-offset:4px}</style></head><body><main><p><a href="/">← Return to MW Dynasty</a></p><h1>Accessibility Statement</h1><p>MW Dynasty is committed to making our website and digital products usable by as many people as possible. We work toward WCAG 2.2 Level AA practices, including meaningful alternative text, keyboard access, visible focus indicators, readable color contrast, and labeled forms.</p><h2>Need help?</h2><p>If you have difficulty using any part of the website, contact <a href="/support.html">MW Support</a> and tell us what you need.</p></main></body></html>');
+  }
+
   const suffix = path ? '/' + path : '/';
   const query = buildQuery(req.query);
 
