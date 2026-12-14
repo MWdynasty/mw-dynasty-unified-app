@@ -34,6 +34,24 @@ async function main(){
  assert(athleteHtml.includes('id6812790320'));
  const config=JSON.parse(fs.readFileSync('vercel.json'));assert.equal(config.functions['api/public-site.js'].includeFiles,'marketing/**');
  const {Window}=await import('happy-dom');let checked=0;
+ const plainSignup='https://app.mwdynasty.com/athlete/signup.html?plan=mw_athlete';
+ for(const [search,expected] of [
+  ['?utm_source=mw-referral&utm_campaign=mw-a13ax4d9&email=private%40example.test&token=secret',plainSignup+'&utm_source=mw-referral&utm_campaign=mw-a13ax4d9'],
+  ['?utm_source=mw-influencer&utm_campaign=mw-q34b678c',plainSignup+'&utm_source=mw-influencer&utm_campaign=mw-q34b678c'],
+  ['?utm_source=mw-referral&utm_campaign=private%40example.test',plainSignup],
+  ['?utm_source=mw-referral&utm_campaign=mw-q34b678c&utm_campaign=mw-a13ax4d9',plainSignup],
+  ['?utm_source=mw-unknown&utm_campaign=mw-q34b678c',plainSignup]
+ ]){
+  const w=new Window({url:'https://mwdynasty.com/athletes.html'+search});
+  w.document.write(athleteHtml.replace(/<script[^>]+><\/script>/g,''));
+  w.fetch=()=>{throw new Error('Campaign handoff must not make requests');};
+  vm.runInContext(fs.readFileSync('marketing/athlete.js','utf8'),vm.createContext(w));
+  assert.equal(w.document.querySelector('.nav-cta').getAttribute('href'),expected);
+  assert.equal(w.document.querySelector('#membership .button').getAttribute('href'),expected);
+  assert.equal(w.document.querySelector('.store-download').getAttribute('href'),'https://apps.apple.com/app/mw-dynasty/id6812790320');
+  await w.happyDOM.abort();
+ }
+
  for(const role of ['athlete','coach']){
   const w=new Window({url:'https://mwdynasty.com/'+role+'s.html'});w.document.write(fs.readFileSync('marketing/'+role+'.html','utf8').replace(/<script[^>]+><\/script>/g,''));w.fetch=()=>{throw new Error('Tour must not send live requests')};const context=vm.createContext(w);vm.runInContext(fs.readFileSync('marketing/'+role+'.js','utf8'),context);vm.runInContext(fs.readFileSync('marketing/showcase.js','utf8'),context);assert.equal(w.document.querySelectorAll('.cinematic-phone').length,role==='athlete'?1:2);assert.equal(w.document.querySelectorAll('.product-stage,.preview-angle-toggle,.product-highlight').length,0,'rejected angled-phone effects are removed');assert.equal(Boolean(w.document.querySelector('.hero-phone .cin-art')),role==='coach');for(const crest of w.document.querySelectorAll('.cin-heading>img')){assert.equal(crest.getAttribute('src'),'/mw-site/assets/crest-full.webp');assert.equal(crest.getAttribute('width'),crest.getAttribute('height'))}assert(w.document.querySelector('#feature-use'));
   if(role==='athlete'){for(const tab of w.document.querySelectorAll('[data-screen]')){tab.click();assert.equal(tab.getAttribute('aria-selected'),'true');assert(w.document.querySelector('#demo-screen').textContent.length>100);const preview=w.document.querySelector('#demo-screen .cin-screen');assert.equal(preview.dataset.tool,tab.dataset.screen||tab.dataset.feature);assert(preview.querySelector('.cin-art'));assert.equal(preview.querySelectorAll('.cin-tile').length,2);assert(w.document.querySelector('#feature-use').textContent.length>50);for(const img of preview.querySelectorAll('img[src^="/mw-site/"]')){const res=response();serveMarketing({method:'GET'},res,img.getAttribute('src'));assert.equal(res.statusCode,200,'cinematic image '+img.getAttribute('src'));assert(res.body.length>1000)}checked++}}
