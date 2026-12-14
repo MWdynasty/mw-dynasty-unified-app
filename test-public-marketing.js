@@ -24,7 +24,14 @@ async function main(){
  }finally{global.fetch=originalFetch}
  for(const role of ['athlete','coach']){const r=response();await membership({headers:{},query:{role}},r);assert.equal(r.statusCode,302);assert.equal(r.headers.location,'https://mwdynasty.com/'+(role==='coach'?'coaches':'athletes'));const n=response();await membership({headers:{'user-agent':'MWDynasty-iOS/3'},query:{role}},n);assert.equal(n.headers.location,'https://app.mwdynasty.com/'+role+'/')}
  const hostile=response();await membership({headers:{},query:{role:'https://attacker.example'}},hostile);assert.equal(hostile.headers.location,'https://mwdynasty.com/athletes');
- assert(fs.readFileSync('marketing/athlete.html','utf8').includes('id6812790320'));
+ const athletePage=response();await publicSite({method:'GET',headers:{},query:{path:'athletes.html'}},athletePage);
+ const athleteHtml=String(athletePage.body);
+ assert.match(athleteHtml,/<a class="button gold" href="#membership">See the athlete membership<\/a>/);
+ assert.match(athleteHtml,/<a href="#mw-evolve">Already have a coach\? See MW Evolve<\/a>/);
+ assert.match(athleteHtml,/<section id="mw-evolve" aria-labelledby="companion-title"/);
+ assert.match(athleteHtml,/<a class="button gold" href="https:\/\/app\.mwdynasty\.com\/athlete\/signup\.html\?plan=mw_athlete">Create athlete account<\/a>/);
+ assert.match(athleteHtml,/<strong>\$19<\/strong><span>\/ month<\/span>/);
+ assert(athleteHtml.includes('id6812790320'));
  const config=JSON.parse(fs.readFileSync('vercel.json'));assert.equal(config.functions['api/public-site.js'].includeFiles,'marketing/**');
  const {Window}=await import('happy-dom');let checked=0;
  for(const role of ['athlete','coach']){
