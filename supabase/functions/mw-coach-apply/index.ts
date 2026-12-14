@@ -53,7 +53,7 @@ async function verifyPublicReference(reference: string, first: string, last: str
   if (!/^https?:\/\//i.test(value)) return { reachable: false, matched: false, reason: "Reference is not a web URL." };
   try {
     const host = new URL(value).hostname.toLowerCase();
-    if (host === "localhost" || host === "::1" || host.startsWith("127.") || host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.") || /^172\\.(1[6-9]|2[0-9]|3[0-1])\\./.test(host)) {
+    if (host === "localhost" || host === "::1" || host.startsWith("127.") || host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.") || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host)) {
       return { reachable: false, matched: false, reason: "Private network references are not accepted." };
     }
     const response = await fetch(value, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(5000) });
