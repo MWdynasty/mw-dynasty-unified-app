@@ -89,6 +89,8 @@
     {"source":"/athletes","destination":"/api/public-site?path=athletes"},
     {"source":"/athletes.html","destination":"/api/public-site?path=athletes.html"},
     {"source":"/athlete-system","destination":"/api/public-site?path=athlete-system"},
+    {"source":"/accessibility","destination":"/api/public-site?path=accessibility"},
+    {"source":"/accessibility.html","destination":"/api/public-site?path=accessibility.html"},
     {"source":"/coaches","destination":"/api/public-site?path=coaches"},
     {"source":"/coaches.html","destination":"/api/public-site?path=coaches.html"},
     {"source":"/coach-system","destination":"/api/public-site?path=coach-system"},
