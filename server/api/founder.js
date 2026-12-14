@@ -140,13 +140,12 @@ module.exports=async function handler(req,res){
         data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byIdentity.get(x.user_id)||{}),...(byUser.get(x.user_id)||{})}))};
       }
       if(section==='website'){
-        const [site,app,projects,membershipMix]=await Promise.all([
+        const [site,app,projects]=await Promise.all([
           checkUrl('https://mwdynasty.com/'),
           checkUrl('https://app.mwdynasty.com/'),
-          rest(token,'founder_website_projects?select=id,title,request_text,target_scope,source_system,source_reference,status,proposal_summary,proposed_changes,acceptance_criteria,design_notes,build_notes,preview_url,preview_commit_sha,production_commit_sha,production_url,requires_founder_publish_approval,approved_build_at,approved_publish_at,published_at,last_error,created_at,updated_at&order=updated_at.desc&limit=50'),
-          rpc(token,'mw_founder_growth_membership_snapshot',{}).catch(()=>null)
+          rest(token,'founder_website_projects?select=id,title,request_text,target_scope,source_system,source_reference,status,proposal_summary,proposed_changes,acceptance_criteria,design_notes,build_notes,preview_url,preview_commit_sha,production_commit_sha,production_url,requires_founder_publish_approval,approved_build_at,approved_publish_at,published_at,last_error,created_at,updated_at&order=updated_at.desc&limit=50')
         ]);
-        return res.status(200).json({ok:true,data:{...data,health:{website:site,app},website_projects:projects,membership_mix:membershipMix}});
+        return res.status(200).json({ok:true,data:{...data,health:{website:site,app},website_projects:projects}});
       }
       if(section==='ai_company'){
         const [queue,autonomy,controlledExecution]=await Promise.all([
@@ -329,21 +328,6 @@ module.exports=async function handler(req,res){
           if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'approved',status:'completed',updated_at:new Date().toISOString()}});
           return res.status(200).json({ok:true,item:executed,linkedTaskId:existing.task_id||null,executed:true,result});
         }catch(e){
-          if(existing.task_id)await rest(toktoISOString()}});
-        return res.status(200).json({ok:true,item:row,linkedTaskId:existing.task_id||null,executed:false});
-      }
-      const request=existing.requested_action&&typeof existing.requested_action==='object'?existing.requested_action:{};
-      if(existing.category==='commander_action'&&request.action&&request.action!=='create_task'){
-        if(!SUPPORTED_ACTIONS.has(request.action)){
-          if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'approved',status:'blocked',updated_at:new Date().toISOString()}});
-          return res.status(400).json({error:'This approval references an unsupported action; no action was executed.'});
-        }
-        try{
-          const result=await invokeFounderAction(req,{...request.parameters,action:request.action,title:request.title,description:request.description,priority:request.priority,agentCode:request.agentCode});
-          const executed=one(await rest(token,`founder_approvals?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:{status:'executed',executed_at:new Date().toISOString(),review_note:clean(b.note,1800)||'Approved and executed.'}}));
-          if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'approved',status:'completed',updated_at:new Date().toISOString()}});
-          return res.status(200).json({ok:true,item:executed,linkedTaskId:existing.task_id||null,executed:true,result});
-        }catch(e){
           if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'approved',status:'blocked',updated_at:new Date().toISOString()}});
           return res.status(e.status||500).json({error:`Approval was recorded, but the action did not complete: ${e.message}`,approval:row,executed:false});
         }
@@ -473,24 +457,6 @@ module.exports=async function handler(req,res){
       if(typeof b.suggestedNextAction==='string')patch.suggested_next_action=clean(b.suggestedNextAction,2000)||null;
       if(typeof b.responseDraft==='string')patch.response_draft=clean(b.responseDraft,5000)||null;
       if(typeof b.requiresFounder==='boolean')patch.requires_founder=b.requiresFounder;
-      if(typeof b.ownerAgentCode==='string')patch.owner_agent_code=clean(b.ownerAgentCode,80)||nugory=clean(b.category,100)||'other';
-      if(typeof b.description==='string')patch.description=clean(b.description,1000)||null;
-      if(Number.isFinite(Number(b.amountCents)))patch.amount_cents=Math.max(0,Math.round(Number(b.amountCents)));
-      if(['monthly','annual','one_time','usage'].includes(b.cadence))patch.cadence=b.cadence;
-      if(['active','inactive','planned'].includes(b.status))patch.status=b.status;
-      if(typeof b.incurredOn==='string')patch.incurred_on=clean(b.incurredOn,20)||null;
-      const row=one(await rest(token,`founder_cost_entries?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:patch}));
-      return res.status(200).json({ok:true,item:row});
-    }
-    if(action==='update_support_triage'){
-      const id=clean(b.id,80);if(!id)return res.status(400).json({error:'Support triage id required.'});
-      const patch={updated_at:new Date().toISOString()};
-      if(['low','normal','high','urgent'].includes(b.priority))patch.priority=b.priority;
-      if(['new','reviewed','draft_ready','waiting_founder','resolved'].includes(b.triageStatus))patch.triage_status=b.triageStatus;
-      if(typeof b.issueSummary==='string')patch.issue_summary=clean(b.issueSummary,2000)||null;
-      if(typeof b.suggestedNextAction==='string')patch.suggested_next_action=clean(b.suggestedNextAction,2000)||null;
-      if(typeof b.responseDraft==='string')patch.response_draft=clean(b.responseDraft,5000)||null;
-      if(typeof b.requiresFounder==='boolean')patch.requires_founder=b.requiresFounder;
       if(typeof b.ownerAgentCode==='string')patch.owner_agent_code=clean(b.ownerAgentCode,80)||null;
       const row=one(await rest(token,`founder_support_triage?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:patch}));
       return res.status(200).json({ok:true,item:row});
@@ -556,7 +522,54 @@ module.exports=async function handler(req,res){
       const title=clean(b.title,180),department=clean(b.department,120);
       if(!title||!department)return res.status(400).json({error:'Role title and department are required.'});
       const row=one(await rest(token,'founder_people_roles',{method:'POST',body:{
-        title,department,role_type:['founder','human','ai','future_hire','ounder OS action'});
+        title,department,role_type:['founder','human','ai','future_hire','contractor'].includes(b.roleType)?b.roleType:'future_hire',
+        status:['active','planned','hiring','filled','paused','closed'].includes(b.status)?b.status:'planned',
+        reports_to:clean(b.reportsTo,160)||null,mission:clean(b.mission,2000)||null,
+        responsibilities:Array.isArray(b.responsibilities)?b.responsibilities.slice(0,30):[],
+        scorecard:Array.isArray(b.scorecard)?b.scorecard.slice(0,30):[],
+        priority:['low','normal','high','urgent'].includes(b.priority)?b.priority:'normal'
+      }}));
+      return res.status(200).json({ok:true,item:row});
+    }
+    if(action==='promote_ai_task_to_sop'){
+      const id=clean(b.id,80);if(!id)return res.status(400).json({error:'AI task id required.'});
+      const task=one(await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(id)}&select=id,title,description,department,agent_code,status,output_summary&limit=1`));
+      if(!task)return res.status(404).json({error:'AI task not found.'});
+      if(task.status!=='completed'||!clean(task.output_summary,12000)){
+        return res.status(409).json({error:'AI work must be completed before it can become an SOP draft.'});
+      }
+      const existing=one(await rest(token,`founder_sops?source_ai_task_id=eq.${encodeURIComponent(id)}&select=*&limit=1`));
+      if(existing)return res.status(200).json({ok:true,item:existing,alreadyPromoted:true});
+      const row=one(await rest(token,'founder_sops',{method:'POST',body:{
+        title:clean(b.title,180)||clean(task.title,180)||'AI operating procedure draft',
+        department:clean(task.department,120)||'Operations',
+        status:'review',
+        purpose:clean(task.description,2000)||`Promoted from completed AI work by ${clean(task.agent_code,80)||'MW AI'}.`,
+        procedure:clean(task.output_summary,12000),
+        owner_agent_code:clean(task.agent_code,80)||null,
+        source_ai_task_id:task.id
+      }}));
+      return res.status(200).json({ok:true,item:row,alreadyPromoted:false});
+    }
+    if(action==='create_sop'){
+      const title=clean(b.title,180),department=clean(b.department,120);
+      if(!title||!department)return res.status(400).json({error:'SOP title and department are required.'});
+      const row=one(await rest(token,'founder_sops',{method:'POST',body:{
+        title,department,status:'review',purpose:clean(b.purpose,2000)||null,
+        procedure:clean(b.procedure,12000)||null,owner_agent_code:clean(b.ownerAgentCode,80)||null
+      }}));
+      return res.status(200).json({ok:true,item:row});
+    }
+    if(action==='review_sop'){
+      const id=clean(b.id,80),decision=clean(b.decision,20);
+      if(!id||!['approved','active','retired','review'].includes(decision))return res.status(400).json({error:'Valid SOP decision required.'});
+      const auth=await founderAuth(req);
+      const patch={status:decision,updated_at:new Date().toISOString()};
+      if(['approved','active'].includes(decision)){patch.approved_by=auth.user.id;patch.approved_at=new Date().toISOString()}
+      const row=one(await rest(token,`founder_sops?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:patch}));
+      return res.status(200).json({ok:true,item:row});
+    }
+    return res.status(400).json({error:'Unsupported Founder OS action'});
   }catch(e){
     return res.status(e.status||500).json({error:e.message||'Founder OS request failed'});
   }
