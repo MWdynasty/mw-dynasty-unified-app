@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'../../marketing');
 const pages=new Map([
+ ['accessibility','accessibility.html'],['accessibility.html','accessibility.html'],
  ['athletes','athlete.html'],['athletes.html','athlete.html'],['athlete-system','athlete.html'],['athlete','athlete.html'],['athlete.html','athlete.html'],['athlete-experience','athlete.html'],
  ['coaches','coach.html'],['coaches.html','coach.html'],['coach-system','coach.html'],['coach','coach.html'],['coach.html','coach.html'],['coach-experience','coach.html']
 ]);
