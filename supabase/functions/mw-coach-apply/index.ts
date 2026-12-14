@@ -38,6 +38,41 @@ async function readRows(resp: Response) {
   return await resp.json().catch(() => []);
 }
 
+const disposableDomains = new Set([
+  "mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com",
+  "throwawaymail.com", "yopmail.com", "sharklasers.com", "getnada.com",
+  "temp-mail.org", "emailondeck.com",
+]);
+
+function normalizeToken(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+async function verifyPublicReference(reference: string, first: string, last: string, organization: string | null) {
+  const value = reference.trim();
+  if (!/^https?:\/\//i.test(value)) return { reachable: false, matched: false, reason: "Reference is not a web URL." };
+  try {
+    const response = await fetch(value, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(5000) });
+    if (!response.ok) return { reachable: false, matched: false, reason: `Reference returned HTTP ${response.status}.` };
+    const text = (await response.text()).slice(0, 120000).toLowerCase();
+    const firstToken = normalizeToken(first);
+    const lastToken = normalizeToken(last);
+    const orgToken = organization ? normalizeToken(organization) : "";
+    const searchable = normalizeToken(text);
+    const nameMatched = Boolean(firstToken && lastToken && searchable.includes(firstToken) && searchable.includes(lastToken));
+    const organizationMatched = Boolean(orgToken && searchable.includes(orgToken));
+    return {
+      reachable: true,
+      matched: nameMatched || organizationMatched,
+      nameMatched,
+      organizationMatched,
+      reason: nameMatched || organizationMatched ? "Public reference matched applicant details." : "Public reference was reachable but did not match applicant details.",
+    };
+  } catch {
+    return { reachable: false, matched: false, reason: "Public reference could not be reached automatically." };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return json({ ok: true });
   if (req.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
@@ -69,6 +104,7 @@ Deno.serve(async (req: Request) => {
       .split(",")[0].trim();
     const requestFingerprint = await sha256Hex(`mw-coach-apply|${rawIp}`);
     const emailDomain = email.split("@")[1] || "";
+    const disposableEmail = disposableDomains.has(emailDomain);
     const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
     const rateResp = await fetch(
@@ -118,10 +154,14 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const publicReference = websiteOrSocial
+      ? await verifyPublicReference(websiteOrSocial, first, last, organization)
+      : { reachable: false, matched: false, reason: "No public reference supplied." };
     const missing: string[] = [];
     if (!organization) missing.push("organization");
     if (!coachingLevel) missing.push("coaching_level");
     if (!websiteOrSocial) missing.push("website_or_social");
+    if (websiteOrSocial && (!publicReference.reachable || !publicReference.matched)) missing.push("public_reference_verification");
 
     const evidence = {
       evaluator: "mw-coach-apply",
@@ -136,10 +176,16 @@ Deno.serve(async (req: Request) => {
         years_coaching_present: years !== null,
         website_or_social_present: Boolean(websiteOrSocial),
         deterministic_block_match: Boolean(block),
+        disposable_email_domain: disposableEmail,
+        public_reference_reachable: publicReference.reachable,
+        public_reference_matched: publicReference.matched,
+        public_reference_name_matched: Boolean(publicReference.nameMatched),
+        public_reference_organization_matched: Boolean(publicReference.organizationMatched),
       },
       missing_fields: missing,
       email_domain: emailDomain,
       request_fingerprint_sha256: requestFingerprint,
+      public_reference_reason: publicReference.reason,
     };
 
     let status = "pending";
@@ -149,7 +195,12 @@ Deno.serve(async (req: Request) => {
     let verificationScore = Math.max(0, 100 - missing.length * 15);
     let paymentStatus = "not_ready";
 
-    if (block) {
+    if (disposableEmail) {
+      status = "rejected";
+      verificationStatus = "denied";
+      decisionReason = "Automatic denial: disposable email domains are not accepted for Coach accounts.";
+      verificationScore = 0;
+    } else if (block) {
       status = "rejected";
       verificationStatus = "denied";
       decisionReason = `Automatic denial: ${clean(block.reason, 500) || "a verification block matched this application."}`;
@@ -184,7 +235,7 @@ Deno.serve(async (req: Request) => {
       decision_reason: decisionReason,
       payment_status: paymentStatus,
       request_fingerprint: requestFingerprint,
-      rejection_reason: block ? decisionReason : null,
+      rejection_reason: (block || disposableEmail) ? decisionReason : null,
     };
 
     const insertResp = await fetch(`${url}/rest/v1/coach_access_applications`, {
@@ -220,7 +271,7 @@ Deno.serve(async (req: Request) => {
     });
     if (!journeyResp.ok) console.error("Coach onboarding journey write failed", journeyResp.status);
 
-    if (block) {
+    if (disposableEmail || block) {
       return json({
         ok: true,
         status: "rejected",
