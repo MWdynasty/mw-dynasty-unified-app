@@ -7,7 +7,7 @@ partner reward is promised.
 ## Run the pilot in four waves of five
 
 Use the existing Founder OS CRM as the contact register. Set lead type to
-coach and source to `mw-growth-pilot`. Use its existing lead stages and notes;
+coach, then assign a slot and checkpoint in Marketing & Sales. Use the existing sales stages and notes for sales activity;
 do not create a parallel spreadsheet or copy athlete records. Use a short
 participant ID in feedback, not a real athlete's name.
 
@@ -40,8 +40,7 @@ letters or digits. Example (internal test only):
 
 `https://mwdynasty.com/athletes.html?utm_source=mw-influencer&utm_campaign=mw-a13ax4d9`
 
-Choose an opaque public campaign code, not a name or email. Keep its
-mapping as a draft campaign in existing Founder OS marketing. The existing
+The generated code is derived from the campaign ID and contains no contact information. Register a draft campaign with channel `mw-referral` or `mw-influencer` in Founder OS Marketing & Sales and copy its generated link. The existing
 signup telemetry receives the label when present. It is a directional count,
 not proof that an affiliate converted, earned a commission or should be
 paid. The App Store link is unchanged, and native installs aren't attributed

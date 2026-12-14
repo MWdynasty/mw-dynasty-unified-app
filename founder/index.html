@@ -911,6 +911,7 @@ async function renderWebsite(){
       stat("Website Projects",projects.filter(x=>!["published","cancelled"].includes(x.status)).length,"Active redesign/build work")+
     '</div>'+
     '<div class="grid2"><section class="card" aria-labelledby="founder-membership-mix"><h3 id="founder-membership-mix">Membership Mix</h3>'+membershipDetail+'</section><section class="card" aria-labelledby="founder-geography"><h3 id="founder-geography">Athlete Competition States</h3>'+stateDetail+'</section></div>'+
+    acquisitionCampaigns(d.acquisition)+
     sectionHead("Website Design Studio","The AI team can prepare a proposal. Automated preview builds and production publishing are not connected yet, so approvals here will not change a live website.")+
     '<div class="list">'+(projects.length?projects.map(x=>{
       const changes=Array.isArray(x.proposed_changes)?x.proposed_changes:[];
@@ -1040,6 +1041,47 @@ function openSkoolPostModal(existing){
   };
 }
 
+function acquisitionCampaigns(a){
+  if(!a)return '<div class="card empty">Campaign attribution is unavailable in this environment.</div>';
+  return '<section class="card"><h3>Creator and referral activity</h3><p class="muted">Last 30 days. Counts show separate browser sessions for each activity, not verified signups or payments. In-app purchases and referral payouts are not included.</p>'+
+    ((a.campaigns||[]).map(c=>{
+      const source=String(c.channel),code=String(c.code);
+      if(!["mw-influencer","mw-referral"].includes(source)||!/^mw-[a-f0-9]{16}$/.test(code))return "";
+      const url="https://mwdynasty.com/athletes.html?utm_source="+source+"&utm_campaign="+code;
+      return '<div class="row"><div><b>'+esc(c.name)+'</b><small>'+esc(source==="mw-influencer"?"Creator":"Referral")+' • '+esc(c.status)+'</small><label class="field">Campaign link<input readonly value="'+esc(url)+'"></label></div><div class="right"><small>Signup starts: '+esc(c.signup_starts)+'</small><small>Signup submissions accepted: '+esc(c.signup_submissions)+'</small></div></div>';
+    }).join("")||'<p class="muted">No creator or referral campaigns registered.</p>')+'</section>';
+}
+const pilotCheckpoints={candidate:"Candidate",setup_verified:"Setup verified",practice_saved:"First practice saved",repeat_verified:"Repeat practice verified",paused:"Paused"};
+function acquisitionPilot(a,leads){
+  if(!a)return "";
+  const pilot=a.pilot||[],assigned=new Map(pilot.map(p=>[String(p.id),p]));
+  const leadMap=new Map((leads||[]).filter(l=>l.lead_type==="coach").map(l=>[String(l.id),l]));
+  for(const p of pilot)if(!leadMap.has(String(p.id)))leadMap.set(String(p.id),{id:p.id,name:p.label});
+  return '<section class="card"><h3>20-coach pilot</h3><p class="muted">'+pilot.length+' of 20 places assigned in the CRM. A candidate has not joined the pilot. Verify the first group before expanding.</p>'+
+    '<div class="grid2">'+[0,1,2,3].map(w=>{
+      const slots=Array.from({length:5},(_,i)=>w*5+i+1);
+      return '<div><b>Wave '+(w+1)+'</b>'+slots.map(n=>{
+        const p=pilot.find(x=>Number(x.pilot_slot)===n);
+        return '<div class="row"><small>'+n+'. '+esc(p?p.label:"Open")+'</small><small>'+esc(p?pilotCheckpoints[p.pilot_step]||"": "")+'</small></div>';
+      }).join("")+'</div>';
+    }).join("")+'</div>'+
+    (leadMap.size?'<label class="field">Existing CRM coach<select id="growthPilotCoach">'+[...leadMap.values()].map(l=>'<option value="'+esc(l.id)+'">'+esc(l.organization||l.name||"Coach")+(assigned.has(String(l.id))?' (slot '+esc(assigned.get(String(l.id)).pilot_slot)+')':"")+'</option>').join("")+'</select></label>'+
+      '<div class="heroActions"><button class="btn small primary" id="editPilotSlot">Set pilot checkpoint</button><button class="btn small" id="draftPilotOutreach">Prepare outreach draft</button></div>':'<p class="muted">Add an existing candidate as a coach lead to assign a place.</p>')+'</section>';
+}
+function openPilotSlot(id,a){
+  const current=(a.pilot||[]).find(p=>String(p.id)===String(id));
+  const reserved=new Set((a.pilot||[]).filter(p=>String(p.id)!==String(id)).map(p=>Number(p.pilot_slot)));
+  const options=Array.from({length:20},(_,i)=>i+1).filter(n=>!reserved.has(n));
+  if(!options.length)return alert("All pilot places are assigned.");
+  modal("Set pilot checkpoint",'<div class="formGrid"><label class="field">Slot<select id="pilotSlot">'+options.map(n=>'<option value="'+n+'">Wave '+Math.ceil(n/5)+' / Slot '+n+'</option>').join("")+'</select></label><label class="field">Checkpoint<select id="pilotStep">'+Object.entries(pilotCheckpoints).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("")+'</select></label></div><p class="muted">Only record milestones you have verified. This does not send an invite or change access.</p><button class="btn primary" id="savePilotSlot">Save checkpoint</button>');
+  if(current){$("pilotSlot").value=current.pilot_slot;$("pilotStep").value=current.pilot_step;}
+  $("savePilotSlot").onclick=async()=>{try{await action("save_pilot_slot",{id,slot:Number($("pilotSlot").value),step:$("pilotStep").value});closeModal();cache={};renderMarketing();}catch(e){alert(e.message)}};
+}
+function openPilotDraft(id){
+  const draft="Hi Coach, I’m Mus Williams, the founder of MW Dynasty. I’m looking for sprint coaches to try one practice in our track and field coaching platform. We’d log the practice and review one result together. I’d like your honest feedback on what works and what gets in your way. Would you be open to a short walkthrough?";
+  modal("Coach outreach draft",'<p class="muted">Edit the draft for this coach. Founder approval records review only. No message will be sent.</p><label class="field">Verified recipient source<input id="growthDraftSource" maxlength="300" placeholder="Staff directory URL or how you confirmed the address"></label><label class="field">Subject<input id="growthDraftSubject" maxlength="150" value="MW Dynasty sprint coach pilot"></label><label class="field">Draft<textarea id="growthDraftText" maxlength="1100" rows="8">'+esc(draft)+'</textarea></label><button class="btn primary" id="queueGrowthDraft">Request draft review</button>');
+  $("queueGrowthDraft").onclick=async()=>{try{await action("prepare_outreach_draft",{id,source:$("growthDraftSource").value,subject:$("growthDraftSubject").value,draft:$("growthDraftText").value});closeModal();cache={};renderMarketing();}catch(e){alert(e.message)}};
+}
 async function renderMarketing(){
   const d=await api("marketing_sales"),leads=d.leads||[],campaigns=d.campaigns||[];
   const openLeads=leads.filter(x=>!["won","lost"].includes(x.stage));
@@ -1059,6 +1101,7 @@ async function renderMarketing(){
       stat("Campaign Leads",campaignLeads)+
       stat("Conversions",campaignConversions)+
     '</div>'+
+    acquisitionPilot(d.acquisition,leads)+acquisitionCampaigns(d.acquisition)+
     '<div class="grid2">'+
       '<div>'+sectionHead("Sales Pipeline","Move opportunities through a real operating pipeline.",'<button class="btn small primary" id="addLead">Add Lead</button>')+
         '<div class="list">'+(leads.length?leads.map(x=>{
@@ -1068,6 +1111,8 @@ async function renderMarketing(){
       '<div>'+sectionHead("Marketing Campaigns","Track spend, leads, conversions, and campaign status.",'<button class="btn small primary" id="addCampaign">Add Campaign</button>')+
         '<div class="list">'+(campaigns.length?campaigns.map(x=>'<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>').join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>';
   $("addLead").onclick=openLeadModal;$("addCampaign").onclick=openCampaignModal;
+  if($("editPilotSlot"))$("editPilotSlot").onclick=()=>openPilotSlot($("growthPilotCoach").value,d.acquisition);
+  if($("draftPilotOutreach"))$("draftPilotOutreach").onclick=()=>openPilotDraft($("growthPilotCoach").value);
   document.querySelectorAll("[data-lead-stage]").forEach(b=>b.onclick=async()=>{try{await action("update_lead",{id:b.dataset.leadStage,stage:b.dataset.nextStage});cache={};renderMarketing()}catch(e){alert(e.message)}});
   document.querySelectorAll("[data-lead-lost]").forEach(b=>b.onclick=async()=>{if(!confirm("Mark this opportunity as lost?"))return;try{await action("update_lead",{id:b.dataset.leadLost,stage:"lost"});cache={};renderMarketing()}catch(e){alert(e.message)}});
   document.querySelectorAll("[data-campaign-edit]").forEach(b=>{b.onclick=()=>{const x=campaigns.find(c=>String(c.id)===String(b.dataset.campaignEdit));if(x)openCampaignPerformanceModal(x)}}); 
@@ -1079,11 +1124,11 @@ function openCampaignPerformanceModal(x){
 }
 
 function openLeadModal(){
-  modal("Add Sales Lead",'<div class="formGrid"><label class="field">NAME<input id="leadName"></label><label class="field">ORGANIZATION<input id="leadOrg"></label><label class="field">TYPE<select id="leadType"><option>coach</option><option>school</option><option>club</option><option>partner</option><option>other</option></select></label><label class="field">EST. MONTHLY VALUE ($)<input id="leadValue" type="number" min="0"></label></div><label class="field">NEXT ACTION<input id="leadNext"></label><button class="btn primary" id="saveLead">Save Lead</button>');
-  $("saveLead").onclick=async()=>{try{await action("create_lead",{name:$("leadName").value,organization:$("leadOrg").value,leadType:$("leadType").value,estimatedMonthlyValueCents:Number($("leadValue").value||0)*100,nextAction:$("leadNext").value,assignedAgentCode:"sales_rep"});closeModal();renderMarketing()}catch(e){alert(e.message)}};
+  modal("Add Sales Lead",'<div class="formGrid"><label class="field">NAME<input id="leadName"></label><label class="field">ORGANIZATION<input id="leadOrg"></label><label class="field">TYPE<select id="leadType"><option>coach</option><option>school</option><option>club</option><option>partner</option><option>other</option></select></label><label class="field">EST. MONTHLY VALUE ($)<input id="leadValue" type="number" min="0"></label></div><label class="field">CONTACT EMAIL (optional)<input id="leadContact" type="email"></label><label class="field">NEXT ACTION<input id="leadNext"></label><button class="btn primary" id="saveLead">Save Lead</button>');
+  $("saveLead").onclick=async()=>{try{await action("create_lead",{name:$("leadName").value,organization:$("leadOrg").value,contactEmail:$("leadContact").value,leadType:$("leadType").value,estimatedMonthlyValueCents:Number($("leadValue").value||0)*100,nextAction:$("leadNext").value,assignedAgentCode:"sales_rep"});closeModal();renderMarketing()}catch(e){alert(e.message)}};
 }
 function openCampaignModal(){
-  modal("Add Marketing Campaign",'<div class="formGrid"><label class="field">CAMPAIGN NAME<input id="campName"></label><label class="field">CHANNEL<input id="campChannel" placeholder="Social, email, paid, SEO…"></label><label class="field">AUDIENCE<input id="campAudience"></label><label class="field">BUDGET ($)<input id="campBudget" type="number" min="0"></label></div><label class="field">OBJECTIVE<textarea id="campObjective" rows="3"></textarea></label><button class="btn primary" id="saveCampaign">Save Campaign</button>');
+  modal("Add Marketing Campaign",'<div class="formGrid"><label class="field">CAMPAIGN NAME<input id="campName"></label><label class="field">CHANNEL<input id="campChannel" placeholder="mw-influencer, mw-referral, social, email…"></label><label class="field">AUDIENCE<input id="campAudience"></label><label class="field">BUDGET ($)<input id="campBudget" type="number" min="0"></label></div><label class="field">OBJECTIVE<textarea id="campObjective" rows="3"></textarea></label><button class="btn primary" id="saveCampaign">Save Campaign</button>');
   $("saveCampaign").onclick=async()=>{try{await action("create_campaign",{name:$("campName").value,channel:$("campChannel").value,audience:$("campAudience").value,budgetCents:Number($("campBudget").value||0)*100,objective:$("campObjective").value});closeModal();renderMarketing()}catch(e){alert(e.message)}};
 }
 async function renderObjectives(){

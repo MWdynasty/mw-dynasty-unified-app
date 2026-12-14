@@ -139,6 +139,11 @@ module.exports=async function handler(req,res){
         const byIdentity=new Map((identities.items||[]).map(x=>[x.user_id,x]));
         data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byIdentity.get(x.user_id)||{}),...(byUser.get(x.user_id)||{})}))};
       }
+      if(section==='website'||section==='marketing_sales'){
+        const acquisition=await rpc(token,'mw_founder_acquisition_snapshot',{}).catch(()=>null);
+        data={...data,acquisition};
+        if(section==='marketing_sales')return res.status(200).json({ok:true,data});
+      }
       if(section==='website'){
         const [site,app,projects,membershipMix]=await Promise.all([
           checkUrl('https://mwdynasty.com/'),
@@ -313,6 +318,9 @@ module.exports=async function handler(req,res){
         status:decision,reviewed_by:auth.user.id,review_note:clean(b.note,2000)||null,reviewed_at:new Date().toISOString()
       }}));
       if(!row)return res.status(409).json({error:'Approval was already reviewed by another request.'});
+      if(existing.category==='outreach_draft_review'){
+        return res.status(200).json({ok:true,item:row,executed:false,queued:false,deliveryEnabled:false});
+      }
       if(decision==='rejected'){
         if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'rejected',status:'cancelled',updated_at:new Date().toISOString()}});
         return res.status(200).json({ok:true,item:row,linkedTaskId:existing.task_id||null,executed:false});
@@ -335,6 +343,30 @@ module.exports=async function handler(req,res){
       }
       if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'approved',status:'queued',updated_at:new Date().toISOString()}});
       return res.status(200).json({ok:true,item:row,linkedTaskId:existing.task_id||null,executed:false,queued:true});
+    }
+    if(action==='save_pilot_slot'||action==='prepare_outreach_draft'){
+      const id=clean(b.id,36);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'Select an existing coach lead.'});
+      const target='founder_crm_leads?id=eq.'+encodeURIComponent(id)+'&lead_type=eq.coach';
+      if(action==='save_pilot_slot'){
+        const step=clean(b.step,24),slot=Number(b.slot);
+        if(!Number.isInteger(slot)||slot<1||slot>20||!['candidate','setup_verified','practice_saved','repeat_verified','paused'].includes(step))
+          return res.status(400).json({error:'Choose a slot from 1 to 20 and a valid pilot checkpoint.'});
+        const row=one(await rest(token,target,{method:'PATCH',body:{pilot_slot:slot,pilot_step:step,updated_at:new Date().toISOString()}}));
+        if(!row)return res.status(404).json({error:'Coach lead not found.'});
+        return res.status(200).json({ok:true,item:row});
+      }
+      const lead=one(await rest(token,target+'&select=id,name,organization,contact_email&limit=1'));
+      if(!lead)return res.status(404).json({error:'Coach lead not found.'});
+      const recipient=clean(lead.contact_email,240),source=clean(b.source,300),subject=clean(b.subject,150),draft=clean(b.draft,1100);
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!source||!subject||!draft)
+        return res.status(400).json({error:'A CRM email, recipient source, subject and exact draft are required.'});
+      const row=one(await rest(token,'founder_approvals',{method:'POST',body:{
+        category:'outreach_draft_review',title:'Review coach outreach draft',risk_level:'high',status:'pending',
+        description:'DRAFT ONLY. Approval records a review and sends nothing.\nRecipient: '+recipient+'\nVerified source: '+source+'\nSubject: '+subject+'\n\n'+draft,
+        requested_action:{kind:'draft_review_only',lead_id:lead.id,recipient,source,subject,draft,delivery_enabled:false}
+      }}));
+      return res.status(200).json({ok:true,item:row,executed:false,queued:false,deliveryEnabled:false});
     }
     if(action==='create_lead'){
       const row=one(await rest(token,'founder_crm_leads',{method:'POST',body:{
