@@ -30,6 +30,42 @@
     if(!response.ok)throw Error(data.error||'Request failed. Try again.');
     return data;
   }
+  async function initializeCoachSharing(){
+    if(window.MW_EVOLVE_OBSERVER_PREVIEW!==true||!el('coachSharing')||document.documentElement.classList.contains('mw-native'))return;
+    const endpoint='/api/mw?route=evolve-observers';
+    function action(values){return api(endpoint,{method:'POST',body:JSON.stringify(values)});}
+    async function refresh(){
+      const {result}=await action({action:'connections'});
+      const rows=el('coachConnections');rows.replaceChildren();
+      for(const entry of result||[]){
+        const row=document.createElement('li'), remove=document.createElement('button');
+        row.append(document.createTextNode(entry.email+' · '+entry.status+' '));
+        remove.type='button';remove.textContent='Remove access';
+        remove.onclick=async()=>{
+          remove.disabled=true;
+          try{await action({action:'revoke',id:entry.id});el('coachInviteLinkLabel').hidden=true;el('coachInviteLink').value='';await refresh();el('coachSharingStatus').textContent='Access removed.';}
+          catch(err){el('coachSharingStatus').textContent=err.message;remove.disabled=false;}
+        };
+        row.append(remove);rows.append(row);
+      }
+    }
+    try{await refresh();}catch{return;}
+    el('coachSharing').hidden=false;
+    el('coachInviteForm').onsubmit=async event=>{
+      event.preventDefault();
+      const form=event.currentTarget, values=new FormData(form), button=form.querySelector('button');
+      button.disabled=true;
+      el('coachInviteLink').value='';el('coachInviteLinkLabel').hidden=true;
+      try{
+        const {result}=await action({action:'invite',email:values.get('email'),consent:values.get('consent')==='on'});
+        const url=new URL('/coach/evolve-share.html',location.origin);
+        url.hash='invite='+result;
+        el('coachInviteLink').value=url.href;el('coachInviteLinkLabel').hidden=false;
+        form.reset();el('coachSharingStatus').textContent='Invite link ready. Send it to your coach yourself.';await refresh();
+      }catch(err){el('coachSharingStatus').textContent=err.message;}
+      finally{button.disabled=false;}
+    };
+  }
   function describe({reps,sets}){
     const groups=new Map();
     for(const entry of [...reps.map(r=>r.distance_m+' m'+(r.time_seconds?' in '+r.time_seconds+' s':'')+(r.recovery_seconds!=null?' · '+r.recovery_seconds+' s rest':'')),...sets.map(s=>s.exercise+' · '+s.reps+' reps at '+s.weight+' '+s.unit)]){
@@ -330,6 +366,7 @@
   el('progressMonth').onchange=()=>{el('month').value=el('progressMonth').value;history().catch(error=>status(error.message));};
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
+    if(available&&pathway==='external_coach')void initializeCoachSharing();
     const coachConnected=pathway==='coach_connected';
     const evolveActive=pathway==='external_coach'||coachConnected;
     el('practiceFocus').hidden=!evolveActive;

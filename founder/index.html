@@ -878,6 +878,20 @@ function openPartnershipProposalModal(id,opportunity){
 async function renderWebsite(){
   const d=await api("website"),h=d.health||{},pages=d.top_pages||[],events=d.events||[],projects=d.website_projects||[];
   const web=h.website||{},app=h.app||{};
+  const membership=d.membership_mix;
+  const planNames=new Map([["mw_athlete","Athlete membership"],["coach_core","Coach Core"],["coach_intelligence","Coach Intelligence"],["coach_velocity","Coach Velocity"]]);
+  const planRows=membership&&Array.isArray(membership.by_plan)?membership.by_plan:[];
+  const membershipDetail=membership
+    ? '<p><b>'+esc(membership.unique_members)+' unique accounts with current access</b></p>'+
+      (planRows.length?'<ul>'+planRows.map(row=>'<li>'+esc(planNames.get(row.plan_code)||row.plan_code)+': '+esc(row.count)+'</li>').join('')+'</ul>':'<p>No current membership plans to show.</p>')+
+      '<p class="muted">Counts include active access, not payments. An account can appear in more than one plan.</p>'
+    : '<p class="muted">Membership totals aren’t available yet.</p>';
+  const stateRows=membership&&Array.isArray(membership.athlete_competition_states)?membership.athlete_competition_states:null;
+  const stateDetail=stateRows===null
+    ? '<p class="muted">Competition state totals aren’t available yet.</p>'
+    : (stateRows.length?'<ul>'+stateRows.map(row=>'<li>'+esc(row.state)+': '+esc(row.count)+'</li>').join('')+'</ul>':'<p>No state has enough records to display yet.</p>')+
+      '<p class="muted">Competition state reported by athletes with current access, not home or visitor location. States with fewer than five athletes are hidden.</p>';
+
   const count=type=>Number((events.find(x=>x.event===type)||{}).count||0);
   const signupStarts=Number(d.signup_starts_30d||count("signup_start")||0);
   const checkoutStarts=Number(d.checkout_starts_30d||count("checkout_start")||0);
@@ -896,6 +910,7 @@ async function renderWebsite(){
       stat("Page Views",d.page_views_30d||0,"30 days")+
       stat("Website Projects",projects.filter(x=>!["published","cancelled"].includes(x.status)).length,"Active redesign/build work")+
     '</div>'+
+    '<div class="grid2"><section class="card" aria-labelledby="founder-membership-mix"><h3 id="founder-membership-mix">Membership Mix</h3>'+membershipDetail+'</section><section class="card" aria-labelledby="founder-geography"><h3 id="founder-geography">Athlete Competition States</h3>'+stateDetail+'</section></div>'+
     sectionHead("Website Design Studio","The AI team can prepare a proposal. Automated preview builds and production publishing are not connected yet, so approvals here will not change a live website.")+
     '<div class="list">'+(projects.length?projects.map(x=>{
       const changes=Array.isArray(x.proposed_changes)?x.proposed_changes:[];

@@ -140,12 +140,13 @@ module.exports=async function handler(req,res){
         data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byIdentity.get(x.user_id)||{}),...(byUser.get(x.user_id)||{})}))};
       }
       if(section==='website'){
-        const [site,app,projects]=await Promise.all([
+        const [site,app,projects,membershipMix]=await Promise.all([
           checkUrl('https://mwdynasty.com/'),
           checkUrl('https://app.mwdynasty.com/'),
-          rest(token,'founder_website_projects?select=id,title,request_text,target_scope,source_system,source_reference,status,proposal_summary,proposed_changes,acceptance_criteria,design_notes,build_notes,preview_url,preview_commit_sha,production_commit_sha,production_url,requires_founder_publish_approval,approved_build_at,approved_publish_at,published_at,last_error,created_at,updated_at&order=updated_at.desc&limit=50')
+          rest(token,'founder_website_projects?select=id,title,request_text,target_scope,source_system,source_reference,status,proposal_summary,proposed_changes,acceptance_criteria,design_notes,build_notes,preview_url,preview_commit_sha,production_commit_sha,production_url,requires_founder_publish_approval,approved_build_at,approved_publish_at,published_at,last_error,created_at,updated_at&order=updated_at.desc&limit=50'),
+          rpc(token,'mw_founder_growth_membership_snapshot',{}).catch(()=>null)
         ]);
-        return res.status(200).json({ok:true,data:{...data,health:{website:site,app},website_projects:projects}});
+        return res.status(200).json({ok:true,data:{...data,health:{website:site,app},website_projects:projects,membership_mix:membershipMix}});
       }
       if(section==='ai_company'){
         const [queue,autonomy,controlledExecution]=await Promise.all([

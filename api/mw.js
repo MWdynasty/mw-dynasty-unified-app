@@ -3,6 +3,7 @@
 const {randomUUID}=require('crypto');
 const handlers = {
   'companion': require('../server/api/companion'),
+  'evolve-observers': require('../server/api/evolve-observers'),
   'companion-bootstrap': require('../server/api/companion-bootstrap'),
   'build-info': require('../server/api/build-info'),
   'chat': require('../server/api/chat'),
