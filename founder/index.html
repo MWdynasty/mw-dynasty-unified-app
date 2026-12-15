@@ -1230,7 +1230,10 @@ function pitchDeck(audience,goal){
   show(0);
 }
 async function renderMarketing(){
-  const d=await api("marketing_sales"),leads=d.leads||[],campaigns=d.campaigns||[];
+  const [d,paidResponse]=await Promise.all([api("marketing_sales"),founderFetch("/api/founder?section=collections&period=30d",{cache:"no-store"},true).catch(()=>null)]);
+  const paidReport=paidResponse?.ok?(await paidResponse.json().catch(()=>({}))).data?.report:null;
+  const paidMap=new Map((paidReport?.paid_attribution||[]).map(x=>[String(x.source)+"|"+String(x.campaign),x]));
+  const leads=d.leads||[],campaigns=d.campaigns||[];
   const openLeads=leads.filter(x=>!["won","lost"].includes(x.stage));
   const won=leads.filter(x=>x.stage==="won");
   const activeCampaigns=campaigns.filter(x=>x.status==="active");
@@ -1259,7 +1262,7 @@ async function renderMarketing(){
           return '<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.organization||x.name||"Lead")+'</b><small>'+esc((x.lead_type||"lead")+" · "+(x.source||"direct"))+'</small><small>Next: '+esc(x.next_action||"No next action set")+'</small></div><div class="right">'+badge(x.stage,x.stage==="won"?"good":x.stage==="lost"?"bad":"blue")+'<small>'+money(x.estimated_monthly_value_cents)+'/mo</small></div></div>'+(next?'<div class="heroActions"><button class="btn small blue" data-lead-stage="'+esc(x.id)+'" data-next-stage="'+esc(next)+'">Advance to '+esc(next)+'</button><button class="btn small danger" data-lead-lost="'+esc(x.id)+'">Mark Lost</button></div>':"")+'</div>';
         }).join(""):'<div class="card empty">No sales leads yet.</div>')+'</div></div>'+
       '<div>'+sectionHead("Marketing Campaigns","Track spend, leads, conversions, and campaign status.",'<button class="btn small primary" id="addCampaign">Add Campaign</button>')+
-        '<div class="list">'+(campaigns.length?campaigns.map(x=>'<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>').join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>';
+        '<div class="list">'+(campaigns.length?campaigns.map(x=>{const paid=paidMap.get(String(x.channel)+"|"+String(x.code));return '<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+stat("Verified paid",paid?paid.paid_charges:"Unavailable",paid?preciseUSD(paid.paid_cents):"Stripe campaign metadata unavailable")+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>'}).join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>';
   $("addLead").onclick=openLeadModal;$("addCampaign").onclick=openCampaignModal;
   $("founderPitch").onclick=()=>pitchDeck("Founder");
   $("investorPitch").onclick=()=>pitchDeck("Investor",d.annual_goal_cents);
