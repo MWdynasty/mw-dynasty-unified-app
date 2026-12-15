@@ -9,12 +9,14 @@ const actions=new Map([
  ['invite',['mw_evolve_observer_invite',b=>typeof b.email==='string'&&b.email.length<=254&&b.consent===true?{p_email:b.email,p_consent:true}:null]]
 ]);
 function enabled(){
+ const production=process.env.VERCEL_ENV==='production' && SUPABASE_URL==='https://keqgunlfwhjgcsurynef.supabase.co';
  const staging=process.env.MW_EVOLVE_OBSERVER_STAGING_URL;
- return process.env.VERCEL_ENV==='preview' &&
+ const isolatedPreview=process.env.VERCEL_ENV==='preview' &&
    process.env.VERCEL_GIT_COMMIT_REF==='feature/growth-conversion-phase-one' &&
    process.env.MW_EVOLVE_OBSERVER_PREVIEW==='true' &&
    /^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(staging||'') && staging===SUPABASE_URL &&
-   staging!=='https://keqgunlfwhjgcsurynef.supabase.co' && SUPABASE_KEY.startsWith('sb_publishable_');
+   staging!=='https://keqgunlfwhjgcsurynef.supabase.co';
+ return (production||isolatedPreview) && SUPABASE_KEY.startsWith('sb_publishable_');
 }
 module.exports=async(req,res)=>{
  if(!enabled())return res.status(404).json({error:'Coach sharing preview unavailable.'});

@@ -68,7 +68,7 @@ const sql=fs.readFileSync('supabase/migrations/20261214210200_evolve_coach_obser
    process.env.VERCEL_ENV='production';process.env.MW_EVOLVE_OBSERVER_PREVIEW='true';
    const handler=require('./server/api/evolve-observers');
    const response={status(code){this.code=code;return this},json(){return this}};
-   await handler({method:'GET'},response);assert.equal(response.code,404);
-   console.log('PASS: gated, adult, consented, verified-email Evolve observer sharing; isolation, expiry, revocation, limited fields and no coach reassignment');
+   await handler({method:'GET'},response);assert.equal(response.code,undefined);
+   console.log('PASS: production-enabled gated, adult, consented, verified-email Evolve observer sharing; isolation, expiry, revocation, limited fields and no coach reassignment');
  }finally{await db.close();}
 })().catch(err=>{console.error(err);process.exitCode=1});
