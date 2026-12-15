@@ -1245,6 +1245,9 @@ async function renderMarketing(){
   const spend=campaigns.reduce((n,x)=>n+(Number(x.spend_cents)||0),0);
   const campaignLeads=campaigns.reduce((n,x)=>n+(Number(x.leads)||0),0);
   const campaignConversions=campaigns.reduce((n,x)=>n+(Number(x.conversions)||0),0);
+  const attributedCampaigns=campaigns.map(x=>({campaign:x,paid:paidMap.get(String(x.channel)+"|"+String(x.code))})).filter(x=>x.paid&&Number(x.paid.paid_charges)>0&&Number.isFinite(Number(x.campaign.spend_cents)));
+  const verifiedSpend=attributedCampaigns.reduce((n,x)=>n+Number(x.campaign.spend_cents||0),0);
+  const verifiedPaid=attributedCampaigns.reduce((n,x)=>n+Number(x.paid.paid_charges||0),0);
   $("content").innerHTML='<section class="hero"><div class="brand">MARKETING & SALES</div><h2>Build demand, manage pipeline, close partnerships.</h2><p>Campaign performance and a Founder-owned CRM give the virtual sales and marketing teams one shared operating system.</p></section>'+
     '<div class="stats">'+
       stat("Open Pipeline",money(d.pipeline_value_cents))+
@@ -1254,6 +1257,7 @@ async function renderMarketing(){
       stat("Active Campaigns",activeCampaigns.length)+
       stat("Recorded spend",campaigns.length&&campaigns.every(x=>x.spend_cents!=null)?preciseUSD(spend):"Unavailable","Campaign records shown")+
       stat("Cost per reported conversion",campaignConversions>0&&campaigns.every(x=>x.spend_cents!=null&&x.conversions!=null)?preciseUSD(Math.round(spend/campaignConversions)):"Unavailable","Paid customer acquisition cost requires payment attribution")+
+      stat("Verified CAC",verifiedPaid>0?preciseUSD(Math.round(verifiedSpend/verifiedPaid)):"Unavailable",verifiedPaid>0?verifiedPaid+" Stripe-attributed charges":"Requires spend and paid metadata")+
       stat("Campaign profit","Unavailable","Requires attributable receipts, refunds and costs")+
       stat("Campaign Leads",campaignLeads)+
       stat("Conversions",campaignConversions)+
@@ -1267,7 +1271,7 @@ async function renderMarketing(){
           return '<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.organization||x.name||"Lead")+'</b><small>'+esc((x.lead_type||"lead")+" · "+(x.source||"direct"))+'</small><small>Next: '+esc(x.next_action||"No next action set")+'</small></div><div class="right">'+badge(x.stage,x.stage==="won"?"good":x.stage==="lost"?"bad":"blue")+'<small>'+money(x.estimated_monthly_value_cents)+'/mo</small></div></div>'+(next?'<div class="heroActions"><button class="btn small blue" data-lead-stage="'+esc(x.id)+'" data-next-stage="'+esc(next)+'">Advance to '+esc(next)+'</button><button class="btn small danger" data-lead-lost="'+esc(x.id)+'">Mark Lost</button></div>':"")+'</div>';
         }).join(""):'<div class="card empty">No sales leads yet.</div>')+'</div></div>'+
       '<div>'+sectionHead("Marketing Campaigns","Track spend, leads, conversions, and campaign status.",'<button class="btn small primary" id="addCampaign">Add Campaign</button>')+
-        '<div class="list">'+(campaigns.length?campaigns.map(x=>{const paid=paidMap.get(String(x.channel)+"|"+String(x.code));return '<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+stat("Verified paid",paid?paid.paid_charges:"Unavailable",paid?preciseUSD(paid.paid_cents):"Stripe campaign metadata unavailable")+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>'}).join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>';
+        '<div class="list">'+(campaigns.length?campaigns.map(x=>{const paid=paidMap.get(String(x.channel)+"|"+String(x.code)),verifiedCAC=paid&&Number(paid.paid_charges)>0&&Number.isFinite(Number(x.spend_cents))?preciseUSD(Math.round(Number(x.spend_cents)/Number(paid.paid_charges))):"Unavailable";return '<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+stat("Verified paid",paid?paid.paid_charges:"Unavailable",paid?preciseUSD(paid.paid_cents):"Stripe campaign metadata unavailable")+stat("Verified CAC",verifiedCAC,"Spend ÷ Stripe-paid charges")+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>'}).join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>';
   $("addLead").onclick=openLeadModal;$("addCampaign").onclick=openCampaignModal;
   $("founderPitch").onclick=()=>pitchDeck("Founder");
   $("investorPitch").onclick=()=>pitchDeck("Investor",d.annual_goal_cents);
