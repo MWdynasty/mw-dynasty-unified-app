@@ -103,6 +103,9 @@ module.exports = async function stripeCheckout(req, res) {
     if (!product) return res.status(400).json({ error: 'Choose a valid MW membership.' });
 
     const sponsorQuantity = Number.isInteger(Number(body.sponsorQuantity)) ? Number(body.sponsorQuantity) : 0;
+    const campaignSource = ['mw-referral','mw-influencer'].includes(String(body.campaignSource || '')) ? String(body.campaignSource) : '';
+    const campaignCode = /^mw-[a-z0-9]{8,24}$/.test(String(body.campaignCode || '')) ? String(body.campaignCode) : '';
+    const campaignAttribution = campaignSource && campaignCode ? { source: campaignSource, campaign: campaignCode } : null;
     const sponsorshipOnly = body.sponsorshipOnly === true;
     const transitionId = String(body.transitionId || '').trim();
     const transitionCheckout = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(transitionId);
@@ -209,11 +212,13 @@ module.exports = async function stripeCheckout(req, res) {
       'metadata[mw_sponsor_quantity]': String(sponsorQuantity),
       'metadata[mw_checkout_kind]': sponsorshipOnly ? 'sponsorship_only' : (transitionCheckout ? 'billing_transition' : 'membership'),
       ...(transitionCheckout ? { 'metadata[mw_transition_id]': transitionId } : {}),
+      ...(campaignAttribution ? { 'metadata[mw_campaign_source]': campaignAttribution.source, 'metadata[mw_campaign]': campaignAttribution.campaign } : {}),
       'subscription_data[metadata][mw_user_id]': user.id,
       'subscription_data[metadata][mw_plan_code]': planCode,
       'subscription_data[metadata][mw_sponsor_quantity]': String(sponsorQuantity),
       'subscription_data[metadata][mw_checkout_kind]': sponsorshipOnly ? 'sponsorship_only' : (transitionCheckout ? 'billing_transition' : 'membership'),
       ...(transitionCheckout ? { 'subscription_data[metadata][mw_transition_id]': transitionId } : {}),
+      ...(campaignAttribution ? { 'subscription_data[metadata][mw_campaign_source]': campaignAttribution.source, 'subscription_data[metadata][mw_campaign]': campaignAttribution.campaign } : {}),
     };
     if (!sponsorshipOnly && sponsorPrice) {
       form['line_items[1][price]'] = sponsorPrice;
