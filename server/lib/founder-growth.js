@@ -16,6 +16,7 @@ async function collections(period='year',now=new Date()){
     const query=new URLSearchParams({'created[gte]':start,'created[lt]':end,limit:100});
     const seen=new Map();
     const campaigns=new Map();
+    const memberships=new Map();
     let cents=0,failed=0,pending=0;
     for(let page=0;page<100;page++){
       const response=await fetch('https://api.stripe.com/v1/'+resource+'?'+query,{
@@ -42,6 +43,12 @@ async function collections(period='year',now=new Date()){
           if(resource==='charges'&&amount>0&&(row.paid!==true||row.captured!==true))throw Error('Capture mismatch');
           cents+=amount;
           if(resource==='charges'){
+            const plan=String(row.metadata?.mw_plan_code||'');
+            const membershipKey=plan||'unmatched';
+            const membership=memberships.get(membershipKey)||{plan_code:plan||null,provider:'stripe',paid_charges:0,paid_cents:0};
+            membership.paid_charges++;
+            membership.paid_cents+=amount;
+            memberships.set(membershipKey,membership);
             const source=String(row.metadata?.mw_campaign_source||'');
             const campaign=String(row.metadata?.mw_campaign||'');
             if(source&&campaign&&['mw-referral','mw-influencer'].includes(source)&&/^mw-[a-z0-9]{8,24}$/.test(campaign)){
@@ -55,14 +62,14 @@ async function collections(period='year',now=new Date()){
           if(!Number.isSafeInteger(cents))throw Error('Overflow');
         }
       }
-      if(!has_more)return {cents,failed,pending,campaigns:[...campaigns.values()]};
+      if(!has_more)return {cents,failed,pending,campaigns:[...campaigns.values()],memberships:[...memberships.values()]};
       if(!data.length)break;
       query.set('starting_after',data.at(-1).id);
     }
     throw Error('Incomplete period');
   }
   const [charges,refunds]=await Promise.all([total('charges'),total('refunds')]);
-  return {start,end,charges,refunds,afterRefunds:charges.cents-refunds.cents,paid_attribution:charges.campaigns.length?charges.campaigns:null};
+  return {start,end,charges,refunds,afterRefunds:charges.cents-refunds.cents,paid_attribution:charges.campaigns.length?charges.campaigns:null,membership_collections:charges.memberships};
 }
 
 async function draftCoachMessage(){
