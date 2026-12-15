@@ -1859,6 +1859,9 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
   <p id="mwKidStrengthRead" class="mwProgressGraphNote">Save the same lift for the same reps twice to see your change.</p>
  </section>
 </div>
+<script>
+(()=>{setTimeout(()=>{const guide=document.getElementById('mwDevelopmentGuide'),hero=document.querySelector('#progress .mwProgressHero');if(!guide||!hero||guide.closest('details'))return;const wrap=document.createElement('details');wrap.className='mwProgressDetails';const summary=document.createElement('summary');summary.textContent='SEE DETAILED PROGRESS';wrap.append(summary,guide);hero.parentNode.insertBefore(wrap,hero.nextSibling)},0)})();
+</script>
 <div class="mwProgressHero mwKidJourney">
   <div class="mwProgressHeroCopy">
     <small>THIS WEEK</small>
@@ -1934,6 +1937,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 #progress .mwProgressGraphPanel{padding:14px 0}
 #progress .mwProgressPulseCard{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:14px 0;padding:18px;border:1px solid rgba(224,180,74,.42);border-radius:16px;background:linear-gradient(135deg,#172332,#0b151d);box-shadow:0 10px 28px rgba(0,0,0,.18)}
 #progress .mwProgressPulseCard small{color:#e0b44a;letter-spacing:.12em;font-weight:800}#progress .mwProgressPulseCard h2{margin:6px 0 4px;font-size:22px}#progress .mwProgressPulseCard p{margin:0;color:#b8c6cf;line-height:1.45}.mwProgressPulseBadge{border:1px solid #e0b44a;color:#e0b44a;border-radius:999px;padding:8px 11px;font-size:10px;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+#progress .mwProgressDetails{margin:14px 0;border:1px solid #2a3a48;border-radius:16px;background:#091621}#progress .mwProgressDetails>summary{padding:16px;color:#f2c45e;font-weight:900;letter-spacing:.07em;cursor:pointer;list-style:none}#progress .mwProgressDetails>summary::-webkit-details-marker{display:none}#progress .mwProgressDetails>summary:after{content:'+';float:right;font-size:1.25em}#progress .mwProgressDetails[open]>summary:after{content:'−'}#progress .mwProgressDetails .mwDevelopmentGuide{margin:0;border:0;border-top:1px solid #2a3a48;border-radius:0;background:transparent}
 #progress .mwProgressGraphPanel+.mwProgressGraphPanel{border-top:1px solid #243442}
 #progress .mwProgressGraphTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #progress .mwAthleteProgressSignal{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:8px;padding:5px 8px;border:1px solid rgba(245,201,94,.28);border-radius:999px;background:rgba(245,201,94,.08);color:#f5c95e;font-size:9px;font-weight:800;letter-spacing:.04em}#progress .mwAthleteProgressSignal[data-status="slower"]{color:#ffd19a;border-color:rgba(255,177,91,.35);background:rgba(255,177,91,.08)}
