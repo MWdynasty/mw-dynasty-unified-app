@@ -1163,8 +1163,8 @@ function acquisitionCampaigns(a){
     ((a.campaigns||[]).map(c=>{
       const source=String(c.channel),code=String(c.code);
       if(!["mw-influencer","mw-referral"].includes(source)||!/^mw-[a-f0-9]{16}$/.test(code))return "";
-      const url="https://mwdynasty.com/athletes.html?utm_source="+source+"&utm_campaign="+code;
-      return '<div class="row"><div><b>'+esc(c.name)+'</b><small>'+esc(source==="mw-influencer"?"Creator":"Referral")+' • '+esc(c.status)+'</small><label class="field">Campaign link<input readonly value="'+esc(url)+'"></label></div><div class="right"><small>Signup starts: '+esc(c.signup_starts)+'</small><small>Signup submissions accepted: '+esc(c.signup_submissions)+'</small></div></div>';
+      const url="https://mwdynasty.com/membership-experience.html?utm_source="+source+"&utm_campaign="+code;
+      return '<div class="row"><div><b>'+esc(c.name)+'</b><small>'+esc(source==="mw-influencer"?"Creator":"Referral")+' • '+esc(c.status)+'</small><label class="field">Campaign link<input readonly value="'+esc(url)+'"></label><button class="btn small" data-copy-campaign="'+esc(url)+'">Copy campaign link</button></div><div class="right"><small>Signup starts: '+esc(c.signup_starts)+'</small><small>Signup submissions accepted: '+esc(c.signup_submissions)+'</small></div></div>';
     }).join("")||'<p class="muted">No creator or referral campaigns registered.</p>')+'</section>';
 }
 const pilotCheckpoints={candidate:"Candidate",setup_verified:"Setup verified",practice_saved:"First practice saved",repeat_verified:"Repeat practice verified",paused:"Paused"};
@@ -1286,6 +1286,7 @@ async function renderMarketing(){
   $("investorPitch").onclick=()=>pitchDeck("Investor",d.annual_goal_cents);
   if($("editPilotSlot"))$("editPilotSlot").onclick=()=>openPilotSlot($("growthPilotCoach").value,d.acquisition);
   if($("draftPilotOutreach"))$("draftPilotOutreach").onclick=()=>openPilotDraft($("growthPilotCoach").value);
+  document.querySelectorAll("[data-copy-campaign]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyCampaign);b.textContent="Copied";setTimeout(()=>b.textContent="Copy campaign link",1200)}catch{alert("Copy is unavailable. Select the link text manually.")}});
   document.querySelectorAll("[data-lead-stage]").forEach(b=>b.onclick=async()=>{try{await action("update_lead",{id:b.dataset.leadStage,stage:b.dataset.nextStage});cache={};renderMarketing()}catch(e){alert(e.message)}});
   document.querySelectorAll("[data-lead-lost]").forEach(b=>b.onclick=async()=>{if(!confirm("Mark this opportunity as lost?"))return;try{await action("update_lead",{id:b.dataset.leadLost,stage:"lost"});cache={};renderMarketing()}catch(e){alert(e.message)}});
   document.querySelectorAll("[data-campaign-edit]").forEach(b=>{b.onclick=()=>{const x=campaigns.find(c=>String(c.id)===String(b.dataset.campaignEdit));if(x)openCampaignPerformanceModal(x)}}); 
