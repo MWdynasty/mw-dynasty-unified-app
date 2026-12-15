@@ -4003,6 +4003,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       week:officialWeek,
       authoritativeWeek:officialWeek,
       sourceWeek:officialSourceWeek,
+      seasonLengthWeeks:Number(ps.season_length_weeks||d.seasonPlan?.season_length_weeks||41),
       currentDay:String(d.authoritativeProgram?.day||ps.current_day||1),
       currentPhase:String(d.authoritativeProgram?.phase||ps.current_phase||1),
       performanceIntelligence:d.performanceIntelligence||null,
@@ -4033,7 +4034,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     if(window.getProfile) window.getProfile=()=>({...mwRemoteProfile});
     else getProfile=()=>({...mwRemoteProfile});
 
-    try{activeMWWeek=(q='')=>{const m=String(q||'').match(/week\s*(\d{1,2})/i);if(m)return Math.max(1,Math.min(41,Number(m[1])));return Math.max(1,Math.min(41,Number(mwRemoteProfile.authoritativeWeek||mwRemoteProfile.week||mwSeasonCalendar?.week||1)))}}catch{}
+    try{activeMWWeek=(q='')=>{const maxWeek=Math.max(1,Math.min(41,Number(mwRemoteProfile.seasonLengthWeeks||41)));const m=String(q||'').match(/week\s*(\d{1,2})/i);if(m)return Math.max(1,Math.min(maxWeek,Number(m[1])));return Math.max(1,Math.min(maxWeek,Number(mwRemoteProfile.authoritativeWeek||mwRemoteProfile.week||mwSeasonCalendar?.week||1)))}}catch{}
     try{advanceCurrentWeek=()=>activeMWWeek()}catch{}
     try{unlockedThrough=()=>activeMWWeek()}catch{}
 
