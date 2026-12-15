@@ -1995,7 +1995,7 @@ function taskBoardPage(){let tasks=mwLoad('aiTasks',[{name:'Maya T. — Missed T
 async function seasonPage(){
   if(experience==='core'){
     pageBase('Season Planner','Season Intelligence is reserved for Coach Intelligence and Coach Velocity.',`
-      <div class="tile"><span class="status-kicker">COACH CORE</span><h3>Calendar tools, without Season Intelligence</h3><p>Coach Core keeps practices, meets, testing, attendance, team events, and manual availability review. Upgrade to Coach Intelligence for season/calendar insights, or Coach Velocity for the complete MW Velocity Season Intelligence programming engine.</p><button class="action" data-page="calendar" style="margin-top:12px">Open Core Calendar</button><button class="back" data-page="account" style="margin-top:12px">View Membership</button></div>`);
+      <div class="tile"><span class="status-kicker">COACH CORE</span><h3>Calendar tools, without Season Intelligence</h3><p>Coach Core keeps practices, meets, testing, attendance, team events, and manual availability review. Upgrade to Coach Intelligence for season/calendar insights, or Coach Velocity for the complete MW Velocity Season Intelligence programming engine.</p><button class="action" data-page="calendar" style="margin-top:12px">Open Core Calendar</button><button class="back" data-page="account" data-mw-event="cta_click" data-mw-audience="coach" data-mw-label="season_intelligence_upgrade" style="margin-top:12px">View Membership &amp; Upgrade</button></div>`);
     bindPageNavigation(app);return;
   }
 
@@ -2396,7 +2396,7 @@ async function calendarPage(){
       <div class="list" id="schoolConstraintList" style="padding:14px"><div class="tile">Loading school calendar…</div></div>
     </section>`:`<section class="school-calendar-locked">
       <div><span class="status-kicker">COACH CORE CALENDAR</span><h2>Your team schedule stays simple.</h2><p>Add practices, meets, testing, and other team events below. School breaks, exam-week load awareness, and smart schedule intelligence unlock with Coach Intelligence and Coach Velocity.</p></div>
-      <button class="back" data-page="account">View Membership</button>
+      <button class="back" data-page="account" data-mw-event="cta_click" data-mw-audience="coach" data-mw-label="smart_schedule_upgrade">View Membership &amp; Upgrade</button>
     </section>`}
     <section class="section athlete-availability-section" style="margin-top:14px">
       <div class="section-head"><div><span class="status-kicker">${experience==='core'?'ATHLETE AVAILABILITY':'SMART SCHEDULING INPUT'}</span><h2>Athlete Availability Reports</h2><p class="status-subcopy">${experience==='core'?'Review athlete conflicts manually. Coach Core does not apply AI schedule adaptation.':'Athlete conflicts feed your scheduling context; you still approve every official change.'}</p></div></div>
@@ -2608,7 +2608,7 @@ async function insightsPage(){
   try{
     const [d,p]=await Promise.all([fetchCoachRoster(),fetchCoachPerformance()]),a=d.athletes||[],pm=new Map((p.athletes||[]).map(x=>[x.athlete_id,x])),s=p.summary||{},rep=p.rep_tracking_enabled!==false;
     if(!rep){
-      insightLive.innerHTML=`<div class="tile mw-upgrade-teaser"><div class="mw-upgrade-lock">🔒</div><div><div class="eyebrow">COACH VELOCITY</div><h3>Rep-by-Rep Sprint Tracking</h3><p>Track every rep, pace execution, consistency and late-session drop-off inside the complete MW Velocity training system.</p><button class="action" id="upgradeRepTracking">Upgrade to Coach Velocity</button></div></div><div class="tile"><h3>Strength Intelligence</h3><p><b>${s.athletes_with_strength_data||0}</b> of ${a.length} athletes have strength data connected.</p><small>Coach Intelligence continues to analyze available strength and training signals.</small></div>`;
+      insightLive.innerHTML=`<div class="tile mw-upgrade-teaser"><div class="mw-upgrade-lock">🔒</div><div><div class="eyebrow">COACH VELOCITY</div><h3>Rep-by-Rep Sprint Tracking</h3><p>Track every rep, pace execution, consistency and late-session drop-off inside the complete MW Velocity training system.</p><button class="action" id="upgradeRepTracking" data-mw-event="cta_click" data-mw-audience="coach" data-mw-label="rep_tracking_upgrade">Upgrade to Coach Velocity</button></div></div><div class="tile"><h3>Strength Intelligence</h3><p><b>${s.athletes_with_strength_data||0}</b> of ${a.length} athletes have strength data connected.</p><small>Coach Intelligence continues to analyze available strength and training signals.</small></div>`;
       document.getElementById('upgradeRepTracking').onclick=membershipPage;
       athletePerformanceLive.innerHTML=a.map(x=>{const q=pm.get(x.id),flags=q?.flags||[],flag=flags[0];return `<button class="row" data-athlete-id="${escapeHtml(x.id)}" style="width:100%;text-align:left"><span><b>${escapeHtml(x.name)}</b><br><small>${q?.strength?.session_count?`${q.strength.session_count} strength session${q.strength.session_count===1?'':'s'} recorded`:'No strength session data yet'}</small><br><small>${escapeHtml(flag?.message||'Training status available for coach review')}</small></span><span class="status">INTELLIGENCE</span></button>`}).join('')||'<div class="tile">No assigned athletes yet.</div>';
     }else{
