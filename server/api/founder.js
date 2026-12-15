@@ -132,8 +132,8 @@ module.exports=async function handler(req,res){
       }else if(managementSections.has(section)) data=await rpc(token,'mw_founder_management_snapshot',{p_section:section});
       else data=await rpc(token,'mw_founder_os_snapshot',{p_section:section});
       if(section==="revenue"){
-        const [lifecycle,membershipMix]=await Promise.all([rpc(token,"mw_founder_lifecycle",{}).catch(()=>null),rpc(token,"mw_founder_growth_membership_snapshot",{}).catch(()=>null)]);
-        data={...data,annual_goal_cents:growth.annualGoal(),lifecycle,membership_mix:membershipMix};
+        const [lifecycle,membershipMix,collections]=await Promise.all([rpc(token,"mw_founder_lifecycle",{}).catch(()=>null),rpc(token,"mw_founder_growth_membership_snapshot",{}).catch(()=>null),growth.collections("year").catch(()=>null)]);
+        data={...data,annual_goal_cents:growth.annualGoal(),lifecycle,membership_mix:membershipMix,verified_collections:collections};
       }
       if(section==='system'){
         const github=await githubActionsSnapshot();

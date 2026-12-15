@@ -894,11 +894,13 @@ async function renderRevenue(){
   const known=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
   const mrr=known(d.estimated_mrr_cents)?Number(d.estimated_mrr_cents):null;
   const annualTarget=d.annual_goal_cents;
+  const verified=d.verified_collections;
+  const actualAfterRefunds=verified&&Number.isSafeInteger(verified.afterRefunds?.cents)?preciseUSD(verified.afterRefunds.cents):"Unavailable";
   const geography=Array.isArray(d.membership_mix?.athlete_competition_states)?d.membership_mix.athlete_competition_states:[];
   $("content").innerHTML='<section class="hero"><div class="brand">FINANCE & REVENUE</div><h2>Membership economics in one place.</h2><p>Apple, Stripe, plan mix, sponsorship revenue, transitions, and recurring run-rate without jumping across providers.</p></section>'+
     '<div class="stats">'+stat("Estimated MRR",mrr===null?"Unavailable":money(mrr),"Recurring run rate, not collected cash")+stat("Annualized recurring revenue",mrr===null?"Unavailable":money(mrr*12),"Projection at current run rate")+stat("Sponsor MRR",preciseUSD(d.sponsorship_mrr_cents))+stat("Pending Transitions",d.pending_transitions??"Unavailable")+stat("Subscription Segments",Array.isArray(d.subscriptions)?subs.length:"Unavailable")+'</div>'+
     sectionHead("Annual revenue goal","Planning target; actual earned revenue requires reconciled payment records.")+
-    '<div class="grid3">'+stat("Annual target",preciseUSD(annualTarget))+stat("Monthly planning target",preciseUSD(Math.round(annualTarget/12)))+stat("Weekly planning target",preciseUSD(Math.round(annualTarget/52)))+stat("Actual revenue earned","Unavailable","Reconciled revenue not supplied by this view")+'</div>'+
+    '<div class="grid3">'+stat("Annual target",preciseUSD(annualTarget))+stat("Monthly planning target",preciseUSD(Math.round(annualTarget/12)))+stat("Weekly planning target",preciseUSD(Math.round(annualTarget/52)))+stat("Verified collected after refunds",actualAfterRefunds,verified?"Stripe USD charge/refund window · not profit":"Stripe reconciliation unavailable")+'</div>'+
     sectionHead("Stripe collections · USD","Account-wide by charge and refund creation date. Excludes Apple and bank payouts. These amounts do not establish earned revenue or profit.",'<button class="btn small" id="yearCash">Year to date</button><button class="btn small" id="monthCash">Last 30 days</button>')+
     '<section class="card" aria-live="polite" id="stripeReport"></section>'+
     sectionHead("Customer geography","Aggregated competition-state records with groups under five suppressed. This is membership access context, not an address or revenue map.")+
