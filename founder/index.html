@@ -1162,9 +1162,15 @@ const pilotCheckpoints={candidate:"Candidate",setup_verified:"Setup verified",pr
 function acquisitionPilot(a,leads){
   if(!a)return "";
   const pilot=a.pilot||[],assigned=new Map(pilot.map(p=>[String(p.id),p]));
+  const readiness=[
+    ["Observer rollout",a.observer_rollout_enabled===true?"Enabled":"Disabled",a.observer_rollout_enabled===true?"Founder-approved access path is enabled":"No observer access can be created yet"],
+    ["Outreach delivery",a.outreach_delivery_enabled===true?"Enabled":"Disabled",a.outreach_delivery_enabled===true?"External delivery is connected":"Drafts stay inside Founder OS"],
+    ["Paid attribution",a.paid_attribution_available===true?"Available":"Unavailable",a.paid_attribution_available===true?"Payments can be tied to campaigns":"Signups are not revenue"],
+    ["Pilot coverage",pilot.length+" / 20",pilot.length?"CRM slots assigned":"No CRM pilot slots assigned"]
+  ];
   const leadMap=new Map((leads||[]).filter(l=>l.lead_type==="coach").map(l=>[String(l.id),l]));
   for(const p of pilot)if(!leadMap.has(String(p.id)))leadMap.set(String(p.id),{id:p.id,name:p.label});
-  return '<section class="card"><h3>20-coach pilot</h3><p class="muted">'+pilot.length+' of 20 places assigned in the CRM. A candidate has not joined the pilot. Verify the first group before expanding.</p>'+
+  return '<section class="card"><h3>20-coach pilot</h3><p class="muted">'+pilot.length+' of 20 places assigned in the CRM. A candidate has not joined the pilot. Verify the first group before expanding.</p><details class="pilotReadiness"><summary>Pilot readiness gates</summary><div class="grid2">'+readiness.map(x=>'<div class="row"><div><b>'+esc(x[0])+'</b><small>'+esc(x[2])+'</small></div><strong>'+esc(x[1])+'</strong></div>').join('')+'</div></details>'+
     '<div class="grid2">'+[0,1,2,3].map(w=>{
       const slots=Array.from({length:5},(_,i)=>w*5+i+1);
       return '<div><b>Wave '+(w+1)+'</b>'+slots.map(n=>{
