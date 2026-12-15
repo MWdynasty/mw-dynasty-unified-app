@@ -1247,6 +1247,8 @@ async function renderMarketing(){
   const spend=campaigns.reduce((n,x)=>n+(Number(x.spend_cents)||0),0);
   const campaignLeads=campaigns.reduce((n,x)=>n+(Number(x.leads)||0),0);
   const campaignConversions=campaigns.reduce((n,x)=>n+(Number(x.conversions)||0),0);
+  const campaignSignupStarts=campaigns.reduce((n,x)=>n+(Number(x.signup_starts)||0),0);
+  const campaignSignupSubmissions=campaigns.reduce((n,x)=>n+(Number(x.signup_submissions)||0),0);
   const attributedCampaigns=campaigns.map(x=>({campaign:x,paid:paidMap.get(String(x.channel)+"|"+String(x.code))})).filter(x=>x.paid&&Number(x.paid.paid_charges)>0&&Number.isFinite(Number(x.campaign.spend_cents)));
   const verifiedSpend=attributedCampaigns.reduce((n,x)=>n+Number(x.campaign.spend_cents||0),0);
   const verifiedPaid=attributedCampaigns.reduce((n,x)=>n+Number(x.paid.paid_charges||0),0);
@@ -1260,9 +1262,12 @@ async function renderMarketing(){
       stat("Recorded spend",campaigns.length&&campaigns.every(x=>x.spend_cents!=null)?preciseUSD(spend):"Unavailable","Campaign records shown")+
       stat("Cost per reported conversion",campaignConversions>0&&campaigns.every(x=>x.spend_cents!=null&&x.conversions!=null)?preciseUSD(Math.round(spend/campaignConversions)):"Unavailable","Paid customer acquisition cost requires payment attribution")+
       stat("Verified CAC",verifiedPaid>0?preciseUSD(Math.round(verifiedSpend/verifiedPaid)):"Unavailable",verifiedPaid>0?verifiedPaid+" Stripe-attributed charges":"Requires spend and paid metadata")+
+      stat("Paid conversion",campaignSignupSubmissions>0?metricPercent(verifiedPaid,campaignSignupSubmissions)+"%":"Unavailable",verifiedPaid>0?"Stripe-paid charges ÷ signup submissions":"Requires matched payment attribution")+
       stat("Campaign profit","Unavailable","Requires attributable receipts, refunds and costs")+
       stat("Campaign Leads",campaignLeads)+
       stat("Conversions",campaignConversions)+
+      stat("Attributed signup starts",campaignSignupStarts)+
+      stat("Signup completion",campaignSignupStarts>0?metricPercent(campaignSignupSubmissions,campaignSignupStarts)+"%":"Unavailable","First-party campaign sessions")+
     '</div>'+
     sectionHead("Pitch decks","Internal presentation drafts",'<button class="btn small" id="founderPitch">Founder pitch</button> <button class="btn small" id="investorPitch">Investor pitch</button>')+
     acquisitionPilot(d.acquisition,leads)+acquisitionCampaigns(d.acquisition)+
