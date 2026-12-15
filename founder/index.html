@@ -1167,7 +1167,7 @@ function acquisitionCampaigns(a){
       const source=String(c.channel),code=String(c.code);
       if(!["mw-influencer","mw-referral"].includes(source)||!/^mw-[a-f0-9]{16}$/.test(code))return "";
       const url="https://mwdynasty.com/membership-experience.html?utm_source="+source+"&utm_campaign="+code;
-      return '<div class="row"><div><b>'+esc(c.name)+'</b><small>'+esc(source==="mw-influencer"?"Creator":"Referral")+' • '+esc(c.status)+'</small><label class="field">Campaign link<input readonly value="'+esc(url)+'"></label><button class="btn small" data-copy-campaign="'+esc(url)+'">Copy campaign link</button></div><div class="right"><small>CTA clicks: '+esc(c.cta_clicks??"Unavailable")+'</small><small>Signup starts: '+esc(c.signup_starts)+'</small><small>Signup submissions accepted: '+esc(c.signup_submissions)+'</small></div></div>';
+      return '<div class="row"><div><b>'+esc(c.name)+'</b><small>'+esc(source==="mw-influencer"?"Creator":"Referral")+' • '+esc(c.status)+'</small><label class="field">Campaign link<input readonly value="'+esc(url)+'"></label><button class="btn small" data-copy-campaign="'+esc(url)+'">Copy campaign link</button></div><div class="right"><small>CTA clicks: '+esc(c.cta_clicks??"Unavailable")+'</small><small>Signup starts: '+esc(c.signup_starts)+'</small><small>Checkout starts: '+esc(c.checkout_starts??"Unavailable")+'</small><small>Signup submissions accepted: '+esc(c.signup_submissions)+'</small></div></div>';
     }).join("")||'<p class="muted">No creator or referral campaigns registered.</p>')+'</section>';
 }
 const pilotCheckpoints={candidate:"Candidate",setup_verified:"Setup verified",practice_saved:"First practice saved",repeat_verified:"Repeat practice verified",paused:"Paused"};

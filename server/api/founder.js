@@ -154,8 +154,8 @@ module.exports=async function handler(req,res){
         if(acquisition&&Array.isArray(acquisition.campaigns)){
           const events=await rest(token,'founder_web_events?select=source,campaign,event_type,session_key&created_at=gte.'+encodeURIComponent(new Date(Date.now()-30*86400000).toISOString())+'&created_at=lte.'+encodeURIComponent(new Date().toISOString())+'&source=in.(mw-referral,mw-influencer)&limit=10000').catch(()=>[]);
           const counts=new Map();
-          for(const e of Array.isArray(events)?events:[]){const key=String(e.source||'')+'|'+String(e.campaign||'');if(!key.endsWith('|')){const c=counts.get(key)||{cta_clicks:0};if(e.event_type==='cta_click')c.cta_clicks++;counts.set(key,c)}}
-          acquisition.campaigns=acquisition.campaigns.map(c=>({...c,cta_clicks:counts.get(String(c.channel)+'|'+String(c.code))?.cta_clicks||0}));
+          for(const e of Array.isArray(events)?events:[]){const key=String(e.source||'')+'|'+String(e.campaign||'');if(!key.endsWith('|')){const c=counts.get(key)||{cta_clicks:0,checkout_starts:0};if(e.event_type==='cta_click')c.cta_clicks++;if(e.event_type==='checkout_start')c.checkout_starts++;counts.set(key,c)}}
+          acquisition.campaigns=acquisition.campaigns.map(c=>({...c,cta_clicks:counts.get(String(c.channel)+'|'+String(c.code))?.cta_clicks||0,checkout_starts:counts.get(String(c.channel)+'|'+String(c.code))?.checkout_starts||0}));
         }
         data={...data,acquisition,annual_goal_cents:growth.annualGoal()};
         if(section==='marketing_sales')return res.status(200).json({ok:true,data});
