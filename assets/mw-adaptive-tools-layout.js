@@ -13,8 +13,11 @@ function mount(){
   var title=document.createElement('h3');title.textContent='Training intelligence';title.style.cssText='font:700 16px system-ui;margin:0 0 6px';section.appendChild(title);
   var intro=document.createElement('p');intro.textContent='Get guidance for returning after a break and see whether a coach review is needed.';intro.style.cssText='margin:0 0 12px;color:#b8c5d1;font:13px/1.45 system-ui';section.appendChild(intro);
   var actions=document.createElement('div');actions.id='mw-adaptive-actions';actions.style.cssText='display:flex;flex-wrap:wrap;gap:10px';section.appendChild(actions);
-  var focus=train.querySelector('#mwTodayToolsCard,.mwWorkoutCard,.workoutCard,.mwTodayCard,.card');
-  if(focus&&focus.parentElement)focus.insertAdjacentElement('afterend',section);else train.appendChild(section);
+  // Keep adaptive intelligence after the complete training flow. The tools card is
+  // the canonical final panel; never fall back to the first workout card.
+  var focus=train.querySelector('#mwTodayToolsCard');
+  if(!focus||!focus.parentElement){section.remove();return false;}
+  focus.insertAdjacentElement('afterend',section);
  }
  var actions=section.querySelector('#mw-adaptive-actions');
  [guidance].forEach(function(button){
