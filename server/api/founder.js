@@ -1,3 +1,4 @@
+const growth=require("../lib/founder-growth");
 const {SUPABASE_URL,SUPABASE_KEY}=require('../lib/mw-auth');
 const {founderAuth}=require('../lib/founder-auth');
 const {SUPPORTED_ACTIONS,invokeFounderAction}=require('./founder-commander-actions');
@@ -67,6 +68,11 @@ module.exports=async function handler(req,res){
     const {token}=await founderAuth(req);
     if(req.method==='GET'){
       const section=clean(req.query?.section||'overview',40).toLowerCase();
+      if(section==="collections"){
+        const period=req.query.period==="30d"?"30d":"year";
+        const report=await growth.collections(period).catch(()=>null);
+        return res.status(200).json({ok:true,data:{report}});
+      }
       const managementSections=new Set(['finance_costs','people','risk','operations']);
       let data;
       if(section==='programs') data=await rpc(token,'mw_founder_program_control',{});
@@ -125,6 +131,7 @@ module.exports=async function handler(req,res){
         data=await rpc(token,'mw_founder_kpi_history',{p_days:90});
       }else if(managementSections.has(section)) data=await rpc(token,'mw_founder_management_snapshot',{p_section:section});
       else data=await rpc(token,'mw_founder_os_snapshot',{p_section:section});
+      if(section==="revenue")data={...data,annual_goal_cents:growth.annualGoal(),lifecycle:await rpc(token,"mw_founder_lifecycle",{}).catch(()=>null)};
       if(section==='system'){
         const github=await githubActionsSnapshot();
         const appStoreCredentialsPresent=!!(process.env.APP_STORE_CONNECT_ISSUER_ID&&process.env.APP_STORE_CONNECT_KEY_ID&&process.env.APP_STORE_CONNECT_PRIVATE_KEY);
@@ -141,7 +148,7 @@ module.exports=async function handler(req,res){
       }
       if(section==='website'||section==='marketing_sales'){
         const acquisition=await rpc(token,'mw_founder_acquisition_snapshot',{}).catch(()=>null);
-        data={...data,acquisition};
+        data={...data,acquisition,annual_goal_cents:growth.annualGoal()};
         if(section==='marketing_sales')return res.status(200).json({ok:true,data});
       }
       if(section==='website'){
@@ -179,6 +186,11 @@ module.exports=async function handler(req,res){
     if(req.method!=='POST')return res.status(405).json({error:'GET or POST only'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const action=clean(b.action,60);
+    if(action==="suggest_coach_draft"){
+      const draft=await growth.draftCoachMessage().catch(()=>null);
+      if(!draft)return res.status(503).json({error:"AI draft unavailable. You can still edit the original invitation."});
+      return res.status(200).json({ok:true,draft,executed:false});
+    }
     if(action==='set_ai_autonomy'){
       if(typeof b.enabled!=='boolean')return res.status(400).json({error:'Autonomy enabled state is required.'});
       const state=await rpc(token,'mw_founder_set_ai_autonomy',{p_enabled:b.enabled});

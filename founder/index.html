@@ -280,6 +280,18 @@ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .aiHer
  body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats{grid-template-columns:1fr 1fr}
 }
 @media(max-width:520px){body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .stats .stat{min-height:120px;padding:15px}.stats .stat b{font-size:29px!important}}
+/* Innovation Lab KPI rail and disclosure panels */
+.b44FounderShell details.card{margin:10px 0}
+.b44FounderShell summary{cursor:pointer;font-weight:650;padding:5px 0}
+.b44FounderShell details[open] summary{margin-bottom:14px;color:var(--gold)}
+.b44FounderShell .card,.b44KpiRail article,#accessReport .stat{min-width:0;overflow-wrap:anywhere}
+#accessReport .card{margin-top:12px}
+#accessDays,#accessPlan{width:auto;max-width:100%}
+@media(max-width:680px){
+ .b44FounderShell .b44KpiRail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+ .b44FounderShell .b44KpiRail article{flex:0 0 min(80%,265px);scroll-snap-align:start}
+ .b44FounderShell .grid3,#accessReport .grid3,#stripeReport .grid3{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -327,7 +339,7 @@ body[data-founder-workspace]:not([data-founder-workspace="headquarters"]) .aiHer
       <button class="navBtn" data-view="programs"><span>☷</span>Program Control</button>
       <button class="navBtn" data-view="website"><span>▣</span>Website Studio</button>
       <button class="navBtn" data-view="skool"><span>◇</span>Skool Content Center</button>
-      <button class="navBtn" data-view="ai"><span>▣</span>Presentation Center</button>
+      <button class="navBtn" data-view="marketing"><span>▣</span>Presentation Center</button>
       <button class="navBtn" data-view="risk"><span>◇</span>Risk & Legal <i class="navCount" data-count="risk"></i></button>
     </div>
     <div class="sideFoot"><b id="founderName">Founder</b><small>Founder / Owner</small><button id="signOut" class="btn small" style="margin-top:10px;width:100%">Sign Out</button></div>
@@ -597,11 +609,11 @@ async function renderHeadquartersPremium(){
   const [d,f,h,r,aiData,supportData,revenue,coachDirectory,athleteDirectory,sponsorships]=await Promise.all([api("overview"),api("finance"),api("customer_health"),api("risk"),api("ai_company"),api("support_triage"),api("revenue",true),api("coaches",true),api("athletes",true),api("sponsorships",true)]);
   const m=d.metrics||{},attention=d.needs_attention||[],ath=h.athletes||[],co=h.coaches||[],risks=r.items||[];
   const coaches=coachDirectory.items||[],athletes=athleteDirectory.items||[],packages=sponsorships.items||[],billingRows=revenue.subscriptions||[];
-  const agents=(aiData.agents||[]).filter(x=>x.code!=="education_specialist"),tasks=aiData.tasks||[],approvals=aiData.approvals||[],runs=aiData.recent_runs||[],supportItems=supportData.items||[];
+  const agents=(aiData.agents||[]).filter(x=>x.code!=="education_specialist"),tasks=aiData.tasks||[],approvals=(aiData.approvals||[]).filter(x=>x.status==="pending"),runs=aiData.recent_runs||[],supportItems=supportData.items||[];
   const highRisks=risks.filter(x=>["high","critical"].includes(x.severity)&&!["resolved","closed"].includes(x.status));
   const supportEscalations=supportItems.filter(x=>["high","urgent"].includes(x.priority)&&!["resolved","closed"].includes(x.status));
   const openTasks=tasks.filter(x=>!["completed","cancelled"].includes(x.status));
-  const activeMembers=(Number(m.athletes_active)||0)+(Number(m.coaches_active)||0);
+  const activeMembers=m.athletes_active==null||m.coaches_active==null?"Unavailable":Number(m.athletes_active)+Number(m.coaches_active);
   const activeCoachSubs=coaches.filter(x=>["active","trialing"].includes(x.billing_status)&&(!x.period_end||Date.parse(x.period_end)>Date.now())).length;
   const activeAthleteAccess=athletes.filter(x=>["active","trialing","cancelled"].includes(x.membership_status)&&(!x.access_ends_at||Date.parse(x.access_ends_at)>Date.now())).length;
   const sponsorSeats=packages.reduce((n,x)=>n+(Number(x.active)||0)+(Number(x.invited)||0)+(Number(x.scheduled_to_end)||0),0);
@@ -609,7 +621,8 @@ async function renderHeadquartersPremium(){
   const diagnosticErrors=Number(m.diagnostic_errors_24h||0);
   const founderAttention=attention.length+approvals.length+highRisks.length+supportEscalations.length+(diagnosticErrors?1:0);
   const financeConnections=f.financial_source_summary||{};
-  const healthy=!highRisks.length&&!supportEscalations.length&&!diagnosticErrors;
+  const coverage=Array.isArray(r.items)&&Array.isArray(supportData.items)&&Array.isArray(revenue.subscriptions)&&m.diagnostic_errors_24h!=null&&Number.isFinite(Number(m.diagnostic_errors_24h));
+  const healthy=coverage&&!highRisks.length&&!supportEscalations.length&&!diagnosticErrors&&!billingExceptions;
   const verified=(label)=>'<span class="b44Data live"><i></i>'+esc(label||"LIVE MW DATA")+'</span>';
   const unavailable=(label)=>'<span class="b44Data pending"><i></i>'+esc(label||"UNAVAILABLE")+'</span>';
   const approvalRow=(item,index)=>{
@@ -626,7 +639,8 @@ async function renderHeadquartersPremium(){
     const detail=run.detail||run.description||status.replaceAll("_"," ");
     return '<article class="b44AuditRow"><span class="b44AuditDot '+(status==="completed"?"good":"warn")+'"></span><time>'+esc(run.created_at?new Date(run.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):"RECENT")+'</time><b>'+esc(String(who).toUpperCase())+'</b><h3>'+esc(title)+'</h3><p>'+esc(detail)+'</p></article>';
   }).join("")||'<div class="b44Empty">No verified audit events are available yet.</div>';
-  const approvalContent=approvals.slice(0,5).map(approvalRow).join("")||'<div class="b44Empty">No pending Founder approvals. New decisions will appear here.</div>';
+  const approvalCount=Array.isArray(aiData.approvals)?approvals.length:"Unavailable";
+  const approvalContent=!Array.isArray(aiData.approvals)?unavailable("Approval queue unavailable"):approvals.slice(0,5).map(approvalRow).join("")||'<div class="b44Empty">No pending Founder approvals. New decisions will appear here.</div>';
   const departmentRows=[
     ["Sales","$",agents.filter(x=>/sales/i.test(x.department||"")).length,"Subscriptions and account growth","revenue"],
     ["Marketing","✦",agents.filter(x=>/marketing/i.test(x.department||"")).length,"Campaigns and demand generation","marketing"],
@@ -636,22 +650,39 @@ async function renderHeadquartersPremium(){
     ["Customer Success","◎",supportItems.filter(x=>!["resolved","closed"].includes(x.status)).length,"Support and customer health","support"]
   ].map(([name,icon,count,detail,view])=>'<button class="b44Department" data-go="'+view+'"><span class="b44DeptIcon">'+icon+'</span><span><b>'+name+'</b><small>'+esc(detail)+'</small></span><strong>'+esc(String(count))+'</strong></button>').join("");
   const ceoNumber=(value)=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))?String(Number(value)):"Unavailable";
+  const sources=revenue.lifecycle?.sources||[];
+  const channelCounts=new Map();
+  for(const entry of sources)channelCounts.set(entry.first_source,(channelCounts.get(entry.first_source)||0)+entry.sessions);
+  const leading=[...channelCounts].sort((a,b)=>b[1]-a[1])[0];
+  const sourceTable=sources.length?'<details class="card"><summary>Website acquisition · last 30 days</summary><p>First and last recorded source per session within this window. Signup submissions do not confirm payment.</p><div class="tableWrap"><table class="table"><thead><tr><th>First</th><th>Last</th><th>Sessions</th><th>Signup starts</th><th>Submissions</th></tr></thead><tbody>'+sources.map(x=>'<tr>'+[x.first_source,x.last_source,x.sessions,x.starts,x.submissions].map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div></details>':'';
+  const workload=new Map();
+  for(const task of tasks){
+    const name=task.department||agents.find(a=>a.code===task.agent_code)?.department||"Unassigned";
+    const stats=workload.get(name)||{open:0,blocked:0,completed:0};
+    if(task.status==="completed")stats.completed++;
+    else if(task.status!=="cancelled"){
+      stats.open++;
+      if(task.status==="blocked")stats.blocked++;
+    }
+    workload.set(name,stats);
+  }
+  const workTable=workload.size?'<details class="card"><summary>Department workload · returned tasks</summary><div class="grid3">'+[...workload].map(([name,x])=>stat(name,x.open+" open",x.blocked+" blocked · "+x.completed+" completed")).join("")+'</div></details>':'';
   const ceoCards=[
-    ["How much money are we making?",f.estimated_mrr_cents==null?"Unavailable":money(f.estimated_mrr_cents),"Estimated monthly recurring revenue, not cash received.","revenue"],
-    ["Are we gaining or losing customers?",ceoNumber(m.athletes_active)+" athletes · "+ceoNumber(m.coaches_active)+" coaches","Current active counts; net growth trend not yet verified.","analytics"],
-    ["Where are our customers coming from?",ceoNumber(m.web_sessions_30d)+" website sessions","Last 30 days; geographic and conversion attribution pending.","marketing"],
-    ["Are my departments doing their jobs?",Array.isArray(aiData.tasks)?openTasks.length+" open tasks":"Unavailable","Task count is not proof of department performance.","operations"],
-    ["Are there problems threatening the business?",Array.isArray(r.items)?highRisks.length+" high-priority risks":"Unavailable","Recorded open high or critical risks; not a full health guarantee.","risk"],
+    ["How much money are we making?",f.estimated_mrr_cents==null?"Unavailable":money(f.estimated_mrr_cents),"Estimated MRR. Open Revenue for live Stripe collections.","revenue"],
+    ["Are we gaining or losing customers?",ceoNumber(m.athletes_active)+" athletes · "+ceoNumber(m.coaches_active)+" coaches","Open analytics to compare dated snapshots.","analytics"],
+    ["Where are our customers coming from?",leading?leading[0]+" · "+leading[1]+" sessions":"Unavailable","Most frequent first website source over 30 days. Paid attribution unavailable.","website"],
+    ["Are my departments doing their jobs?",Array.isArray(aiData.tasks)?openTasks.length+" open · "+openTasks.filter(x=>x.status==="blocked").length+" blocked":"Unavailable","Task count is not proof of department performance.","operations"],
+    ["Are there problems threatening the business?",coverage?highRisks.length+" risks · "+billingExceptions+" billing flags":"Partial data",supportEscalations.length+" support escalations · "+ceoNumber(m.diagnostic_errors_24h)+" diagnostic errors in 24h","risk"],
     ["What requires my attention today?",Array.isArray(aiData.approvals)?approvals.length+" pending approvals":"Unavailable","Review approvals and operating exceptions.","attention"]
   ].map(([question,answer,detail,view])=>'<article class="card"><h3 style="font-size:15px;margin:0 0 12px">'+esc(question)+'</h3><strong style="font-size:22px;color:var(--gold)">'+esc(answer)+'</strong><p class="muted" style="font-size:12px">'+esc(detail)+'</p><button class="btn small" data-go="'+view+'">View details</button></article>').join("");
   $("content").innerHTML='<div class="b44FounderShell">'+
-    '<div class="b44Topline"><span class="b44Mode"><i></i>LIVE MW DATA · PRIVATE FOUNDER OS</span><span class="b44LabName">MW Dynasty Company Headquarters</span><span class="b44TopStatus">⌁ '+(healthy?"SYSTEMS OPERATIONAL":"REVIEW REQUIRED")+' · '+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</span></div>'+
+    '<div class="b44Topline"><span class="b44Mode"><i></i>PRIVATE FOUNDER OS</span><span class="b44LabName">MW Dynasty Company Headquarters</span><span class="b44TopStatus">⌁ '+(!coverage?"PARTIAL DATA":healthy?"NO FLAGGED ISSUES":"REVIEW REQUIRED")+' · '+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</span></div>'+
     '<section class="b44Intro"><div><div class="brand">MW DYNASTY · EXECUTIVE COMMAND CENTER</div><h1>Founder OS</h1><p>One place for Founder approvals, AI employee workflows, department execution, business intelligence, and the live operating health of MW Dynasty.</p></div><div class="b44ViewSwitch"><span>VIEWING AS</span><b>FOUNDER</b><button data-go="ai">AI SUPERVISOR</button></div></section>'+
-    '<section aria-label="CEO daily overview"><div class="sectionHead"><h2>Your six daily questions</h2></div><div class="grid3" style="margin-bottom:18px">'+ceoCards+'</div></section>'+ 
-    '<section class="b44KpiRail"><article><small>PENDING APPROVALS</small><strong>'+approvals.length+'</strong><span>'+ (highRisks.length?highRisks.length+" flagged high risk":"No flagged high risk")+'</span>'+verified("Live approval queue")+'</article><article><small>ACTIVE AI EMPLOYEES</small><strong>'+agents.length+'</strong><span>across '+new Set(agents.map(x=>x.department).filter(Boolean)).size+' departments</span>'+verified("Live AI workforce")+'</article><article><small>AUTOMATION HEALTH</small><strong>'+(healthy?"NO FLAGGED ISSUES":"REVIEW")+'</strong><span>'+runs.length+' recent audited events</span>'+(!diagnosticErrors?verified("0 diagnostic errors"):unavailable(diagnosticErrors+" diagnostic errors"))+'</article><article><small>ACTIVE MEMBERS</small><strong>'+activeMembers+'</strong><span>'+(m.athletes_active||0)+' athletes · '+(m.coaches_active||0)+' coaches</span>'+verified("Account records")+'</article></section>'+
-    '<div class="b44Columns"><section class="b44Panel b44ApprovalPanel"><header><div><small>DEPARTMENTAL TASK & APPROVAL MATRIX</small><h2>Decisions stay inside the Founder workspace</h2></div><span class="b44PendingBadge">'+approvals.length+' PENDING</span></header><div class="b44ApprovalList">'+approvalContent+'</div></section><aside class="b44Panel b44AuditPanel"><header><div><small>LIVE AUDIT HISTORY</small><h2>Company activity</h2></div><span class="b44Streaming"><i></i>STREAMING</span></header><div class="b44AuditList">'+auditRows+'</div><button class="b44BottomAction" data-go="system">Open system history →</button></aside></div>'+
+    '<section aria-label="CEO daily overview"><div class="sectionHead"><h2>Your six daily questions</h2></div><div class="grid3" style="margin-bottom:18px">'+ceoCards+'</div>'+sourceTable+workTable+'</section>'+
+    '<section class="b44KpiRail"><article><small>PENDING APPROVALS</small><strong>'+approvalCount+'</strong><span>'+ (highRisks.length?highRisks.length+" flagged high risk":"No flagged high risk")+'</span>'+(Array.isArray(aiData.approvals)?verified("Approval queue"):unavailable("Queue unavailable"))+'</article><article><small>ACTIVE AI EMPLOYEES</small><strong>'+agents.length+'</strong><span>across '+new Set(agents.map(x=>x.department).filter(Boolean)).size+' departments</span>'+verified("Live AI workforce")+'</article><article><small>AUTOMATION HEALTH</small><strong>'+(healthy?"NO FLAGGED ISSUES":"REVIEW")+'</strong><span>'+runs.length+' recent audited events</span>'+(m.diagnostic_errors_24h==null?unavailable("Diagnostics unavailable"):!diagnosticErrors?verified("0 diagnostic errors"):unavailable(diagnosticErrors+" diagnostic errors"))+'</article><article><small>ACTIVE MEMBERS</small><strong>'+activeMembers+'</strong><span>'+ceoNumber(m.athletes_active)+' athletes · '+ceoNumber(m.coaches_active)+' coaches</span>'+verified("Account records")+'</article></section>'+
+    '<div class="b44Columns"><section class="b44Panel b44ApprovalPanel"><header><div><small>DEPARTMENTAL TASK & APPROVAL MATRIX</small><h2>Decisions stay inside the Founder workspace</h2></div><span class="b44PendingBadge">'+approvalCount+' PENDING</span></header><div class="b44ApprovalList">'+approvalContent+'</div></section><aside class="b44Panel b44AuditPanel"><header><div><small>RECENT AUDIT HISTORY</small><h2>Company activity</h2></div><span class="b44Streaming"><i></i>SNAPSHOT</span></header><div class="b44AuditList">'+auditRows+'</div><button class="b44BottomAction" data-go="system">Open system history →</button></aside></div>'+
     '<section class="b44Panel b44Departments"><header><div><small>DEPARTMENT CONTROL</small><h2>AI employee workspaces</h2></div>'+verified(agents.length+" active agents")+'</header><div class="b44DepartmentGrid">'+departmentRows+'</div></section>'+
-    '<section class="b44Panel b44Business"><header><div><small>BUSINESS INTELLIGENCE</small><h2>Verified operating picture</h2></div><button class="b44BottomAction" data-go="analytics">Open analytics →</button></header><div class="b44BusinessGrid"><button data-go="coaches"><small>COACH SUBSCRIPTIONS</small><strong>'+activeCoachSubs+'</strong><span>'+verified("Live account records")+'</span></button><button data-go="athletes"><small>ATHLETE ACCESS</small><strong>'+activeAthleteAccess+'</strong><span>'+verified("Entitlement records")+'</span></button><button data-go="sponsorships"><small>SPONSOR SEATS</small><strong>'+sponsorSeats+'</strong><span>'+verified("Sponsorship records")+'</span></button><button data-go="revenue"><small>BILLING EXCEPTIONS</small><strong>'+billingExceptions+'</strong><span>'+(billingExceptions?unavailable("Founder review needed"):verified("No exceptions reported"))+'</span></button></div></section>'+
+    '<section class="b44Panel b44Business"><header><div><small>BUSINESS INTELLIGENCE</small><h2>Verified operating picture</h2></div><button class="b44BottomAction" data-go="analytics">Open analytics →</button></header><div class="b44BusinessGrid"><button data-go="coaches"><small>COACH SUBSCRIPTIONS</small><strong>'+(Array.isArray(coachDirectory.items)?activeCoachSubs:'Unavailable')+'</strong><span>'+verified("Live account records")+'</span></button><button data-go="athletes"><small>ATHLETE ACCESS</small><strong>'+(Array.isArray(athleteDirectory.items)?activeAthleteAccess:'Unavailable')+'</strong><span>'+verified("Entitlement records")+'</span></button><button data-go="sponsorships"><small>SPONSOR SEATS</small><strong>'+(Array.isArray(sponsorships.items)?sponsorSeats:'Unavailable')+'</strong><span>'+verified("Sponsorship records")+'</span></button><button data-go="revenue"><small>BILLING EXCEPTIONS</small><strong>'+(Array.isArray(revenue.subscriptions)?billingExceptions:'Unavailable')+'</strong><span>'+(!Array.isArray(revenue.subscriptions)?unavailable("No billing data"):billingExceptions?unavailable("Founder review needed"):verified("No exceptions reported"))+'</span></button></div></section>'+
   '</div>';
   bindGo();
 }
@@ -665,8 +696,8 @@ async function renderHome(){
   const highRisks=risks.filter(x=>["high","critical"].includes(x.severity)&&!["resolved","closed"].includes(x.status));
   $("content").innerHTML='<section class="hero"><div class="brand">EXECUTIVE COMMAND CENTER</div><h2>See the whole company. Act on what matters.</h2><p>MW Dynasty business, customers, website, finance, billing, AI workforce, product health, risk, and Founder decisions in one operating view.</p><div class="heroActions"><button class="btn primary" id="briefBtn">Generate Executive AI Brief</button><button class="btn blue" data-go="attention">Open Needs Attention</button></div></section>'+
     '<div class="stats">'+
-      stat("Estimated MRR",money(f.estimated_mrr_cents),"Current recurring run-rate")+
-      stat("Operating Contribution",money(f.tracked_operating_contribution_cents),"Tracked revenue minus tracked monthly costs")+
+      stat("Estimated MRR",preciseUSD(f.estimated_mrr_cents),"Current recurring run-rate")+
+      stat("Operating Contribution",preciseUSD(f.tracked_operating_contribution_cents),"Tracked revenue minus tracked monthly costs")+
       stat("Active Athletes",m.athletes_active||0,(m.athletes_total||0)+" total")+
       stat("Active Coaches",m.coaches_active||0,(m.coaches_total||0)+" total")+
       stat("Customer Attention",customerAttention,"Retention / access signals")+
@@ -710,7 +741,7 @@ async function renderAttention(){
   const [d,r,h,a,t,l]=await Promise.all([api("overview"),api("risk"),api("customer_health"),api("ai_company"),api("support_triage"),api("launch")]);
   const base=d.needs_attention||[],risks=(r.items||[]).filter(x=>["high","critical"].includes(x.severity)&&!["resolved","closed"].includes(x.status));
   const customers=[...(h.athletes||[]).map(x=>({...x,kind:"Athlete"})),...(h.coaches||[]).map(x=>({...x,kind:"Coach"}))].filter(x=>x.health!=="healthy").sort((x,y)=>Number(x.score)-Number(y.score));
-  const approvals=a.approvals||[],support=(t.items||[]).filter(x=>["high","urgent"].includes(x.priority));
+  const approvals=(a.approvals||[]).filter(x=>x.status==="pending"),support=(t.items||[]).filter(x=>["high","urgent"].includes(x.priority));
   const launch=(l.gates||[]).filter(x=>x.required&&x.status!=="verified");
   $("content").innerHTML='<section class="hero"><div class="brand">FOUNDER ACTION CENTER</div><h2>Only what needs you.</h2><p>Business exceptions, launch gates, customer-retention signals, AI approvals, support escalation, billing, system health, and high risks roll into one Founder queue.</p></section>'+
     '<div class="stats">'+stat("System / Billing",base.length)+stat("Launch Gates",launch.length)+stat("High Risks",risks.length)+stat("Customer Watch",customers.length)+stat("AI Approvals",approvals.length)+stat("Support Escalations",support.length)+'</div>'+
@@ -806,19 +837,63 @@ async function renderApplications(){
   document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{const id=b.dataset.approve;b.disabled=true;try{await admin("POST",{id:id,action:"approve",review_notes:document.querySelector('[data-app-notes="'+id+'"]')?.value||""});cache={};await renderApplications()}catch(e){alert(e.message);b.disabled=false}});
   document.querySelectorAll("[data-deny]").forEach(b=>b.onclick=async()=>{const id=b.dataset.deny,reason=prompt("Reason for denying this Coach application?")||"";if(!reason.trim())return;b.disabled=true;try{await admin("POST",{id:id,action:"reject",rejection_reason:reason,review_notes:document.querySelector('[data-app-notes="'+id+'"]')?.value||""});cache={};await renderApplications()}catch(e){alert(e.message);b.disabled=false}});
 }
+const preciseUSD=c=>Number.isSafeInteger(c)?(c/100).toLocaleString("en-US",{style:"currency",currency:"USD"}):"Unavailable";
+async function loadCollections(period){
+  const panel=$("stripeReport");
+  panel.textContent="Checking Stripe…";
+  const request=Symbol();
+  panel.request=request;
+  try{
+    const response=await founderFetch("/api/founder?section=collections&period="+period,{cache:"no-store"},true);
+    const report=(await response.json()).data?.report;
+    if(!response.ok||!report)throw Error();
+    if(panel.request!==request)return;
+    const {charges,refunds,afterRefunds,start,end}=report;
+    panel.innerHTML='<p class="muted">'+esc(new Date(start*1000).toISOString().slice(0,10)+" through "+new Date(end*1000).toUTCString())+'</p><div class="grid3">'+
+      stat("Gross captured",preciseUSD(charges.cents),charges.failed+" failed charges · "+charges.pending+" pending")+
+      stat("Successful refunds",preciseUSD(refunds.cents),refunds.pending+" pending · "+refunds.failed+" failed")+
+      stat("After refunds",preciseUSD(afterRefunds),"Before fees and disputes")+'</div>';
+  }catch{
+    if(panel.request===request)panel.textContent="Unavailable. A complete live USD Stripe report could not be verified.";
+  }
+}
+function lifecycleReport(data){
+  if(!Array.isArray(data?.cohorts)||!Array.isArray(data?.changes))return;
+  const plans=[...new Set(data.cohorts.map(x=>x.plan_code))];
+  $("accessPlan").innerHTML='<option value="">All memberships</option>'+plans.map(p=>'<option>'+esc(p)+'</option>').join('');
+  const render=()=>{
+    const days=Number($("accessDays").value),plan=$("accessPlan").value;
+    const rows=data.cohorts.filter(x=>x.days===days&&(!plan||x.plan_code===plan));
+    const changes=direction=>data.changes.find(x=>x.days===days&&x.direction===direction)?.total??0;
+    $("accessReport").innerHTML='<div class="grid3">'+stat("Completed upgrades",changes("upgrade"),"All plans · "+days+" days")+stat("Completed downgrades",changes("downgrade"),"All plans · "+days+" days")+stat("Set to cancel",data.ending,"All plans · accounts with future period ends")+'</div>'+
+      (rows.length?rows.map(x=>'<article class="card"><h3>'+esc(x.plan_code)+'</h3><div class="grid3">'+stat("Access retained",x.starting?(100*x.retained/x.starting).toFixed(1)+"%":"Unavailable",x.retained+" of "+x.starting+" starting accounts")+stat("Gained access",x.gained,"Includes returning accounts")+stat("Lost access",x.lost,"Includes plan switches")+'</div></article>').join(""):'<p>No recorded access intervals.</p>')+
+      sectionHead("MW Evolve sharing","Current records across all plans. A coach can observe several athletes.")+
+      '<div class="grid3">'+stat("Pending invitations",data.observers.pending)+stat("Accepted invitations",data.observers.accepted)+stat("Unique observers",data.observers.coaches)+'</div>';
+  };
+  $("accessDays").onchange=$("accessPlan").onchange=render;
+  render();
+}
 async function renderRevenue(){
   const d=await api("revenue"),subs=d.subscriptions||[],tr=d.recent_transitions||[];
   const known=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
   const mrr=known(d.estimated_mrr_cents)?Number(d.estimated_mrr_cents):null;
-  const annualTarget=25000000;
+  const annualTarget=d.annual_goal_cents;
   $("content").innerHTML='<section class="hero"><div class="brand">FINANCE & REVENUE</div><h2>Membership economics in one place.</h2><p>Apple, Stripe, plan mix, sponsorship revenue, transitions, and recurring run-rate without jumping across providers.</p></section>'+
-    '<div class="stats">'+stat("Estimated MRR",mrr===null?"Unavailable":money(mrr),"Recurring run rate, not collected cash")+stat("Annualized recurring revenue",mrr===null?"Unavailable":money(mrr*12),"Projection at current run rate")+stat("Sponsor MRR",money(d.sponsorship_mrr_cents))+stat("Pending Transitions",d.pending_transitions||0)+stat("Subscription Segments",subs.length)+'</div>'+
+    '<div class="stats">'+stat("Estimated MRR",mrr===null?"Unavailable":money(mrr),"Recurring run rate, not collected cash")+stat("Annualized recurring revenue",mrr===null?"Unavailable":money(mrr*12),"Projection at current run rate")+stat("Sponsor MRR",preciseUSD(d.sponsorship_mrr_cents))+stat("Pending Transitions",d.pending_transitions??"Unavailable")+stat("Subscription Segments",Array.isArray(d.subscriptions)?subs.length:"Unavailable")+'</div>'+
     sectionHead("Annual revenue goal","Planning target; actual earned revenue requires reconciled payment records.")+
-    '<div class="grid3">'+stat("Annual target",money(annualTarget))+stat("Monthly planning target",money(Math.round(annualTarget/12)))+stat("Weekly planning target",money(Math.round(annualTarget/52)))+stat("Actual revenue earned","Unavailable","Reconciled revenue not supplied by this view")+stat("Cash collected","Unavailable","Payment reconciliation required")+stat("Refunds","Unavailable","Payment reconciliation required")+'</div>'+
+    '<div class="grid3">'+stat("Annual target",preciseUSD(annualTarget))+stat("Monthly planning target",preciseUSD(Math.round(annualTarget/12)))+stat("Weekly planning target",preciseUSD(Math.round(annualTarget/52)))+stat("Actual revenue earned","Unavailable","Reconciled revenue not supplied by this view")+'</div>'+
+    sectionHead("Stripe collections · USD","Account-wide by charge and refund creation date. Excludes Apple and bank payouts. These amounts do not establish earned revenue or profit.",'<button class="btn small" id="yearCash">Year to date</button><button class="btn small" id="monthCash">Last 30 days</button>')+
+    '<section class="card" aria-live="polite" id="stripeReport"></section>'+
+    sectionHead("Membership retention","Stored access intervals at two dates, including trials. Revisions can affect history. This does not measure paid churn. "+(d.lifecycle?.as_of?date(d.lifecycle.as_of):""))+
+    '<div class="heroActions"><select aria-label="Comparison period" id="accessDays"><option value="30">30 days</option><option value="90">90 days</option></select><select aria-label="Membership" id="accessPlan"><option>All memberships</option></select></div><div id="accessReport">Membership history unavailable.</div>'+
     sectionHead("Subscription Mix","Base memberships grouped by audience, plan, provider, and status.")+
-    '<div class="tableWrap"><table class="table"><thead><tr><th>Audience</th><th>Plan</th><th>Provider</th><th>Status</th><th>Billing Type</th><th>Count</th><th>Base MRR</th></tr></thead><tbody>'+subs.map(x=>'<tr><td>'+esc(x.audience)+'</td><td>'+esc(x.plan_code)+'</td><td>'+esc(x.provider||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(x.billing_type||"—")+'</td><td>'+esc(x.count||0)+'</td><td>'+money(x.base_mrr_cents)+'</td></tr>').join("")+'</tbody></table></div>'+
+    '<div class="tableWrap"><table class="table"><thead><tr><th>Audience</th><th>Plan</th><th>Provider</th><th>Status</th><th>Billing Type</th><th>Count</th><th>Base MRR</th></tr></thead><tbody>'+subs.map(x=>'<tr><td>'+esc(x.audience)+'</td><td>'+esc(x.plan_code)+'</td><td>'+esc(x.provider||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(x.billing_type||"—")+'</td><td>'+esc(x.count||0)+'</td><td>'+preciseUSD(x.base_mrr_cents)+'</td></tr>').join("")+'</tbody></table></div>'+
     sectionHead("Recent Billing Transitions","Upgrades, downgrades, payer changes, and provider handoffs.")+
     '<div class="list">'+(tr.length?tr.slice(0,30).map(x=>'<div class="row"><div><b>'+esc((x.direction||x.type||"Billing change")+" · "+(x.from_plan||"—")+" → "+(x.to_plan||"—"))+'</b><small>'+esc((x.provider||"provider")+" · "+(x.status||"status"))+'</small></div><div class="right"><small>'+date(x.created_at)+'</small></div></div>').join(""):'<div class="card empty">No billing transitions recorded.</div>')+'</div>';
+  lifecycleReport(d.lifecycle);
+  $("yearCash").onclick=()=>loadCollections("year");
+  $("monthCash").onclick=()=>loadCollections("30d");
+  loadCollections("year");
 }
 async function renderSponsorships(){
   const d=await api("sponsorships",true),items=d.items||[];
@@ -1099,8 +1174,40 @@ function openPilotSlot(id,a){
 }
 function openPilotDraft(id){
   const draft="Hi Coach, I’m Mus Williams, the founder of MW Dynasty. I’m looking for sprint coaches to try one practice in our track and field coaching platform. We’d log the practice and review one result together. I’d like your honest feedback on what works and what gets in your way. Would you be open to a short walkthrough?";
-  modal("Coach outreach draft",'<p class="muted">Edit the draft for this coach. Founder approval records review only. No message will be sent.</p><label class="field">Verified recipient source<input id="growthDraftSource" maxlength="300" placeholder="Staff directory URL or how you confirmed the address"></label><label class="field">Subject<input id="growthDraftSubject" maxlength="150" value="MW Dynasty sprint coach pilot"></label><label class="field">Draft<textarea id="growthDraftText" maxlength="1100" rows="8">'+esc(draft)+'</textarea></label><button class="btn primary" id="queueGrowthDraft">Request draft review</button>');
+  modal("Coach outreach draft",'<p class="muted">Edit the draft for this coach. Founder approval records review only. No message will be sent.</p><label class="field">Verified recipient source<input id="growthDraftSource" maxlength="300" placeholder="Staff directory URL or how you confirmed the address"></label><label class="field">Subject<input id="growthDraftSubject" maxlength="150" value="MW Dynasty sprint coach pilot"></label><label class="field">Draft<textarea id="growthDraftText" maxlength="1100" rows="8">'+esc(draft)+'</textarea></label><button class="btn small" id="suggestCoach">Suggest AI draft</button> <button class="btn primary" id="queueGrowthDraft">Request draft review</button>');
+  $("suggestCoach").onclick=async function(){
+    const field=$("growthDraftText"),before=field.value;
+    this.disabled=true;
+    try{
+      const result=await action("suggest_coach_draft");
+      if(field.value===before&&field.isConnected&&confirm(result.draft+"\n\nReplace the draft with this suggestion?"))field.value=result.draft;
+    }catch(e){alert(e.message)}finally{this.disabled=false}
+  };
   $("queueGrowthDraft").onclick=async()=>{try{await action("prepare_outreach_draft",{id,source:$("growthDraftSource").value,subject:$("growthDraftSubject").value,draft:$("growthDraftText").value});closeModal();cache={};renderMarketing();}catch(e){alert(e.message)}};
+}
+function pitchDeck(audience,goal){
+  const slides=audience==="Founder"?[
+    ["Make the next practice easier","I’m Mus Williams. I built MW Dynasty around a question every sprinter faces after training. What changed, and what should I do next?"],
+    ["One session, one useful record","Start with a sprint, record the result and return to it next week. Compare efforts under similar conditions so a faster time means something."],
+    ["Two ways to train","MW Velocity offers a plan for athletes ages 13 and up training for the 100m, 200m or 400m. With MW Evolve, athletes who already have a coach can keep their plan and log their work."],
+    ["Keep the coach in control","Our pilot walkthrough uses sample data. Save one practice, find the results and point out anything that slows you down."],
+    ["Help shape the next practice","Would you use this again next week? Tell us which step took too long and what would make the experience worth paying for."]
+  ]:[
+    ["A training record that lasts beyond race day","Sprint results are easy to remember on meet day. The harder question is which practices led there. MW Dynasty connects training plans, practice logs and progression."],
+    ["Start with sprint coaches","The proposed pilot covers 20 coaches in four groups of five. Measure unaided saves, result retrieval and repeat use. Pause expansion for access, billing or data issues."],
+    ["A membership business","MW Velocity lists athlete access at $19 per month. Coach plans and sponsored seats offer additional paths. Measure actual collections separately from subscription run rate."],
+    ["Test distribution before scaling","Compare referral and creator signup journeys. Require confirmed payments and repeat use before assigning acquisition value to a channel."],
+    ["The annual objective","Our revenue target is "+preciseUSD(goal)+". It is a planning goal. Investment diligence requires reconciled provider statements, retention cohorts and documented operating costs."],
+    ["What we need next","We are looking for introductions to sprint programs willing to test the workflow and advisers experienced in youth sports distribution. Review pilot evidence before committing to expansion."]
+  ];
+  function show(i){
+    const [title,copy]=slides[i];
+    modal(audience+" pitch",'<article class="hero"><div class="brand">MW DYNASTY · '+(i+1)+' / '+slides.length+'</div><h2>'+esc(title)+'</h2><p>'+esc(copy)+'</p></article><div class="heroActions"><button id="backSlide" class="btn">Back</button><button id="nextSlide" class="btn primary">'+(i===slides.length-1?"Finish":"Next")+'</button></div>');
+    $("backSlide").disabled=i===0;
+    $("backSlide").onclick=()=>show(i-1);
+    $("nextSlide").onclick=()=>i===slides.length-1?closeModal():show(i+1);
+  }
+  show(0);
 }
 async function renderMarketing(){
   const d=await api("marketing_sales"),leads=d.leads||[],campaigns=d.campaigns||[];
@@ -1117,10 +1224,13 @@ async function renderMarketing(){
       stat("Open Leads",openLeads.length)+
       stat("Won Leads",won.length)+
       stat("Active Campaigns",activeCampaigns.length)+
-      stat("Campaign Spend",money(spend))+
+      stat("Recorded spend",campaigns.length&&campaigns.every(x=>x.spend_cents!=null)?preciseUSD(spend):"Unavailable","Campaign records shown")+
+      stat("Cost per reported conversion",campaignConversions>0&&campaigns.every(x=>x.spend_cents!=null&&x.conversions!=null)?preciseUSD(Math.round(spend/campaignConversions)):"Unavailable","Paid customer acquisition cost requires payment attribution")+
+      stat("Campaign profit","Unavailable","Requires attributable receipts, refunds and costs")+
       stat("Campaign Leads",campaignLeads)+
       stat("Conversions",campaignConversions)+
     '</div>'+
+    sectionHead("Pitch decks","Internal presentation drafts",'<button class="btn small" id="founderPitch">Founder pitch</button> <button class="btn small" id="investorPitch">Investor pitch</button>')+
     acquisitionPilot(d.acquisition,leads)+acquisitionCampaigns(d.acquisition)+
     '<div class="grid2">'+
       '<div>'+sectionHead("Sales Pipeline","Move opportunities through a real operating pipeline.",'<button class="btn small primary" id="addLead">Add Lead</button>')+
@@ -1131,6 +1241,8 @@ async function renderMarketing(){
       '<div>'+sectionHead("Marketing Campaigns","Track spend, leads, conversions, and campaign status.",'<button class="btn small primary" id="addCampaign">Add Campaign</button>')+
         '<div class="list">'+(campaigns.length?campaigns.map(x=>'<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>').join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>';
   $("addLead").onclick=openLeadModal;$("addCampaign").onclick=openCampaignModal;
+  $("founderPitch").onclick=()=>pitchDeck("Founder");
+  $("investorPitch").onclick=()=>pitchDeck("Investor",d.annual_goal_cents);
   if($("editPilotSlot"))$("editPilotSlot").onclick=()=>openPilotSlot($("growthPilotCoach").value,d.acquisition);
   if($("draftPilotOutreach"))$("draftPilotOutreach").onclick=()=>openPilotDraft($("growthPilotCoach").value);
   document.querySelectorAll("[data-lead-stage]").forEach(b=>b.onclick=async()=>{try{await action("update_lead",{id:b.dataset.leadStage,stage:b.dataset.nextStage});cache={};renderMarketing()}catch(e){alert(e.message)}});
@@ -1217,7 +1329,7 @@ async function renderAI(){
     '<div class="card" style="margin:14px 0;border-color:'+(autonomy.enabled?'rgba(91,220,150,.55)':'rgba(255,190,70,.55)')+'"><div class="row" style="padding:0;border:0;background:transparent"><div><div class="brand">AUTONOMOUS OPERATING LOOP</div><h3 style="margin:7px 0">'+(autonomy.enabled?'AI Company is operating':'AI Company is paused')+'</h3><p class="muted">'+(autonomy.enabled?'Every hour, Founder OS can select up to '+esc(autonomy.max_tasks_per_cycle||2)+' safe internal tasks, coordinate employee handoffs, and store evidence.':'Background AI work is paused. Queued work remains preserved.')+'</p><small>Safe mode: analysis / drafting only · Daily cap: '+esc(autonomy.daily_task_cap||12)+' · Last heartbeat: '+esc(autonomy.last_cycle_at?date(autonomy.last_cycle_at):'not yet')+'</small></div><div class="right">'+badge(autonomy.enabled?'OPERATING':'PAUSED',autonomy.enabled?'good':'warn')+'<button class="btn small '+(autonomy.enabled?'danger':'good')+'" id="autonomyToggle" style="margin-top:9px">'+(autonomy.enabled?'Pause Autonomy':'Resume Autonomy')+'</button></div></div><div class="stats" style="margin-top:12px">'+stat("Safe Queue",autonomy.safe_queued||0)+stat("Blocked / Evidence",autonomy.blocked||0)+stat("Waiting Founder",autonomy.waiting_approval||0)+stat("Auto Completed 24h",autonomy.autonomous_completed_24h||0)+(lastAutonomyCycle?stat("Last Cycle",String(lastAutonomyCycle.status||"—").replaceAll("_"," "),(lastAutonomyCycle.completed_count||0)+" complete · "+(lastAutonomyCycle.blocked_count||0)+" blocked"):"")+'</div><p class="muted" style="margin-top:10px">Production deployment, publishing, money, pricing, contracts, customer/account changes, destructive security changes, and official MW methodology remain outside autonomous authority.</p></div>'+
     '<div class="card" style="margin:14px 0;border-color:rgba(85,201,255,.38)"><div class="row" style="padding:0;border:0;background:transparent"><div><div class="brand">ENGINEERING WORK</div><h3 style="margin:7px 0">Engineering work in progress</h3><p class="muted">The AI engineer can prepare and test repairs in a safe workspace. Nothing changes the live app without your approval.</p></div><div class="right">'+badge((controlledExecution.active||0)>0?"WORKING":(controlledExecution.awaiting_founder||0)>0?"AWAITING FOUNDER":"READY",(controlledExecution.active||0)>0?"blue":(controlledExecution.awaiting_founder||0)>0?"warn":"good")+'</div></div><div class="stats" style="margin-top:12px">'+stat("Working",controlledExecution.active||0)+stat("Needs Your Attention",controlledExecution.awaiting_founder||0)+stat("Safe Testing","On","Live app protected")+'</div><div class="list" style="margin-top:10px">'+(executionJobs.length?executionJobs.filter((j,i,a)=>i===a.findIndex(x=>(x.title||"Engineering work")===(j.title||"Engineering work"))).slice(0,6).map(j=>'<div class="row"><div><b>'+esc(j.title||"Engineering work")+'</b><small>'+(j.status==="qa_passed"?"Completed · no action needed.":j.status==="failed"||j.status==="blocked"?"Needs your attention · review required.":j.status==="preview_ready"?"Ready for your review.":"Working · the AI is still handling it.")+'</small><details class="technicalDetails"><summary>Technical details</summary><small>AI worker: '+esc(j.agent_code||"Engineering AI")+' · Safe stage: '+esc(j.branch_name||"isolated testing")+(j.commit_sha?" · Version: "+esc(String(j.commit_sha).slice(0,10)):"")+'</small>'+(j.qa_summary||j.test_summary||j.error_text?'<small>Log: '+esc(j.qa_summary||j.test_summary||j.error_text)+'</small>':"")+'</details></div><div class="right">'+badge(j.status==="qa_passed"?"COMPLETED":j.status==="failed"||j.status==="blocked"?"NEEDS YOUR ATTENTION":"WORKING",j.status==="qa_passed"?"good":j.status==="failed"||j.status==="blocked"?"bad":"blue")+(j.status==="preview_ready"&&j.preview_url?'<a class="btn small" style="margin-top:6px;text-decoration:none" href="'+esc(j.preview_url)+'" target="_blank" rel="noopener">Open Preview</a>':"")+'</div></div>').join(""):'<div class="card empty">No controlled engineering jobs have been recorded yet.</div>')+'</div><p class="muted" style="margin-top:10px">Only the current result is shown here. Older technical attempts are kept in the background for engineering review.</p></div>'+
     '<div class="stats">'+stat("AI Employees",agents.length)+stat("AI Autonomous",agents.filter(x=>x.oversight_mode==="ai_autonomous").length,"Internal low-risk work")+stat("Founder Approval",agents.filter(x=>x.oversight_mode==="founder_approval").length,"Consequential actions escalate")+stat("Human Specialist",agents.filter(x=>x.oversight_mode==="human_specialist_required").length,"Qualified review required")+stat("Open Tasks",tasks.filter(x=>!["completed","cancelled"].includes(x.status)).length)+stat("Awaiting Approval",approvals.length)+stat("Auto Operating Tasks",operatingQueue.open_system_tasks||0,"Generated from live MW signals")+'</div>'+
-    sectionHead("Current Work Needing Attention","Only unresolved, recent work appears here. Completed or stale items are kept out of the Founder dashboard.")+
+    sectionHead("Proactive AI Operating Queue","Only unresolved, recent work appears here. Completed or stale items are kept out of the Founder dashboard.")+
     '<div class="list">'+(systemTasks.length?systemTasks.filter(x=>["queued","in_progress","blocked"].includes(x.status||"queued")).filter(x=>{const t=x.updated_at||x.created_at;return !t||(Date.now()-new Date(t).getTime())<7*24*60*60*1000}).filter((x,i,a)=>i===a.findIndex(y=>(y.title||"AI operating task")===(x.title||"AI operating task"))).slice(0,12).map(x=>'<div class="row"><div><b>'+esc(x.title==="Analyze launch diagnostic error"?"Review launch health issue":x.title||"AI operating task")+'</b><small>'+esc(x.department||"Internal review")+'</small></div><div class="right">'+badge(x.status==="queued"?"WAITING FOR REVIEW":x.status==="completed"?"COMPLETED":"IN PROGRESS",x.status==="completed"?"good":"warn")+'<small>'+(x.status==="queued"?"AI review queued":x.status==="completed"?"Review completed":"AI review in progress")+'</small></div></div>').join(""):'<div class="card empty">No current unresolved work needs your attention.</div>')+'</div>'+
     sectionHead("Founder Approval Queue","Pricing, contracts, money, deployment, destructive changes, official methodology, and important external communications stay under human control.")+
     '<div class="list">'+(approvals.length?approvals.map(x=>'<div class="card approval"><div class="row" style="padding:0;border:0;background:transparent"><div>'+badge(x.risk_level,x.risk_level==="critical"||x.risk_level==="high"?"bad":"warn")+'<h3 style="margin:7px 0">'+esc(x.title)+'</h3><p class="muted">'+esc(x.description||"")+'</p></div><div class="heroActions"><button class="btn small good" data-approve-ai="'+esc(x.id)+'">Approve</button><button class="btn small danger" data-reject-ai="'+esc(x.id)+'">Reject</button></div></div></div>').join(""):'<div class="card empty">No AI actions are waiting for Founder approval.</div>')+'</div>'+
@@ -1894,19 +2006,22 @@ async function renderAnalytics(){
   const m=o.metrics||{},hist=k.items||[],ath=h.athletes||[],co=h.coaches||[];
   const known=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
   const paidConv=known(w.website_paid_30d)&&known(w.website_accounts_30d)&&Number(w.website_accounts_30d)>0?metricPercent(w.website_paid_30d,w.website_accounts_30d)+"%":"Unavailable";
-  const first=hist[0]||{},last=hist[hist.length-1]||{};
-  const mrrDelta=(Number(last.estimated_mrr_cents)||0)-(Number(first.estimated_mrr_cents)||0);
-  const athleteDelta=(Number(last.athletes_active)||0)-(Number(first.athletes_active)||0);
-  const coachDelta=(Number(last.coaches_active)||0)-(Number(first.coaches_active)||0);
+  const trend=(key,format=String)=>{
+    const rows=hist.filter(x=>x.snapshot_date&&known(x[key])).sort((a,b)=>a.snapshot_date.localeCompare(b.snapshot_date));
+    const first=rows[0],last=rows.at(-1);
+    if(!first||first.snapshot_date===last.snapshot_date)return "Trend unavailable";
+    const delta=last[key]-first[key];
+    return (delta>0?"+":"")+format(delta)+" · "+first.snapshot_date+" to "+last.snapshot_date;
+  };
   $("content").innerHTML='<section class="hero"><div class="brand">BUSINESS INTELLIGENCE</div><h2>One source of truth for MW Dynasty.</h2><p>Revenue, cost structure, customer health, website conversion, support, growth, and product reliability become measurable operating intelligence.</p></section>'+
     '<div class="stats">'+
-      stat("Estimated MRR",money(f.estimated_mrr_cents),(mrrDelta>=0?"+":"")+money(mrrDelta)+" vs first snapshot")+
-      stat("Operating Contribution",money(f.tracked_operating_contribution_cents),"Tracked MRR minus tracked monthly cost proxy")+
+      stat("Estimated MRR",preciseUSD(f.estimated_mrr_cents),trend("estimated_mrr_cents",preciseUSD))+
+      stat("Operating Contribution",preciseUSD(f.tracked_operating_contribution_cents),"Tracked MRR minus tracked monthly cost proxy")+
       stat("Website Paid Conv.",paidConv,"Paid website journeys / accounts")+
       stat("Athletes to Watch",ath.filter(x=>x.health!=="healthy").length)+
       stat("Coaches to Watch",co.filter(x=>x.health!=="healthy").length)+
-      stat("Active Athletes",m.athletes_active||0,(athleteDelta>=0?"+":"")+athleteDelta+" vs first snapshot")+
-      stat("Active Coaches",m.coaches_active||0,(coachDelta>=0?"+":"")+coachDelta+" vs first snapshot")+
+      stat("Active Athletes",m.athletes_active??"Unavailable",trend("athletes_active"))+
+      stat("Active Coaches",m.coaches_active??"Unavailable",trend("coaches_active"))+
       stat("Errors 24h",m.diagnostic_errors_24h||0)+
     '</div>'+
     sectionHead("Customer acquisition · last 30 days","Recorded website activity; not a complete cross-platform funnel.")+

@@ -29,6 +29,16 @@ async function database(){
    ('${expired}','coach_core','past_due',now()-interval '1 day',null),
    (null,'coach_core','active',now()-interval '1 day',null);`);
   await db.exec(sql);
+  await db.exec(`create table public.founder_web_events(session_key text,event_type text,created_at timestamptz,source text);
+   insert into public.founder_web_events values ('s','signup_start',now()-interval '1 day','mw-referral'),('s','signup_complete',now(),'personal@example.com'),('s','signup_complete',now(),'personal@example.com');
+   create table public.billing_transitions(direction text,status text,completed_at timestamptz);
+   create table public.billing_subscriptions(beneficiary_user_id uuid,cancel_at_period_end boolean,current_period_end timestamptz,status text);
+   create table private.mw_evolve_observers(accepted_by uuid, invite_expires_at timestamptz);
+   insert into public.billing_transitions values ('upgrade','completed',now()-interval '40 days'),('upgrade','requested',now());
+   insert into public.billing_subscriptions values ('${member}',true,now()+interval '1 day','active');
+   insert into private.mw_evolve_observers values ('${other}',now()),('${other}',now()),(null,now()-interval '1 day');`);
+  await db.exec(fs.readFileSync('supabase/migrations/20261214210400_founder_lifecycle.sql','utf8'));
+  const lifecycle=async()=> (await db.query('select public.mw_founder_lifecycle() as result')).rows[0].result;
   const login=async (role,uid,live)=>{
    await db.exec('reset role');
    await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.session_active',$2,false)",[uid,live?'yes':'no']);
@@ -36,7 +46,7 @@ async function database(){
   };
   const read=()=>db.query('select public.mw_founder_growth_membership_snapshot() as counts');
   for(const args of [['anon','',false],['authenticated',other,true],['authenticated',founder,false]]){
-   await login(...args); await assert.rejects(read(),e=>e.code==='42501');
+   await login(...args); await assert.rejects(lifecycle(),e=>e.code==="42501"); await assert.rejects(read(),e=>e.code==='42501');
   }
   await login('authenticated',founder,true);
   assert.deepEqual((await read()).rows[0].counts,{unique_members:2,by_plan:[{plan_code:'coach_core',count:2},{plan_code:'mw_athlete',count:1}],athlete_competition_states:[]});
@@ -48,6 +58,14 @@ async function database(){
   await login('authenticated',founder,true);
   assert.deepEqual((await read()).rows[0].counts.athlete_competition_states,[{state:'AL',count:5}]);
   await assert.rejects(db.query('select * from public.membership_entitlements'), e=>e.code==='42501');
+  await db.exec("reset role; update public.membership_entitlements set access_starts_at=now()-interval '45 days' where status='cancelled'");
+  await login('authenticated',founder,true);
+  const report=await lifecycle();
+  assert.deepEqual(report.sources,[{first_source:'Referral',last_source:'Other',sessions:1,starts:1,submissions:1}]);
+  assert.deepEqual(report.observers,{accepted:2,coaches:1,pending:0});
+  assert.equal(report.ending,1);
+  assert.deepEqual(report.changes,[{direction:'upgrade',days:90,total:1}]);
+  assert.deepEqual(report.cohorts.find(x=>x.days===30&&x.plan_code==='coach_core'),{days:30,plan_code:'coach_core',starting:2,retained:1,lost:1,gained:1});
   await db.exec('reset role; delete from public.membership_entitlements');
   await login('authenticated',founder,true);
   assert.deepEqual((await read()).rows[0].counts,{unique_members:0,by_plan:[],athlete_competition_states:[]});
