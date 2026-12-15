@@ -255,7 +255,8 @@ const MW_NATIVE_APP=/MWDynasty-iOS\//i.test(navigator.userAgent||'');
 function enter(role,path){
   try{ localStorage.setItem('mwDynastyRoleChoice',role); }catch(e){}
   try{ window.MWWebAnalytics?.track('role_choice',{audience:role,metadata:{destination:path}}); }catch(e){}
-  const destination=MW_NATIVE_APP?(role==='coach'?'/coach/':'/athlete/'):path;
+  const tracked=typeof URLSearchParams==='function'?new URLSearchParams(location.search):null; if(tracked){const keep=new URLSearchParams(); ['utm_source','utm_campaign','utm_medium','utm_content'].forEach(k=>{if(tracked.has(k))keep.set(k,tracked.get(k))});} const destinationPath=path+(tracked&&typeof URLSearchParams==='function'&&[...tracked.keys()].some(k=>['utm_source','utm_campaign','utm_medium','utm_content'].includes(k))?'?'+[...tracked].filter(([k])=>['utm_source','utm_campaign','utm_medium','utm_content'].includes(k)).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&'):'');
+  const destination=MW_NATIVE_APP?(role==='coach'?'/coach/':'/athlete/'):destinationPath;
   setTimeout(()=>window.location.assign(destination),60);
 }
 document.getElementById('athleteChoice').addEventListener('click',()=>enter('athlete','/athlete/start.html'));
