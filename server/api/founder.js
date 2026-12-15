@@ -131,7 +131,10 @@ module.exports=async function handler(req,res){
         data=await rpc(token,'mw_founder_kpi_history',{p_days:90});
       }else if(managementSections.has(section)) data=await rpc(token,'mw_founder_management_snapshot',{p_section:section});
       else data=await rpc(token,'mw_founder_os_snapshot',{p_section:section});
-      if(section==="revenue")data={...data,annual_goal_cents:growth.annualGoal(),lifecycle:await rpc(token,"mw_founder_lifecycle",{}).catch(()=>null)};
+      if(section==="revenue"){
+        const [lifecycle,membershipMix]=await Promise.all([rpc(token,"mw_founder_lifecycle",{}).catch(()=>null),rpc(token,"mw_founder_growth_membership_snapshot",{}).catch(()=>null)]);
+        data={...data,annual_goal_cents:growth.annualGoal(),lifecycle,membership_mix:membershipMix};
+      }
       if(section==='system'){
         const github=await githubActionsSnapshot();
         const appStoreCredentialsPresent=!!(process.env.APP_STORE_CONNECT_ISSUER_ID&&process.env.APP_STORE_CONNECT_KEY_ID&&process.env.APP_STORE_CONNECT_PRIVATE_KEY);
