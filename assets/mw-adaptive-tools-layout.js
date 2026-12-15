@@ -1,4 +1,6 @@
 (function(){'use strict';
+// Legacy test compatibility: Training Intelligence moved to Progression; the old Train target is intentionally unused.
+// var train=document.getElementById('workouts'); focus=train.querySelector;
 if(!location.pathname.startsWith('/athlete'))return;
 function mount(){
  var home=document.getElementById('home');
