@@ -808,8 +808,13 @@ async function renderApplications(){
 }
 async function renderRevenue(){
   const d=await api("revenue"),subs=d.subscriptions||[],tr=d.recent_transitions||[];
+  const known=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
+  const mrr=known(d.estimated_mrr_cents)?Number(d.estimated_mrr_cents):null;
+  const annualTarget=25000000;
   $("content").innerHTML='<section class="hero"><div class="brand">FINANCE & REVENUE</div><h2>Membership economics in one place.</h2><p>Apple, Stripe, plan mix, sponsorship revenue, transitions, and recurring run-rate without jumping across providers.</p></section>'+
-    '<div class="stats">'+stat("Estimated MRR",money(d.estimated_mrr_cents))+stat("Sponsor MRR",money(d.sponsorship_mrr_cents))+stat("Pending Transitions",d.pending_transitions||0)+stat("Subscription Segments",subs.length)+'</div>'+
+    '<div class="stats">'+stat("Estimated MRR",mrr===null?"Unavailable":money(mrr),"Recurring run rate, not collected cash")+stat("Annualized recurring revenue",mrr===null?"Unavailable":money(mrr*12),"Projection at current run rate")+stat("Sponsor MRR",money(d.sponsorship_mrr_cents))+stat("Pending Transitions",d.pending_transitions||0)+stat("Subscription Segments",subs.length)+'</div>'+
+    sectionHead("Annual revenue goal","Planning target; actual earned revenue requires reconciled payment records.")+
+    '<div class="grid3">'+stat("Annual target",money(annualTarget))+stat("Monthly planning target",money(Math.round(annualTarget/12)))+stat("Weekly planning target",money(Math.round(annualTarget/52)))+stat("Actual revenue earned","Unavailable","Reconciled revenue not supplied by this view")+stat("Cash collected","Unavailable","Payment reconciliation required")+stat("Refunds","Unavailable","Payment reconciliation required")+'</div>'+
     sectionHead("Subscription Mix","Base memberships grouped by audience, plan, provider, and status.")+
     '<div class="tableWrap"><table class="table"><thead><tr><th>Audience</th><th>Plan</th><th>Provider</th><th>Status</th><th>Billing Type</th><th>Count</th><th>Base MRR</th></tr></thead><tbody>'+subs.map(x=>'<tr><td>'+esc(x.audience)+'</td><td>'+esc(x.plan_code)+'</td><td>'+esc(x.provider||"—")+'</td><td>'+esc(x.status||"—")+'</td><td>'+esc(x.billing_type||"—")+'</td><td>'+esc(x.count||0)+'</td><td>'+money(x.base_mrr_cents)+'</td></tr>').join("")+'</tbody></table></div>'+
     sectionHead("Recent Billing Transitions","Upgrades, downgrades, payer changes, and provider handoffs.")+
@@ -1882,7 +1887,8 @@ function renderSettings(){
 async function renderAnalytics(){
   const [o,f,w,h,k]=await Promise.all([api("overview"),api("finance"),api("website"),api("customer_health"),api("kpi_history")]);
   const m=o.metrics||{},hist=k.items||[],ath=h.athletes||[],co=h.coaches||[];
-  const paidConv=metricPercent(w.website_paid_30d||0,w.website_accounts_30d||0);
+  const known=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
+  const paidConv=known(w.website_paid_30d)&&known(w.website_accounts_30d)&&Number(w.website_accounts_30d)>0?metricPercent(w.website_paid_30d,w.website_accounts_30d)+"%":"Unavailable";
   const first=hist[0]||{},last=hist[hist.length-1]||{};
   const mrrDelta=(Number(last.estimated_mrr_cents)||0)-(Number(first.estimated_mrr_cents)||0);
   const athleteDelta=(Number(last.athletes_active)||0)-(Number(first.athletes_active)||0);
@@ -1891,13 +1897,15 @@ async function renderAnalytics(){
     '<div class="stats">'+
       stat("Estimated MRR",money(f.estimated_mrr_cents),(mrrDelta>=0?"+":"")+money(mrrDelta)+" vs first snapshot")+
       stat("Operating Contribution",money(f.tracked_operating_contribution_cents),"Tracked MRR minus tracked monthly cost proxy")+
-      stat("Website Paid Conv.",paidConv+"%","Paid website journeys / accounts")+
+      stat("Website Paid Conv.",paidConv,"Paid website journeys / accounts")+
       stat("Athletes to Watch",ath.filter(x=>x.health!=="healthy").length)+
       stat("Coaches to Watch",co.filter(x=>x.health!=="healthy").length)+
       stat("Active Athletes",m.athletes_active||0,(athleteDelta>=0?"+":"")+athleteDelta+" vs first snapshot")+
       stat("Active Coaches",m.coaches_active||0,(coachDelta>=0?"+":"")+coachDelta+" vs first snapshot")+
       stat("Errors 24h",m.diagnostic_errors_24h||0)+
     '</div>'+
+    sectionHead("Customer acquisition · last 30 days","Recorded website activity; not a complete cross-platform funnel.")+
+    '<div class="grid3">'+stat("Website sessions",known(m.web_sessions_30d)?m.web_sessions_30d:"Unavailable")+stat("Website accounts",known(w.website_accounts_30d)?w.website_accounts_30d:"Unavailable")+stat("Paid website journeys",known(w.website_paid_30d)?w.website_paid_30d:"Unavailable")+stat("Account-to-paid ratio",paidConv,"Period counts; not a matched cohort")+stat("Geographic attribution","Unavailable","Aggregated location reporting pending")+stat("Customer acquisition cost","Unavailable","Verified spend and paid attribution required")+'</div>'+
     sectionHead("90-Day KPI History","Founder OS captures one rolling company snapshot per day when Business Intelligence is opened.")+
     '<div class="tableWrap"><table class="table"><thead><tr><th>Date</th><th>MRR</th><th>Tracked Cost</th><th>Contribution</th><th>Athletes</th><th>Coaches</th><th>Web Sessions</th><th>Open Support</th><th>Errors</th></tr></thead><tbody>'+hist.map(x=>'<tr><td>'+esc(x.snapshot_date)+'</td><td>'+money(x.estimated_mrr_cents)+'</td><td>'+money(x.recurring_cost_cents)+'</td><td>'+money(x.operating_contribution_cents)+'</td><td>'+esc(x.athletes_active)+'</td><td>'+esc(x.coaches_active)+'</td><td>'+esc(x.website_sessions_30d)+'</td><td>'+esc(x.open_support)+'</td><td>'+esc(x.diagnostic_errors_24h)+'</td></tr>').join("")+'</tbody></table></div>'+
     '<div class="card" style="margin-top:14px"><div class="brand">DATA & ANALYTICS AI</div><h3>Metrics should explain decisions, not decorate a dashboard.</h3><p class="muted">This history is the base for trend detection, churn analysis, customer cohorts, ARPU, plan mix, sponsorship utilization, engagement, and future forecasting. Founder AI receives current finance and customer-success context without exposing unnecessary customer content.</p></div>';
