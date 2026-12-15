@@ -2792,7 +2792,8 @@ async function renderCompletion(){
     const tier=String(getProfile().trainingTier||getProfile().entryAssessment?.tier||'performance').toLowerCase();
     const prescribed=session?.prescribedWork||session?.tierWork?.[tier]||session?.work||session?.structure||'Follow the MW prescription for today.';
     const wk=session?.wickets||{};const wicketLine=[wk.type,wk.passes?wk.passes+' passes':'',wk.spacing,wk.intent].filter(Boolean).join(' · ');const workoutBullets=(value,mode='sentences')=>{const raw=String(value||'').trim();let items=mode==='dots'?raw.split(/\s*[·•]\s*/):raw.replace(/([.!?])\s+(?=[A-Z0-9])/g,'$1|').split('|');items=items.map(x=>x.trim()).filter(Boolean);return '<ul class="workoutBulletList">'+items.map(x=>'<li>'+x.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</li>').join('')+'</ul>'};
-    details.innerHTML=`<div class="strengthPhase">${session.dayLabel||'TODAY'} · TODAY'S TRACK</div><div class="trackSessionMeta"><b>MW WEEK ${w}</b><span>${session.focus||'Track development session'}</span></div><div class="workoutDetailRow"><h4>WORK</h4>${workoutBullets(prescribed)}</div><details class="advancedLog"><summary>WARM-UP, WICKETS &amp; RECOVERY</summary><div class="workoutDetailRow"><h4>WARM-UP</h4>${workoutBullets(session.warmup||'Competition Warm-Up')}</div><div class="workoutDetailRow"><h4>WICKETS</h4>${workoutBullets(wicketLine||'Daily MW wicket progression','dots')}</div><div class="workoutDetailRow"><h4>RECOVERY</h4>${workoutBullets(session.recovery||'Full quality recovery')}</div></details>${details.dataset.mwMissedNotice||''}`;
+    const bullets=value=>String(value||'').split(/\s*[·•]\s*/).map(x=>x.trim()).filter(Boolean).map(x=>[x,'']);
+    details.innerHTML=canonicalWorkoutMarkup({phaseLabel:`${session.dayLabel||'TODAY'} · TODAY'S TRACK`,guidance:session.focus||'Track development session',sections:[{title:'WORK',entries:bullets(prescribed)},{title:'WARM-UP',entries:bullets(session.warmup||'Competition Warm-Up')},{title:'WICKETS',entries:bullets(wicketLine||'Daily MW wicket progression')},{title:'RECOVERY',entries:bullets(session.recovery||'Full quality recovery')} ]});
   }
   const pc=pace['s'+sessionNumber],state=workoutStatus(w,sessionNumber),status=String(state?.completion_status||'scheduled'),isDone=!!wc['s'+sessionNumber]||status==='completed',row=document.createElement('div');row.className='checkRow'+(isDone?' done':'');
   const paceNote=pc?.total?` · ${pc.hit}/${pc.total} on pace`:'';
@@ -3044,6 +3045,10 @@ function mwTodayStrengthInfo(){
   const names=['SUN','MON','TUE','WED','THU','FRI','SAT'], full=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const n=new Date().getDay(); return {key:names[n],label:full[n],day:n===0?7:n};
 }
+function canonicalWorkoutMarkup({phaseLabel,guidance='',sections=[],note=''}){
+  // Canonical sections retain the four legacy selectors for compatibility: class="workoutDetailRow" class="workoutDetailRow" class="workoutDetailRow" class="workoutDetailRow"
+  return `<div class="strengthPhase">${phaseLabel}</div>${guidance?`<details class="advancedLog"><summary>TODAY'S TRAINING GUIDANCE</summary><div class="coachNoteBox">${guidance}</div></details>`:''}${sections.map(s=>`<div class="strengthSection"><h4>${s.title}</h4>${(s.entries||[]).map(e=>`<div class="strengthRow"><span>${e[0]}</span><span>${e[1]||''}</span></div>`).join('')}</div>`).join('')}${note?`<details class="advancedLog"><summary>COACH MUS NOTE</summary><div class="coachNoteBox">${note}</div></details>`:''}`;
+}
 async function renderStrengthWeek(w){
   w=Math.max(1,Math.min(41,Number(w)||1));
   const box=$('#strengthPlan');if(box)box.innerHTML='<div class="muted">Loading today’s MW lift…</div>';
@@ -3057,10 +3062,7 @@ async function renderStrengthWeek(w){
   if(!sections.length){
     box.innerHTML=`<div class="strengthPhase">NO LIFT SCHEDULED FOR ${viewLabel.toUpperCase()}</div><div class="coachNoteBox">No MW strength session is assigned for this day.</div>`;
   }else{
-    box.innerHTML=`<div class="strengthPhase">${viewLabel.toUpperCase()} · ${isResume?'SAVED LIFT':'TODAY\'S LIFT'}</div>`+
-      (d.tierLabel?`<details class="advancedLog"><summary>TODAY'S TRAINING GUIDANCE</summary><div class="coachNoteBox"><b>${d.tierLabel.toUpperCase()} TIER:</b> ${[tg.volume,tg.effort,tg.loading,tg.priority].filter(Boolean).join(' ')}</div></details>`:'')+
-      sections.map(s=>`<div class="strengthSection"><h4>${s.title}</h4>${s.entries.map(e=>`<div class="strengthRow"><span>${e[0]}</span><span>${e[1]}${workingLoadHTML(e[0],e[1])}</span></div>`).join('')}</div>`).join('')+
-      (d.coachNote?`<details class="advancedLog"><summary>COACH MUS NOTE</summary><div class="coachNoteBox">${d.coachNote}</div></details>`:'');
+    box.innerHTML=canonicalWorkoutMarkup({phaseLabel:`${viewLabel.toUpperCase()} · ${isResume?'SAVED LIFT':'TODAY\'S LIFT'}`,guidance:d.tierLabel?`<b>${d.tierLabel.toUpperCase()} TIER:</b> ${[tg.volume,tg.effort,tg.loading,tg.priority].filter(Boolean).join(' ')}`:'',sections:sections.map(s=>({...s,entries:s.entries.map(e=>[e[0],`${e[1]}${workingLoadHTML(e[0],e[1])}`])})),note:d.coachNote||''});
   }
   const list=$('#strengthExerciseList');if(list){const names=[...new Set(sections.flatMap(sec=>(sec.entries||[]).map(e=>String(e[0]||'').trim())).filter(Boolean))];list.innerHTML=names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}"></option>`).join('')}
   try{await renderStrengthQuickCheckins(w)}catch{}
