@@ -116,6 +116,7 @@ const SUPABASE_URL=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabas
 const SUPABASE_KEY=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const statusEl=document.getElementById('status'),btn=document.getElementById('create'),dobInput=document.getElementById('dob');
 const isNative=/MWDynasty-iOS\//i.test(navigator.userAgent||'');
+const campaignParams=new URLSearchParams(location.search),campaignSource=['mw-referral','mw-influencer'].includes(campaignParams.get('utm_source'))?campaignParams.get('utm_source'):'',campaignCode=/^mw-[a-z0-9]{8,24}$/.test(campaignParams.get('utm_campaign')||'')?campaignParams.get('utm_campaign'):'';
 function msg(t,e=false){statusEl.textContent=t;statusEl.className='mwSignupStatus'+(e?' err':'')}
 function maxEligibleDob(){const d=new Date();d.setFullYear(d.getFullYear()-13);return d.toISOString().slice(0,10)}
 function ageAtLeast13(value){if(!value)return false;const dob=new Date(value+'T00:00:00');if(Number.isNaN(dob.getTime()))return false;const today=new Date();let age=today.getFullYear()-dob.getFullYear();const m=today.getMonth()-dob.getMonth();if(m<0||(m===0&&today.getDate()<dob.getDate()))age--;return age>=13}
@@ -141,7 +142,7 @@ btn.onclick=async()=>{
     const u=SUPABASE_URL+'/auth/v1/signup?redirect_to='+encodeURIComponent(window.MWEmailVerification.athleteRedirect);
     const r=await fetch(u,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({
       email,password,
-      data:{first_name:first,last_name:last,date_of_birth:dob,training_context:trainingContext,account_type:'athlete',signup_source:isNative?'ios':'website'}
+      data:{first_name:first,last_name:last,date_of_birth:dob,training_context:trainingContext,account_type:'athlete',signup_source:isNative?'ios':'website',...(campaignSource&&campaignCode?{campaign_source:campaignSource,campaign_code:campaignCode}:{})}
     })});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.msg||d.error_description||d.message||'Account could not be created.');
