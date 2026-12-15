@@ -907,25 +907,30 @@ async function renderWebsite(){
     : (stateRows.length?'<ul>'+stateRows.map(row=>'<li>'+esc(row.state)+': '+esc(row.count)+'</li>').join('')+'</ul>':'<p>No state has enough records to display yet.</p>')+
       '<p class="muted">Competition state reported by athletes with current access, not home or visitor location. States with fewer than five athletes are hidden.</p>';
 
-  const count=type=>Number((events.find(x=>x.event===type)||{}).count||0);
-  const signupStarts=Number(d.signup_starts_30d||count("signup_start")||0);
-  const checkoutStarts=Number(d.checkout_starts_30d||count("checkout_start")||0);
-  const accounts=Number(d.website_accounts_30d||0),paid=Number(d.website_paid_30d||0),sessions=Number(d.sessions_30d||0);
-  const visitToSignup=metricPercent(signupStarts,sessions);
-  const signupToCheckout=metricPercent(checkoutStarts,signupStarts);
-  const accountToPaid=metricPercent(paid,accounts);
+  const observed=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
+  const count=type=>observed((events.find(x=>x.event===type)||{}).count);
+  const signupStarts=observed(d.signup_starts_30d)??count("signup_start");
+  const checkoutStarts=observed(d.checkout_starts_30d)??count("checkout_start");
+  const accounts=observed(d.website_accounts_30d),paid=observed(d.website_paid_30d),sessions=observed(d.sessions_30d);
+  const show=v=>v===null?"Unavailable":String(v);
+  const ratio=(n,d)=>n===null||d===null||d<=0?"Unavailable":metricPercent(n,d)+"%";
+  const visitToSignup=ratio(signupStarts,sessions);
+  const signupToCheckout=ratio(checkoutStarts,signupStarts);
+  const accountToPaid=ratio(paid,accounts);
   const websiteStatusType=status=>status==="published"?"good":status==="failed"||status==="blocked_external_editor"?"bad":status==="preview_ready"||status==="proposal_ready"?"blue":"warn";
   $("content").innerHTML='<section class="hero"><div class="brand">WEBSITE & GROWTH CENTER</div><h2>The website is part of the company OS.</h2><p>Public website health, app entry health, acquisition funnel, conversion, redesign projects, preview builds, and Founder-controlled publishing roll into one operating center.</p><div class="heroActions"><button class="btn primary" id="requestWebsiteRedesign">Ask Website Design Team</button></div></section>'+
     '<div class="grid2"><div class="card"><div class="health"><i class="healthDot '+(web.ok?"ok":"")+'"></i><div><b>mwdynasty.com</b><small>'+esc(web.ok?"Online · "+web.latency_ms+" ms":"Needs attention · "+(web.error||web.status||"unknown"))+'</small></div></div></div><div class="card"><div class="health"><i class="healthDot '+(app.ok?"ok":"")+'"></i><div><b>app.mwdynasty.com</b><small>'+esc(app.ok?"Online · "+app.latency_ms+" ms":"Needs attention · "+(app.error||app.status||"unknown"))+'</small></div></div></div></div>'+
     '<div class="stats" style="margin-top:12px">'+
-      stat("Website Sessions",sessions,"30 days")+
-      stat("Visit → Signup",visitToSignup+"%",signupStarts+" starts")+
-      stat("Signup → Checkout",signupToCheckout+"%",checkoutStarts+" checkout starts")+
-      stat("Account → Paid",accountToPaid+"%",paid+" paid journeys")+
+      stat("Website Sessions",show(sessions),"30 days")+
+      stat("Visit → Signup",visitToSignup,show(signupStarts)+" starts")+
+      stat("Signup → Checkout",signupToCheckout,show(checkoutStarts)+" checkout starts")+
+      stat("Account → Paid",accountToPaid,show(paid)+" paid journeys")+
       stat("Page Views",d.page_views_30d||0,"30 days")+
       stat("Website Projects",projects.filter(x=>!["published","cancelled"].includes(x.status)).length,"Active redesign/build work")+
     '</div>'+
     '<div class="grid2"><section class="card" aria-labelledby="founder-membership-mix"><h3 id="founder-membership-mix">Membership Mix</h3>'+membershipDetail+'</section><section class="card" aria-labelledby="founder-geography"><h3 id="founder-geography">Athlete Competition States</h3>'+stateDetail+'</section></div>'+
+    sectionHead("Customer signup journey","30-day recorded activity. These are period totals, not a matched customer cohort.")+
+    '<div class="grid3">'+stat("Website sessions",show(sessions))+stat("Signup starts",show(signupStarts))+stat("Accounts created",show(accounts))+stat("Checkout starts",show(checkoutStarts))+stat("Paid website journeys",show(paid))+stat("Account-to-paid ratio",accountToPaid)+'</div>'+
     acquisitionCampaigns(d.acquisition)+
     sectionHead("Website Design Studio","The AI team can prepare a proposal. Automated preview builds and production publishing are not connected yet, so approvals here will not change a live website.")+
     '<div class="list">'+(projects.length?projects.map(x=>{
