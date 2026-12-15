@@ -15,6 +15,7 @@ async function collections(period='year',now=new Date()){
   async function total(resource){
     const query=new URLSearchParams({'created[gte]':start,'created[lt]':end,limit:100});
     const seen=new Map();
+    const campaigns=new Map();
     let cents=0,failed=0,pending=0;
     for(let page=0;page<100;page++){
       const response=await fetch('https://api.stripe.com/v1/'+resource+'?'+query,{
@@ -40,17 +41,28 @@ async function collections(period='year',now=new Date()){
         else if(row.status==='succeeded'){
           if(resource==='charges'&&amount>0&&(row.paid!==true||row.captured!==true))throw Error('Capture mismatch');
           cents+=amount;
+          if(resource==='charges'){
+            const source=String(row.metadata?.mw_campaign_source||'');
+            const campaign=String(row.metadata?.mw_campaign||'');
+            if(source&&campaign&&['mw-referral','mw-influencer'].includes(source)&&/^mw-[a-z0-9]{8,24}$/.test(campaign)){
+              const key=source+'|'+campaign;
+              const current=campaigns.get(key)||{source,campaign,paid_charges:0,paid_cents:0};
+              current.paid_charges++;
+              current.paid_cents+=amount;
+              campaigns.set(key,current);
+            }
+          }
           if(!Number.isSafeInteger(cents))throw Error('Overflow');
         }
       }
-      if(!has_more)return {cents,failed,pending};
+      if(!has_more)return {cents,failed,pending,campaigns:[...campaigns.values()]};
       if(!data.length)break;
       query.set('starting_after',data.at(-1).id);
     }
     throw Error('Incomplete period');
   }
   const [charges,refunds]=await Promise.all([total('charges'),total('refunds')]);
-  return {start,end,charges,refunds,afterRefunds:charges.cents-refunds.cents};
+  return {start,end,charges,refunds,afterRefunds:charges.cents-refunds.cents,paid_attribution:charges.campaigns.length?charges.campaigns:null};
 }
 
 async function draftCoachMessage(){

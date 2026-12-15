@@ -861,10 +861,12 @@ async function loadCollections(period){
     if(!response.ok||!report)throw Error();
     if(panel.request!==request)return;
     const {charges,refunds,afterRefunds,start,end}=report;
+    const paid=Array.isArray(report.paid_attribution)?report.paid_attribution:[];
     panel.innerHTML='<p class="muted">'+esc(new Date(start*1000).toISOString().slice(0,10)+" through "+new Date(end*1000).toUTCString())+'</p><div class="grid3">'+
       stat("Gross captured",preciseUSD(charges.cents),charges.failed+" failed charges · "+charges.pending+" pending")+
       stat("Successful refunds",preciseUSD(refunds.cents),refunds.pending+" pending · "+refunds.failed+" failed")+
-      stat("After refunds",preciseUSD(afterRefunds),"Before fees and disputes")+'</div>';
+      stat("After refunds",preciseUSD(afterRefunds),"Before fees and disputes")+'</div>'+
+      '<details class="card"><summary>Verified paid campaign attribution</summary>'+(paid.length?'<div class="tableWrap"><table class="table"><thead><tr><th>Source</th><th>Campaign</th><th>Paid charges</th><th>Collected</th></tr></thead><tbody>'+paid.map(x=>'<tr><td>'+esc(x.source)+'</td><td>'+esc(x.campaign)+'</td><td>'+esc(x.paid_charges)+'</td><td>'+esc(preciseUSD(x.paid_cents))+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Unavailable. No successful Stripe charges in this window carried a validated MW campaign label.</p>')+'</details>';
   }catch{
     if(panel.request===request)panel.textContent="Unavailable. A complete live USD Stripe report could not be verified.";
   }
