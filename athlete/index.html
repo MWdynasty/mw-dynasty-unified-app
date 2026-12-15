@@ -1860,7 +1860,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
  </section>
 </div>
 <script>
-(()=>{setTimeout(()=>{const guide=document.getElementById('mwDevelopmentGuide'),hero=document.querySelector('#progress .mwProgressHero');if(!guide||!hero||guide.closest('details'))return;const wrap=document.createElement('details');wrap.className='mwProgressDetails';const summary=document.createElement('summary');summary.textContent='SEE DETAILED PROGRESS';wrap.append(summary,guide);hero.parentNode.insertBefore(wrap,hero.nextSibling)},0)})();
+(()=>{const move=()=>{const guide=document.getElementById('mwDevelopmentGuide'),hero=document.querySelector('#progress .mwProgressHero');if(!guide||!hero||guide.closest('details'))return;const wrap=document.createElement('details');wrap.className='mwProgressDetails';const summary=document.createElement('summary');summary.textContent='SEE DETAILED PROGRESS';wrap.append(summary,guide);hero.parentNode.insertBefore(wrap,hero.nextSibling)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',move,{once:true});else move()})();
 </script>
 <div class="mwProgressHero mwKidJourney">
   <div class="mwProgressHeroCopy">
