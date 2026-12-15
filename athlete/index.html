@@ -1717,8 +1717,8 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 
 <section class="view" id="workouts">
 <div class="top"><div><div class="logo"><b>MW</b> WORKOUTS</div><div class="sub">MW PERFORMANCE SYSTEM</div></div><div class="online"><span class="dot">●</span> MW DATA</div></div>
-<div class="card" id="todayTrackCard">
-<div class="cardHead"><span>TODAY'S TRACK WORKOUT</span><span id="unlockBadge" class="smalllink">TODAY</span></div>
+<details class="card trainAccordion" id="todayTrackCard" open>
+<summary class="cardHead"><span>TODAY'S TRACK WORKOUT</span><span id="unlockBadge" class="smalllink">TODAY</span></summary>
 <div id="todayTrackDetails"><div class="muted">Loading today’s track workout…</div></div>
 <button type="button" id="mwPracticeLaunch" class="mwPracticeLaunch">▶ START PRACTICE MODE</button>
 <div class="performanceHint" id="performanceHint">Finish today’s workout in Practice Mode.</div>
@@ -1727,7 +1727,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 <div id="weekChecklist" class="checkList"></div><div id="unlockNote" class="lockNote"></div>
 </details>
 <span id="completionWeek" style="display:none">1</span>
-</div>
+</details>
 <details class="card trainAccordion" id="todayStrengthCard">
 <summary class="cardHead">TODAY'S STRENGTH &amp; POWER <span id="strengthPhaseLabel" class="smalllink"></span></summary>
 <div class="weekChooser" style="display:none"><label>MW WEEK</label><select id="strengthWeek"></select></div>
