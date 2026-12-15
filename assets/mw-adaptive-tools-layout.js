@@ -2,9 +2,9 @@
 if(!location.pathname.startsWith('/athlete'))return;
 function mount(){
  var home=document.getElementById('home');
- var train=document.getElementById('workouts');
+ var progress=document.getElementById('progress');
  var guidance=document.getElementById('mw-return-guidance-launcher');
- if(!home||!train||!guidance)return false;
+ if(!home||!progress||!guidance)return false;
  var section=document.getElementById('mw-adaptive-tools');
  if(!section){
   section=document.createElement('section');section.id='mw-adaptive-tools';
@@ -15,7 +15,7 @@ function mount(){
   var actions=document.createElement('div');actions.id='mw-adaptive-actions';actions.style.cssText='display:flex;flex-wrap:wrap;gap:10px';section.appendChild(actions);
   // Keep adaptive intelligence after the complete training flow. The tools card is
   // the canonical final panel; never fall back to the first workout card.
-  var focus=train.querySelector('#mwTodayToolsCard');
+  var focus=progress.querySelector('.mwProgressPulseCard,.mwProgressDetails,.mwKidJourney');
   if(!focus||!focus.parentElement){section.remove();return false;}
   focus.insertAdjacentElement('afterend',section);
  }
