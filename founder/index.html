@@ -1171,6 +1171,8 @@ const pilotCheckpoints={candidate:"Candidate",setup_verified:"Setup verified",pr
 function acquisitionPilot(a,leads){
   if(!a)return "";
   const pilot=a.pilot||[],assigned=new Map(pilot.map(p=>[String(p.id),p]));
+  const checkpointCounts=Object.fromEntries(Object.keys(pilotCheckpoints).map(k=>[k,pilot.filter(x=>x.pilot_step===k).length]));
+  const nextAction=checkpointCounts.setup_verified<checkpointCounts.candidate?"Verify coach setup":checkpointCounts.practice_saved<checkpointCounts.setup_verified?"Record first practice":checkpointCounts.repeat_verified<checkpointCounts.practice_saved?"Verify repeat use":"Review pilot evidence";
   const readiness=[
     ["Observer rollout",a.observer_rollout_enabled===true?"Enabled":"Disabled",a.observer_rollout_enabled===true?"Founder-approved access path is enabled":"No observer access can be created yet"],
     ["Outreach delivery",a.outreach_delivery_enabled===true?"Enabled":"Disabled",a.outreach_delivery_enabled===true?"External delivery is connected":"Drafts stay inside Founder OS"],
@@ -1179,7 +1181,7 @@ function acquisitionPilot(a,leads){
   ];
   const leadMap=new Map((leads||[]).filter(l=>l.lead_type==="coach").map(l=>[String(l.id),l]));
   for(const p of pilot)if(!leadMap.has(String(p.id)))leadMap.set(String(p.id),{id:p.id,name:p.label});
-  return '<section class="card"><h3>20-coach pilot</h3><p class="muted">'+pilot.length+' of 20 places assigned in the CRM. A candidate has not joined the pilot. Verify the first group before expanding.</p><details class="pilotReadiness"><summary>Pilot readiness gates</summary><div class="grid2">'+readiness.map(x=>'<div class="row"><div><b>'+esc(x[0])+'</b><small>'+esc(x[2])+'</small></div><strong>'+esc(x[1])+'</strong></div>').join('')+'</div></details>'+
+  return '<section class="card"><h3>20-coach pilot</h3><p class="muted">'+pilot.length+' of 20 places assigned in the CRM. The pilot remains Founder-controlled: invitations and access changes are not automated.</p><div class="grid3">'+stat("Candidates",checkpointCounts.candidate)+stat("Setup verified",checkpointCounts.setup_verified)+stat("First practice",checkpointCounts.practice_saved)+stat("Repeat use",checkpointCounts.repeat_verified)+stat("Next action",nextAction,"Founder review")+'</div><details class="pilotReadiness"><summary>Pilot readiness gates</summary><div class="grid2">'+readiness.map(x=>'<div class="row"><div><b>'+esc(x[0])+'</b><small>'+esc(x[2])+'</small></div><strong>'+esc(x[1])+'</strong></div>').join('')+'</div></details>'+
     '<div class="grid2">'+[0,1,2,3].map(w=>{
       const slots=Array.from({length:5},(_,i)=>w*5+i+1);
       return '<div><b>Wave '+(w+1)+'</b>'+slots.map(n=>{
