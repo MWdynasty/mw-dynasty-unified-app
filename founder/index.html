@@ -1178,7 +1178,7 @@ function acquisitionPilot(a,leads){
   const nextAction=checkpointCounts.setup_verified<checkpointCounts.candidate?"Verify coach setup":checkpointCounts.practice_saved<checkpointCounts.setup_verified?"Record first practice":checkpointCounts.repeat_verified<checkpointCounts.practice_saved?"Verify repeat use":"Review pilot evidence";
   const readiness=[
     ["Observer rollout",a.observer_rollout_enabled===true?"Enabled":"Disabled",a.observer_rollout_enabled===true?"Founder-approved access path is enabled":"No observer access can be created yet"],
-    ["Outreach delivery",a.outreach_delivery_enabled===true?"Enabled":"Disabled",a.outreach_delivery_enabled===true?"External delivery is connected":"Drafts stay inside Founder OS"],
+    ["Outreach delivery",a.outreach_delivery_enabled===true?"Enabled":"Draft / approval",a.outreach_delivery_enabled===true?"External delivery is connected":"AI can research and draft; verified sending remains gated"],
     ["Paid attribution",a.paid_attribution_available===true?"Available":"Unavailable",a.paid_attribution_available===true?"Payments can be tied to campaigns":"Signups are not revenue"],
     ["Pilot coverage",pilot.length+" / 20",pilot.length?"CRM slots assigned":"No CRM pilot slots assigned"]
   ];
