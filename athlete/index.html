@@ -5513,6 +5513,10 @@ html body.mw-auth-ready main.app #home.view.active{display:flex!important;flex-d
 html body.mw-auth-ready main.app #home.view.active > .mwPerformanceCommand{display:flex!important;flex-direction:column!important;align-self:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;}
 html body.mw-auth-ready main.app #home.view.active .mwPerformanceHero,html body.mw-auth-ready main.app #home.view.active .mwPerformanceLower{width:100%!important;max-width:none!important;box-sizing:border-box!important;}
 }
+</style><style id="mw-athlete-view-isolation-v1">
+/* Keep each tab isolated on iOS where hybrid layout rules can otherwise win over .view. */
+main.app > section.view:not(.active){display:none!important;visibility:hidden!important;pointer-events:none!important}
+main.app > section.view.active{display:block!important;visibility:visible!important;pointer-events:auto!important}
 </style></body></html>
 
 <script src="/assets/mw-motion-intelligence.js?v=20261103-motion-fix-1"></script>
