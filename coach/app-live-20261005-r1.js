@@ -2075,12 +2075,13 @@ function mwCoachIndividualProgression(perf,repTrackingEnabled){
   }).join('');
   const max=perf.strength?.max_progression||{},history=Array.isArray(max.history)?max.history:[],lifts=[['Power Clean','power_clean_max'],['Front Squat','front_squat_max'],['Back Squat','back_squat_max'],['Deadlift','deadlift_max']];
   const liftRows=lifts.map(([label,key])=>{
-    const points=history.filter(x=>Number.isFinite(Number(x[key]))).map(x=>({date:x.recorded_at||x.last_max_test,value:Number(x[key])}));
+    // Zero is the API's "not established" placeholder, not a real lift.
+    const points=history.filter(x=>Number.isFinite(Number(x[key]))&&Number(x[key])>0).map(x=>({date:x.recorded_at||x.last_max_test,value:Number(x[key])}));
     if(!points.length)return '';
-    const baseline=points[0].value,current=points[points.length-1].value,delta=current-baseline,scale=Math.max(...points.map(x=>x.value),1),width=Math.max(3,Math.min(100,current/scale*100));
-    return '<div class="mwCoachLiftRow"><div class="mwCoachLiftLabel"><b>'+label+'</b><small>'+baseline.toFixed(1)+' → '+current.toFixed(1)+' '+escapeHtml(max.weight_unit||'lb')+'</small></div><div class="mwCoachLiftTrack"><span style="width:'+width+'%"></span></div><strong class="'+(delta>0?'up':delta<0?'down':'flat')+'">'+(delta>0?'+':'')+delta.toFixed(1)+'</strong></div>';
+    const baseline=points[0].value,current=points[points.length-1].value,hasNewer=points.length>1,delta=hasNewer?current-baseline:0,scale=Math.max(...points.map(x=>x.value),1),width=Math.max(3,Math.min(100,current/scale*100));
+    return '<div class="mwCoachLiftRow"><div class="mwCoachLiftLabel"><b>'+label+'</b><small>'+baseline.toFixed(1)+' '+escapeHtml(max.weight_unit||'lb')+(hasNewer?' → '+current.toFixed(1)+' '+escapeHtml(max.weight_unit||'lb'):' · no newer max')+'</small></div><div class="mwCoachLiftTrack"><span style="width:'+width+'%"></span></div><strong class="'+(hasNewer?(delta>0?'up':delta<0?'down':'flat'):'flat')+'">'+(hasNewer?((delta>0?'+':'')+delta.toFixed(1)):'—')+'</strong></div>';
   }).join('');
-  const strengthVisual=liftRows?'<article class="mwCoachStrengthVisual"><div class="mwCoachProgressCardHead"><div><h4>Strength snapshot</h4><small>Saved maximums · baseline to latest</small></div><b>'+escapeHtml(max.weight_unit||'lb')+'</b></div><div class="mwCoachLiftRows">'+liftRows+'</div><p class="mwCoachChartDirection">Bars show the latest saved maximum relative to the strongest recorded lift. The number at right is the change from baseline.</p></article>':'';
+  const strengthVisual=liftRows?'<article class="mwCoachStrengthVisual"><div class="mwCoachProgressCardHead"><div><h4>Strength snapshot</h4><small>Saved maximums · baseline to latest</small></div><b>'+escapeHtml(max.weight_unit||'lb')+'</b></div><div class="mwCoachLiftRows">'+liftRows+'</div><p class="mwCoachChartDirection">A bar shows a real saved maximum. “No newer max” means there is not enough lifting data to calculate a change yet.</p></article>':'';
   const body=eventCards+strengthVisual;
   return '<section class="tile mwCoachIndividualProgress"><div class="mwCoachProgressSectionHead"><div><span>INDIVIDUAL DEVELOPMENT</span><h3>Event-by-event progression</h3><p>Compare only matching events and timing methods. Starts and acceleration remain separate from 100m, 200m, and 400m results.</p></div></div><div class="mwCoachProgressGrid">'+(body||'<p class="mwCoachProgressEmpty">No comparable sprint or lifting history has been saved yet.</p>')+'</div></section>';
 }
