@@ -23,11 +23,11 @@
  async function load(){
    const data=await action('summary'), out=el('coachWorkoutRows');out.replaceChildren();
    const all=(data||[]).flatMap(x=>x.recent_workouts||[]),recent=all.filter(w=>{const t=Date.parse(String(w.date||''));return Number.isFinite(t)&&Date.now()-t<7*86400000});
-   const pulse=el('coachPulseText');if(pulse){pulse.textContent=all.length?`${recent.length} shared practice${recent.length===1?'':'s'} in the last 7 days · ${all.length} total saved. Keep the rhythm going.`:'The athlete has not shared a practice yet. Their first saved session will start the progress story.';}
+   const pulse=el('coachPulseText');if(pulse){pulse.textContent=all.length?`${recent.length} shared practice${recent.length===1?'':'s'} in the last 7 days · ${all.length} total saved. Keep the rhythm going. Updated just now.`:'The athlete has not shared a practice yet. Their first saved session will start the progress story.';}
    for(const item of data||[]){
      const group=document.createElement('section'),title=document.createElement('h3'),list=document.createElement('ul');
      title.textContent=item.athlete_name;
-     for(const w of item.recent_workouts||[]){const li=document.createElement('li');li.textContent=w.date+' · '+w.category;list.append(li);}
+     for(const [index,w] of (item.recent_workouts||[]).entries()){const li=document.createElement('li');li.textContent=(index===0?'LATEST SHARED · ':'HISTORY · ')+w.date+' · '+w.category;list.append(li);}
      if(!list.childElementCount){const li=document.createElement('li');li.textContent='No shared practices yet.';list.append(li);}
      group.append(title,list);out.append(group);
    }
