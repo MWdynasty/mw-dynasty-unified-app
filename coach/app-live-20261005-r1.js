@@ -1970,7 +1970,7 @@ function mwModal(title,body){
   document.getElementById('mwModal')?.remove();
   const el=document.createElement('div');el.id='mwModal';el.className=`mw-modal ${PLANS[experience].theme}`;
   el.innerHTML=`<div class="mw-modal-backdrop" data-close-modal></div><section class="mw-modal-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><div class="mw-modal-head"><div><div class="eyebrow">${PLANS[experience].name}</div><h2>${escapeHtml(title)}</h2></div><button class="back" type="button" data-close-modal>✕</button></div><div class="mw-modal-body">${body}</div></section>`;
-  document.body.appendChild(el);el.querySelectorAll('[data-close-modal]').forEach(x=>x.onclick=()=>el.remove());return el;
+  const remove=el.remove.bind(el);el.remove=()=>{document.body.classList.remove('mw-modal-open');remove()};document.body.appendChild(el);document.body.classList.add('mw-modal-open');el.querySelectorAll('[data-close-modal]').forEach(x=>x.onclick=()=>el.remove());return el;
 }
 function mwStore(key,value){window.MWAccountStorage.local.setItem('mwCoach:'+key,JSON.stringify(value))}
 function mwLoad(key,fallback){try{return JSON.parse(window.MWAccountStorage.local.getItem('mwCoach:'+key)||'null')??fallback}catch{return fallback}}
