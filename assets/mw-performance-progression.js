@@ -378,7 +378,7 @@
     var redraw=function(){
       graph.replaceChildren();graph.dataset.period=period;
       var selected=rows.filter(function(r){return r.intent_group===category&&String(r.distance_m)===distance});
-      graph.appendChild(node('strong',(category==='acceleration'&&Number(distance)<=60?'Starts & Acceleration · ':speedEligible.has(category)?'Sprint Time Progression · ':names[category]+' · ')+distance+'m','mwpi-panel-title'));
+      if(speedEligible.has(category))graph.appendChild(node('strong',(category==='acceleration'&&Number(distance)<=60?'Starts & Acceleration · ':'Sprint Time Progression · ')+distance+'m','mwpi-panel-title'));
       if(speedEligible.has(category)){
         var points=bySession(selected,function(){return true},period);
         drawChart(graph,points,'speed','Sprint time progression for '+distance+' meters · '+names[category]);
@@ -388,8 +388,11 @@
         var buckets=new Map();
         selected.forEach(function(row){if(!row.pace_status)return;var d=dateOf(row);if(!d)return;var k=bucketKey(d,row,period),v=buckets.get(k)||{total:0,on:0,date:d,row:row};v.total++;if(row.pace_status==='on_pace')v.on++;buckets.set(k,v)});
         var points=[...buckets.entries()].map(function(pair){return {key:pair[0],value:pair[1].on/pair[1].total*100,date:pair[1].date,row:pair[1].row}}).sort(function(a,b){return a.date-b.date});
+        var latestPoint=points.at(-1),latestPct=latestPoint?Math.round(latestPoint.value):null;
+        graph.appendChild(node('strong',(names[category]||'Practice')+' · '+distance+'m target execution','mwpi-panel-title'));
+        graph.appendChild(node('p',latestPct==null?'Target execution will appear here.':'Latest: '+latestPct+'% of reps hit the target · higher is better','mwpi-result'));
         drawChart(graph,points,'execution',names[category]+' target reps');
-        graph.appendChild(node('p',category==='tempo'?'For tempo, follow the workout’s pace or skill goal—fastest is not always best.':'For technique practice, follow the workout’s pace or skill goal—fastest is not always best.','mwpi-chart-note'));
+        graph.appendChild(node('p','This is target execution, not a race time.','mwpi-chart-note'));
         var targeted=selected.filter(function(r){return !!r.pace_status}),on=targeted.filter(function(r){return r.pace_status==='on_pace'}).length;
         if(targeted.length)graph.appendChild(node('p',on+' of '+targeted.length+' reps hit the target.','mwpi-result'));else if(selected.length)graph.appendChild(node('p','Saved reps need a pace target before MW can chart target execution.','mwpi-chart-note'));
       }
@@ -402,7 +405,7 @@
   }
   function renderStrength(root,rows){
     root.appendChild(node('h3','🏋️ STRENGTH PROGRESS'));
-    if(!rows.length){var empty=node('div',null,'mwpi-panel');empty.appendChild(node('h3','Strength results'));drawChart(empty,[],'strength','Strength results');root.appendChild(empty);return}
+    if(!rows.length)return;
     var exercises=[...new Set(rows.map(function(r){return r.exercise+'|'+r.unit}))].sort();
     var selected=exercises[0],period='week',controls=node('div',null,'mwpi-controls'),graph=node('div',null,'mwpi-panel');graph.dataset.period=period;root.appendChild(controls);root.appendChild(graph);
     var redraw=function(){
