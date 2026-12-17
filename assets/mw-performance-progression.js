@@ -127,25 +127,37 @@
     section.appendChild(archive);
     var header=view.querySelector('.top');
     if(header)header.insertAdjacentElement('afterend',section);else view.insertBefore(section,view.firstChild);
-    var load=function(attempt){
+    var requestVersion=0, lastRendered=null;
+    var load=function(attempt,version){
+      if(version!==requestVersion)return;
       var s=session();
       if(!s||!s.access_token){
-        if(attempt<20){content.textContent='Loading your saved performances…';setTimeout(function(){load(attempt+1)},400);return}
+        if(attempt<20){if(lastRendered===null)content.textContent='Loading your saved performances…';setTimeout(function(){load(attempt+1,version)},400);return}
         content.textContent='Your saved progression will appear here when your athlete session is ready. Reopen Progression to try again.';return
       }
-      content.textContent='Loading your saved performances…';
+      if(lastRendered===null)content.textContent='Loading your saved performances…';
       fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
         .then(async function(data){
           try{
             var response=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_athlete_progression_records',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
             var history=await response.json();if(!response.ok)throw Error(history.message||'Strength history unavailable');
-            render({...data,strength_max_history:Array.isArray(history?.strength_max_history)?history.strength_max_history:[],personal_records:Array.isArray(history?.personal_records)?history.personal_records:[]});
-          }catch(error){render({...data,strength_max_history:[],strength_max_history_unavailable:true})}
-        }).catch(function(error){content.textContent='Progression unavailable right now: '+error.message});
+            return {...data,strength_max_history:Array.isArray(history?.strength_max_history)?history.strength_max_history:[],personal_records:Array.isArray(history?.personal_records)?history.personal_records:[]};
+          }catch(error){return {...data,strength_max_history:[],strength_max_history_unavailable:true}}
+        }).then(function(result){
+          if(version!==requestVersion)return;
+          var signature=JSON.stringify(result);
+          if(signature!==lastRendered){render(result);lastRendered=signature}
+        }).catch(function(error){
+          if(version!==requestVersion)return;
+          if(lastRendered===null)content.textContent='Progression unavailable right now: '+error.message;
+        });
     };
-    window.MW_REFRESH_PERFORMANCE_PROGRESSION=function(){load(0)};
-    load(0);
+    window.MW_REFRESH_PERFORMANCE_PROGRESSION=function(){
+      requestVersion++;
+      load(0,requestVersion);
+    };
+    window.MW_REFRESH_PERFORMANCE_PROGRESSION();
     return true;
   }
   function renderStrengthMaxHistory(parent,rows,unavailable){
@@ -424,7 +436,7 @@
   }
   function start(){
     var nav=document.querySelector('.nav button[data-v="progress"]');
-    if(nav){nav.setAttribute('aria-label','Progression');var label=nav.querySelector('span');if(label)label.textContent='Progression';nav.addEventListener('click',function(){setTimeout(function(){window.MW_REFRESH_PERFORMANCE_PROGRESSION?.()},0)})}
+    if(nav){nav.setAttribute('aria-label','Progression');var label=nav.querySelector('span');if(label)label.textContent='Progression'}
     if(mount())return;
     var observer=new MutationObserver(function(){if(mount())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true});setTimeout(function(){observer.disconnect()},12000)
   }
