@@ -2270,6 +2270,7 @@ window.mwPublishSync=function(detail){
 const mwViewScrollPositions=window.mwViewScrollPositions||{};window.mwViewScrollPositions=mwViewScrollPositions;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('scroll',function(){const active=document.querySelector('.view.active');if(active)mwViewScrollPositions[active.id]=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0},{passive:true});
+(()=>{const progress=document.getElementById('progress');if(!progress)return;let last=0;window.addEventListener('scroll',()=>{if(progress.classList.contains('active'))last=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0},{passive:true});new MutationObserver(()=>{if(!progress.classList.contains('active')||last<120)return;requestAnimationFrame(()=>{const now=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;if(now<20)window.scrollTo(0,last)})}).observe(progress,{childList:true,subtree:true})})();
 function openView(id,pushHistory=false){
   if(window.mwSharedAthleteView){
     const destination={home:'home',workouts:'log',progress:'progress'}[id];

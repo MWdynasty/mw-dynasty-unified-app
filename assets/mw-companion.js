@@ -17,6 +17,7 @@
   }
   window.addEventListener('hashchange',showPanel);
   showPanel();
+  (()=>{let last=0;window.addEventListener('scroll',()=>{last=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop},{passive:true});new MutationObserver(()=>{if(last<120)return;requestAnimationFrame(()=>{const now=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;if(now<20)window.scrollTo(0,last)})}).observe(document.body,{childList:true,subtree:true})})();
   const day=new Date();
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
