@@ -78,7 +78,8 @@ assert.equal(review.automaticChange,'none_coach_authority');
 assert.equal(review.directive.code,'review_before_progression');
 
 const athleteHtml=fs.readFileSync('athlete/index.html','utf8');
-assert(athleteHtml.includes("mwSeasonCalendar?.week||mwRemoteProfile.authoritativeWeek||mwRemoteProfile.week"),'Athlete week helpers must prefer Season Intelligence');
+const activeWeekHelper=athleteHtml.slice(athleteHtml.indexOf('function activeMWWeek('),athleteHtml.indexOf('function strengthQuestion('));
+assert(activeWeekHelper.includes('mwSeasonCalendar?.week')&&activeWeekHelper.indexOf('mwSeasonCalendar?.week')<activeWeekHelper.indexOf('p.week'), 'Athlete week helpers must prefer Season Intelligence');
 assert(athleteHtml.includes("mwRemoteProfile.week=String(seasonWeek)"),'Loaded Season Intelligence calendar must update the remote profile week');
 assert(athleteHtml.includes("TRAINING READY · LOAD MONITORED"),'Athlete Home must surface monitored workload response');
 assert(athleteHtml.includes("COACH REVIEW RECOMMENDED"),'Athlete Home must surface coach-review response for coach-managed athletes');
