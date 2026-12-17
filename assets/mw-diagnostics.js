@@ -143,6 +143,7 @@
       var response=await originalFetch(input,init);
       if(track){
         var ms=Math.round(performance.now()-started);
+        if(enabled&&method==='GET')event('api_timing',{context:{metric_key:'api.p95_latency',metric_value:ms,method:method,status:response.status,duration_ms:ms}});
         if(!response.ok){
           event('api_failure',{severity:response.status>=500?'error':'warn',code:'http_'+response.status,route:path,context:{method:method,status:response.status,duration_ms:ms}});
         }else if(method==='GET'&&(/\/api\/(me|billing|coach\/access|coach\/roster|coach\/performance)/.test(path)||path.indexOf('/rest/v1/')>=0)){
@@ -160,4 +161,9 @@
 
   setInterval(function(){flush()},15000);
   setTimeout(function(){flush()},1000);
+  if(enabled){
+    var paint=performance.getEntriesByType&&performance.getEntriesByType('paint');
+    var fcp=paint&&paint.find(function(x){return x.name==='first-contentful-paint'});
+    if(fcp)event('screen_timing',{context:{metric_key:'screen.first_contentful_paint',metric_value:Math.round(fcp.startTime)}});
+  }
 })();

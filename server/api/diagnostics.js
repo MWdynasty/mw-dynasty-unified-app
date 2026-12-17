@@ -58,6 +58,14 @@ async function insertEvents(token,events){
     throw Object.assign(new Error(d?.message||'Diagnostics could not be recorded.'),{status:r.status});
   }
   for(const e of events){
+    const metricKey=typeof e.context?.metric_key==='string'?e.context.metric_key:null;
+    const metricValue=typeof e.context?.metric_value==='number'?e.context.metric_value:null;
+    if(metricKey&&metricValue!=null){
+      try{await fetch(`${SUPABASE_URL}/rest/v1/rpc/mw_record_performance_measurement`,{
+        method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+        body:JSON.stringify({p_metric_key:metricKey,p_value:metricValue,p_evidence:{event_type:e.event_type,route:e.route,surface:e.surface}})
+      });}catch{}
+    }
     if(!['warn','error'].includes(e.severity)&&e.event_type!=='sync_ok'&&!(e.event_type==='network_state'&&e.code==='online'))continue;
     try{
       await fetch(`${SUPABASE_URL}/rest/v1/rpc/mw_security_event_from_diagnostic`,{
