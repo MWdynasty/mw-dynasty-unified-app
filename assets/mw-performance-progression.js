@@ -117,17 +117,14 @@
     section.appendChild(node('p','See your workouts, best times, and lifts over time.','mwpi-sub'));
     section.appendChild(node('p','Read the chart from left to right: each dot shows one week or month.','mwpi-selector-help'));
     var content=node('div','Loading your saved results…');content.id='mwpi-content';section.appendChild(content);
-    var archive=node('details',null,'mwpi-archive');archive.appendChild(node('summary','Older training details'));
     var practiceSection=view.querySelector('#mwPracticeProgressResults')?.closest('.mwProgressSection');
     if(practiceSection){
       var practiceTitle=practiceSection.querySelector('.mwProgressTitle');if(practiceTitle)practiceTitle.remove();
-      archive.appendChild(practiceSection);
     }
     var legacy=[view.querySelector('.mwProgressPulseCard'),view.querySelector('.mwProgressMilestones'),view.querySelector('.mwProgressHero'),view.querySelector('.mwProgressStats'),view.querySelector('.mwDevelopmentGuide'),view.querySelector('.mwVelocityInsights'),view.querySelector('.mwKidAction'),view.querySelector('.mwKidDetails')].concat(Array.from(view.querySelectorAll('.mwProgressSection')));
     var hiddenLegacy=node('div');hiddenLegacy.className='mwpi-legacy-data';hiddenLegacy.style.display='none';hiddenLegacy.setAttribute('aria-hidden','true');
     legacy.filter(function(item){return item&&item!==practiceSection}).forEach(function(item){hiddenLegacy.appendChild(item)});
     view.appendChild(hiddenLegacy);
-    section.appendChild(archive);
     var header=view.querySelector('.top');
     if(header)header.insertAdjacentElement('afterend',section);else view.insertBefore(section,view.firstChild);
     var load=function(attempt){
