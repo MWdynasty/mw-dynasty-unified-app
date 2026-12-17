@@ -314,6 +314,7 @@
 
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
+    var preservedScroll=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
     while(content.firstChild)content.removeChild(content.firstChild);
     if(data.status==='no_profile'){content.appendChild(node('p','Finish your athlete profile to start tracking progression.','mwpi-empty'));return}
     var sprint=Array.isArray(data.speed_history)?data.speed_history:[];
@@ -391,6 +392,7 @@
     more.appendChild(node('p','Use this section to compare repeated sessions by workout type, distance, and week or month. Your latest response is already summarized above.','mwpi-selector-help'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);more.appendChild(results);content.appendChild(more);
     renderBenchmarkEntry(content);
+    requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,preservedScroll)})});
   }
   function renderJourney(parent,rows){
     var journey=node('section',null,'mwpi-journey');

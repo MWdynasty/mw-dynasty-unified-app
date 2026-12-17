@@ -1,7 +1,10 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
+  const panelScrollPositions={};
   function showPanel(){
+    const previous=document.querySelector('[data-panel]:not([hidden])');
+    if(previous)panelScrollPositions[location.hash||'#home']=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
     const tabs=document.querySelectorAll('nav a');
     const active=Array.from(tabs).find(tab=>tab.hash===location.hash)?.hash || '#home';
     for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active.slice(1);
@@ -9,7 +12,8 @@
       if(tab.hash===active)tab.setAttribute('aria-current','page');
       else tab.removeAttribute('aria-current');
     }
-    window.scrollTo(0,0);
+    const restore=Number.isFinite(Number(panelScrollPositions[active]))?Number(panelScrollPositions[active]):0;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,restore)));
   }
   window.addEventListener('hashchange',showPanel);
   showPanel();
