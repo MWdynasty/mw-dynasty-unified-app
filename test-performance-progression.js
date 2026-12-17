@@ -146,6 +146,17 @@ async function client(){
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
   assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
   assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
+  const firstContent=page.document.getElementById('mwpi-content');
+  const firstChild=firstContent.firstChild;
+  const progressTab=page.document.querySelector('[data-v="progress"]');
+  progressTab.click();progressTab.click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(calls.length,2,'reselecting Progression does not reload results');
+  assert.equal(firstContent.firstChild,firstChild,'reselecting the tab preserves the visible content');
+  page.window.MW_REFRESH_PERFORMANCE_PROGRESSION();
+  assert.equal(firstContent.firstChild,firstChild,'a refresh keeps existing content while loading');
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(firstContent.firstChild,firstChild,'unchanged results do not rebuild the page');
   assert.equal(section.querySelectorAll('svg').length,5,'only approved event results, plus acceleration, weightlifting, sprint-workout, and strength-workout data render as graphs');
   assert.equal(section.querySelectorAll('.mwpi-panel').length,10,'100m, 200m, 400m, acceleration, four weightlifting, sprint-workout, and strength-workout panels remain visible');
   assert.match(section.textContent,/100m Sprint Time Progression/);
