@@ -2803,6 +2803,8 @@ async function renderCompletion(){
     late.querySelector('button')?.addEventListener('click',()=>window.mwOpenPracticeFor?.(overdue.program_week,overdue.program_day));
   }
   if(!sessionNumber||!session){
+    window.mwTodaySessionSummary={kind:'recovery',title:'Recovery day',detail:'No track workout scheduled today.',status:'RECOVER',actionLabel:'VIEW TRAINING',actionView:'workouts'};
+    window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
     if(details)details.innerHTML='<h2 style="margin-bottom:6px">No track workout scheduled today.</h2><p class="muted">Recovery day. Your next scheduled track session will appear here automatically.</p>';
     if(hint)hint.style.display='none';if(perfHint)perfHint.style.display='none';
     if($('#unlockNote'))$('#unlockNote').textContent='Nothing to check off today. Recover and be ready for the next session.';
@@ -2827,6 +2829,8 @@ async function renderCompletion(){
     const bullets=value=>String(value||'').split(/\s*[·•]\s*/).map(x=>x.trim()).filter(Boolean).map(x=>[x,'']);
     const workoutRows=value=>String(value||'').replace(/\s*;\s*/g,'·').split(/\s*[·•]\s*/).map(x=>x.trim()).filter(Boolean).map(raw=>{const match=raw.match(/^((?:\d+\s*[x×]\s*)?(?:\(?\d+\s*(?:m|yd|s)?\)?(?:\s*[-+]\s*\d+\s*(?:m|yd|s)?)?))(?:\s+)(.+)$/i);return match?[match[2].trim(),match[1].trim()]:[raw,''];});
     details.innerHTML=canonicalWorkoutMarkup({phaseLabel:`${session.dayLabel||'TODAY'} · TODAY'S TRACK`,guidance:session.focus||'Track development session',sections:[{title:'WORK',entries:workoutRows(prescribed)},{title:'WARM-UP',entries:bullets(session.warmup||'Competition Warm-Up')},{title:'WICKETS',entries:bullets(wicketLine||'Daily MW wicket progression')},{title:'RECOVERY',entries:bullets(session.recovery||'Full quality recovery')} ]});
+    window.mwTodaySessionSummary={kind:'track',title:session.title||'Today’s track session',detail:String(session.focus||prescribed||'Follow today’s training plan.'),status:'READY',actionLabel:'OPEN TODAY’S SESSION',actionView:'workouts',week:w,day:sessionNumber};
+    window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
   }
   const pc=pace['s'+sessionNumber],state=workoutStatus(w,sessionNumber),status=String(state?.completion_status||'scheduled'),isDone=!!wc['s'+sessionNumber]||status==='completed',row=document.createElement('div');row.className='checkRow'+(isDone?' done':'');
   const paceNote=pc?.total?` · ${pc.hit}/${pc.total} on pace`:'';
