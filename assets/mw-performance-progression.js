@@ -388,7 +388,8 @@
       var liftPoints=liftSeries[0].points,previousLift=liftPoints.at(-2).value,lastLift=liftPoints.at(-1).value,liftChange=lastLift-previousLift,liftUnit=liftPoints.at(-1).row.unit;
       strengthCard={value:liftChange>0?'+'+number(liftChange,1)+' '+liftUnit:liftChange<0?number(Math.abs(liftChange),1)+' '+liftUnit+' lower':'Same estimate',question:'Strength',detail:'Compared with your last '+liftSeries[0].name.split('|')[0]+'.'};
     }
-    var more=node('details',null,'mwpi-more');more.appendChild(node('summary','See all results'));
+    var more=node('details',null,'mwpi-more');more.appendChild(node('summary','Explore detailed history'));
+    more.appendChild(node('p','Use this section to compare repeated sessions by workout type, distance, and week or month. Your latest response is already summarized above.','mwpi-selector-help'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);more.appendChild(results);content.appendChild(more);
     renderBenchmarkEntry(content);
   }
@@ -417,6 +418,7 @@
     root.appendChild(node('h3','⚡ SPRINT PROGRESS'));
     var cats=groupOptions(rows);
     if(!rows.length||!cats.length){var empty=node('div',null,'mwpi-panel');empty.appendChild(node('h3','Sprint results'));drawChart(empty,[],'speed','Sprint results');root.appendChild(empty);return}
+    if(rows.length<2){var waiting=node('div',null,'mwpi-panel');waiting.appendChild(node('strong','Your first saved result is here.','mwpi-panel-title'));waiting.appendChild(node('p','Save another result with the same workout type and distance to see a comparison trend.','mwpi-chart-note'));root.appendChild(waiting);return}
     var distances=[...new Set(rows.map(function(r){return Number(r.distance_m)}).filter(Number.isFinite))].sort(function(a,b){return a-b});
     var firstCategory=cats.find(function(g){return speedEligible.has(g)})||cats[0],category=firstCategory,distance=String(distances.find(function(v){return [100,200,400].includes(v)})||distances[0]||''),period='week';
     var controls=node('div',null,'mwpi-controls');root.appendChild(controls);
@@ -452,6 +454,7 @@
   function renderStrength(root,rows){
     root.appendChild(node('h3','🏋️ STRENGTH PROGRESS'));
     if(!rows.length)return;
+    if(rows.length<2){var waiting=node('div',null,'mwpi-panel');waiting.appendChild(node('strong','Your first lift is here.','mwpi-panel-title'));waiting.appendChild(node('p','Repeat this lift and save it again to see whether your strength is increasing, steady, or decreasing.','mwpi-chart-note'));root.appendChild(waiting);return}
     var exercises=[...new Set(rows.map(function(r){return r.exercise+'|'+r.unit}))].sort();
     var selected=exercises[0],period='week',controls=node('div',null,'mwpi-controls'),graph=node('div',null,'mwpi-panel');graph.dataset.period=period;root.appendChild(controls);root.appendChild(graph);
     var redraw=function(){
