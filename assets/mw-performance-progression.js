@@ -147,6 +147,10 @@
     };
     window.MW_REFRESH_PERFORMANCE_PROGRESSION=function(){load(0)};
     window.addEventListener('mw:today-session-ready',function(){window.MW_REFRESH_PERFORMANCE_PROGRESSION?.()});
+    window.addEventListener('mw:sync',function(event){
+      var detail=event&&event.detail||{};
+      if(detail.source==='program') window.MW_REFRESH_PERFORMANCE_PROGRESSION?.();
+    });
     load(0);
     return true;
   }

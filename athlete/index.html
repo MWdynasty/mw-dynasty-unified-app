@@ -2260,6 +2260,13 @@ function mwOpenTodaySession(event){
   }
 }
 window.mwOpenTodaySession=mwOpenTodaySession;
+// Lightweight in-app synchronization bus. Every surface can subscribe to
+// the same authoritative program snapshot without inventing its own "today".
+window.mwPublishSync=function(detail){
+  const payload={...(detail||{}),publishedAt:new Date().toISOString()};
+  window.mwAuthoritativeSync=payload;
+  window.dispatchEvent(new CustomEvent('mw:sync',{detail:payload}));
+};
 function openView(id,pushHistory=false){
   if(window.mwSharedAthleteView){
     const destination={home:'home',workouts:'log',progress:'progress'}[id];
@@ -2298,9 +2305,10 @@ function openView(id,pushHistory=false){
   }
   if(id==='workouts'&&coachAssigned){mwRenderCoachAssignedTraining();}
   else if(id==='workouts'&&$('#strengthWeek')){const w=activeMWWeek();$('#strengthWeek').value=w;renderStrengthWeek(w);renderCompletion();}
+  else if(id==='progress'&&$('#weekChecklist')){renderCompletion().catch(()=>{});}
   if(id==='progress'&&access.mw_training_system!==true&&access.coach_assigned_training===true)mwRenderSponsoredProgress();else if(id==='home'||id==='progress')renderProgressUI();
   if(id==='progress'&&access.mw_training_system===true)loadPracticeProgress().catch(e=>{const box=document.getElementById('mwPracticeProgressResults');if(box)box.innerHTML='<div class="muted">Practice Mode results could not be loaded right now.</div>'});
-  if(id==='progress')loadAthletePerformanceIntelligence();
+  if(id==='progress'){loadAthletePerformanceIntelligence();setTimeout(()=>window.MW_REFRESH_PERFORMANCE_PROGRESSION?.(),120);}
   if(id==='settings')window.mwLoadBillingStatus?.();
   if(id==='messages')window.mwLoadCoachMessages?.(true);
   if(id==='schedule')mwRenderAthleteSchedule();
@@ -2791,7 +2799,10 @@ async function renderCompletion(){
   if(!box)return;
   const overdue=latestIncompleteWorkout(),sessionNumber=mwTodayTrackSessionNumber();
   let session=null;
-  try{const data=await loadMWProgramWeek(w);session=sessionNumber?data?.track?.sessions?.find(x=>Number(x.day)===Number(sessionNumber)):null}catch{}
+  // The current calendar is authoritative. Always revalidate it when the
+  // athlete opens Training/Progression so yesterday's cached prescription
+  // cannot become today's session.
+  try{const data=await loadMWProgramWeek(w,true);session=sessionNumber?data?.track?.sessions?.find(x=>Number(x.day)===Number(sessionNumber)):null}catch{}
   if(renderGeneration!==mwCompletionRenderGeneration)return;
   box.innerHTML='';
   // An unfinished prior workout must never be presented as required catch-up work.
@@ -2803,6 +2814,17 @@ async function renderCompletion(){
     late.querySelector('button')?.addEventListener('click',()=>window.mwOpenPracticeFor?.(overdue.program_week,overdue.program_day));
   }
   if(!sessionNumber||!session){
+    const strengthPlan=MW_STRENGTH[w],strengthSection=(strengthPlan?.sections||[]).find((section,index)=>strengthDayNumber(section?.title,index)===Number(sessionNumber));
+    if(strengthSection){
+      const entries=(strengthSection.entries||[]).slice(0,3).map(x=>Array.isArray(x)?x.join(' · '):String(x)).join(' · ');
+      window.mwTodaySessionSummary={kind:'strength',title:strengthSection.title||'Today’s strength session',detail:entries||'Your assigned strength session is ready.',status:'READY',actionLabel:'OPEN TODAY’S SESSION',actionView:'workouts',week:w,day:sessionNumber};
+      window.mwPublishSync?.({surface:'athlete',source:'program',week:w,day:sessionNumber,kind:'strength',title:window.mwTodaySessionSummary.title,freshAt:new Date().toISOString()});
+      window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
+    } else {
+      window.mwTodaySessionSummary={kind:'recovery',title:'Recovery day',detail:'No track or strength workout scheduled today.',status:'RECOVER',actionLabel:'VIEW TRAINING',actionView:'workouts'};
+      window.mwPublishSync?.({surface:'athlete',source:'program',week:w,day:null,kind:'recovery',freshAt:new Date().toISOString()});
+      window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
+    }
     window.mwTodaySessionSummary={kind:'recovery',title:'Recovery day',detail:'No track workout scheduled today.',status:'RECOVER',actionLabel:'VIEW TRAINING',actionView:'workouts'};
     window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
     if(details)details.innerHTML='<h2 style="margin-bottom:6px">No track workout scheduled today.</h2><p class="muted">Recovery day. Your next scheduled track session will appear here automatically.</p>';
@@ -2830,6 +2852,7 @@ async function renderCompletion(){
     const workoutRows=value=>String(value||'').replace(/\s*;\s*/g,'·').split(/\s*[·•]\s*/).map(x=>x.trim()).filter(Boolean).map(raw=>{const match=raw.match(/^((?:\d+\s*[x×]\s*)?(?:\(?\d+\s*(?:m|yd|s)?\)?(?:\s*[-+]\s*\d+\s*(?:m|yd|s)?)?))(?:\s+)(.+)$/i);return match?[match[2].trim(),match[1].trim()]:[raw,''];});
     details.innerHTML=canonicalWorkoutMarkup({phaseLabel:`${session.dayLabel||'TODAY'} · TODAY'S TRACK`,guidance:session.focus||'Track development session',sections:[{title:'WORK',entries:workoutRows(prescribed)},{title:'WARM-UP',entries:bullets(session.warmup||'Competition Warm-Up')},{title:'WICKETS',entries:bullets(wicketLine||'Daily MW wicket progression')},{title:'RECOVERY',entries:bullets(session.recovery||'Full quality recovery')} ]});
     window.mwTodaySessionSummary={kind:'track',title:session.title||'Today’s track session',detail:String(session.focus||prescribed||'Follow today’s training plan.'),status:'READY',actionLabel:'OPEN TODAY’S SESSION',actionView:'workouts',week:w,day:sessionNumber};
+    window.mwPublishSync?.({surface:'athlete',source:'program',week:w,day:sessionNumber,kind:'track',title:session.title||'Today’s track session',freshAt:new Date().toISOString()});
     window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
   }
   const pc=pace['s'+sessionNumber],state=workoutStatus(w,sessionNumber),status=String(state?.completion_status||'scheduled'),isDone=!!wc['s'+sessionNumber]||status==='completed',row=document.createElement('div');row.className='checkRow'+(isDone?' done':'');
@@ -5535,7 +5558,7 @@ document.addEventListener('click',e=>{
 .mwAthleteNotificationBtn,#home .mwHomeMenuButton,.topActions .gearBtn{position:relative!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:#f5c95e!important;font-size:21px!important;padding:0!important;display:grid!important;place-items:center!important;-webkit-tap-highlight-color:transparent}
 .mwAthleteNotificationBtn:active,#home .mwHomeMenuButton:active,#home .mwHomeMenuButton[aria-expanded="true"],.topActions .gearBtn:active{transform:scale(.92)!important;border:0!important;background:transparent!important;box-shadow:none!important}
 #mwAthleteNotificationBadge{border:2px solid #050a0f!important}
-</style><link rel="stylesheet" href="/assets/mw-hybrid-design.css?v=20261209-tablet-home-2"><script src="/assets/mw-notification-settings.js?v=20261108-activation-1" defer></script><script src="/assets/mw-return-guidance.js?v=20261216-remove-guidance-1" defer></script><script src="/assets/mw-adaptive-tools-layout.js?v=20261102-2" defer></script><script src="/assets/mw-performance-progression.js?v=20261217-date-aware-1" defer></script><style id="mw-tablet-home-full-width-v2">
+</style><link rel="stylesheet" href="/assets/mw-hybrid-design.css?v=20261209-tablet-home-2"><script src="/assets/mw-notification-settings.js?v=20261108-activation-1" defer></script><script src="/assets/mw-return-guidance.js?v=20261216-remove-guidance-1" defer></script><script src="/assets/mw-adaptive-tools-layout.js?v=20261102-2" defer></script><script src="/assets/mw-performance-progression.js?v=20261218-sync-1" defer></script><style id="mw-tablet-home-full-width-v2">
 @media (min-width:600px){
 html body.mw-auth-ready main.app #home.view.active{display:flex!important;flex-direction:column!important;align-items:stretch!important;grid-template-columns:none!important;grid-template-areas:none!important;width:100%!important;max-width:none!important;}
 html body.mw-auth-ready main.app #home.view.active > .mwPerformanceCommand{display:flex!important;flex-direction:column!important;align-self:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;}
