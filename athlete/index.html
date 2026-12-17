@@ -1588,7 +1588,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
       <h1>Today’s training</h1>
       <p>Welcome back, <span id="homeName">Athlete</span>.</p>
       <div class="mwPerformanceHeroActions">
-        <button class="mwTodayStart" data-open="workouts" onclick="openView('workouts',true)"><span id="mwHomeTrainLabel">Open training</span> <span aria-hidden="true">→</span></button>
+        <button class="mwTodayStart" data-open="workouts" onclick="mwOpenTodaySession(event)"><span id="mwHomeTrainLabel">Open training</span> <span aria-hidden="true">→</span></button>
         <button class="mwPerformanceGhost" type="button" data-open="progress">View progression</button>
       </div>
     </div>
@@ -1605,7 +1605,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
     <section class="mwTodayPanel">
       <div class="mwPanelHead"><div><h2>Today’s focus</h2></div></div>
       <div class="mwTodayStatus"><strong>TODAY’S PLAN IS READY</strong><span>Open your session to see your track and strength work, then save what you complete.</span></div>
-      <button class="mwTodayStart" data-open="workouts" onclick="openView('workouts',true)">Open today’s session <span aria-hidden="true">→</span></button>
+      <button class="mwTodayStart" data-open="workouts" onclick="mwOpenTodaySession(event)">Open today’s session <span aria-hidden="true">→</span></button>
     </section>
   </div>
 </div></section>
@@ -2247,6 +2247,19 @@ async function mwRenderAthleteSchedule(){
     }
   }catch(e){root.innerHTML=`<div class="card"><h2>Schedule unavailable</h2><p class="muted">${mwEsc(e.message||'Please try again.')}</p><button class="save" onclick="mwRenderAthleteSchedule()">TRY AGAIN</button></div>`}
 }
+function mwOpenTodaySession(event){
+  event?.preventDefault?.();
+  try { openView('workouts',true); }
+  catch(error){
+    const home=document.getElementById('home'), view=document.getElementById('workouts');
+    home?.classList.remove('active'); view?.classList.add('active');
+    document.body.classList.remove('mw-home-locked'); document.documentElement.classList.remove('mw-home-locked');
+    if(view){view.hidden=false;view.removeAttribute('aria-hidden');window.scrollTo(0,0);}
+    if(window.mwHasCustomCoachProgram) window.mwRenderCoachAssignedTraining?.();
+    else if(window.renderCompletion) window.renderCompletion();
+  }
+}
+window.mwOpenTodaySession=mwOpenTodaySession;
 function openView(id,pushHistory=false){
   if(window.mwSharedAthleteView){
     const destination={home:'home',workouts:'log',progress:'progress'}[id];
