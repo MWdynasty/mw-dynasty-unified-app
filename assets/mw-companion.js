@@ -302,11 +302,9 @@
     }catch(error){el('answer').textContent=error.message;}finally{el('ask').disabled=false;}
   };
   el('transition').onsubmit=async event=>{
-    event.preventDefault();const form=el('transition'),button=form.querySelector('button');button.disabled=true;
-    try{
-      await window.MWPathwayScreen.saveChoice(api,'independent');
-      window.MWPathwayScreen.enter('/athlete/');
-    }catch(error){el('transitionStatus').textContent=error.message;}finally{button.disabled=false;}
+    event.preventDefault();
+    // Use the same explicit pathway acknowledgment as the main dashboard.
+    window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),'external_coach');
   };
   const bridge=window.webkit?.messageHandlers?.mwSmartLogVoice;
   let recording=null;

@@ -39,7 +39,7 @@ window.MWPathwayScreen=(()=>{
   }
   function choose(save,current){
     const d=screen();if(d.className==='wait')return;
-    d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt="MW Dynasty"><h2 id="modeTitle">Who plans your training?</h2><button data-mode="independent">MW Velocity<small>Follow your MW Dynasty training plan.</small></button><button data-mode="external_coach">MW Evolve<small>Follow your own coach’s plan and log your practice.</small></button><p role="status"></p>';
+    d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt="MW Dynasty"><h2 id="modeTitle">Choose your training path</h2><p>Choose who owns the training plan and what this dashboard will show.</p><button data-mode="independent">MW Velocity<small>MW Dynasty builds and manages your sprint + strength plan.</small></button><button data-mode="external_coach">MW Evolve<small>Your coach creates the workouts. MW helps you log and track them.</small></button><p role="status"></p>';
     const cancel=document.createElement('button');cancel.type='button';cancel.dataset.dismiss='';
     cancel.textContent=current?'Keep current dashboard':'Return to dashboard';
     cancel.hidden=!current;
@@ -49,13 +49,25 @@ window.MWPathwayScreen=(()=>{
       const buttons=d.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
       const mode=button.dataset.mode;
       if(mode===current){d.close();return;}
+      if(current==='external_coach'&&mode==='independent'){
+        d.innerHTML='<h2 id="modeTitle">Switch to MW Velocity?</h2><p>MW Velocity will become your active training plan. Your outside coach’s workouts will no longer appear as the plan for today.</p><ul><li>Your saved Evolve practice history stays preserved.</li><li>Your coach connection and messages stay available.</li><li>Future training guidance will come from MW Velocity.</li></ul><label style="display:flex;gap:9px;align-items:flex-start;text-align:left;margin:18px 0;font:500 14px/1.4 system-ui"><input type="checkbox" data-switch-agree style="margin-top:3px"> I understand that switching changes who controls my training plan.</label><button type="button" data-switch-confirm disabled>Continue to MW Velocity</button><button type="button" data-switch-cancel>Keep MW Evolve</button><p role="status"></p>';
+        const agree=d.querySelector('[data-switch-agree]'),confirm=d.querySelector('[data-switch-confirm]');
+        agree.onchange=()=>{confirm.disabled=!agree.checked};
+        d.querySelector('[data-switch-cancel]').onclick=()=>choose(save,current);
+        confirm.onclick=()=>commitMode('independent');
+        return;
+      }
+      commitMode(mode);
+    };
+    async function commitMode(mode){
+      const buttons=d.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
       d.querySelector('[role=status]').textContent='Saving your pathway…';
       try{await save(mode);enter(mode==='independent'?'/athlete/':'/athlete/companion');}
       catch(error){
         d.querySelector('[role=status]').textContent=error.message||'Your selection could not be saved. Try again.';
-        buttons.forEach(b=>b.disabled=false);cancel.hidden=false;
+        buttons.forEach(b=>b.disabled=false);
       }
-    };
+    }
   }
   return {enter,choose,saveChoice};
 })();
