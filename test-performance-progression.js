@@ -97,7 +97,7 @@ async function database(){
 async function client(){
   assert.match(athletePage,/mw-performance-progression\.js\?v=/,'the real MW Velocity dashboard loads the progression renderer');
   const page=new Window({url:'https://app.mwdynasty.com/athlete/'});
-  page.document.body.innerHTML='<main id="home"><header class="top">Today</header><div class="mwHomeProgress"><strong id="homeDone">0/5</strong><strong id="homePct">0%</strong><button id="homeTrainingYear">WHY THIS WEEK?</button><div id="homeProgressBar"></div></div></main><section id="progress"><div class="mwProgressHero">Program progress</div><div class="mwProgressStats">Stats</div></section><nav class="nav"><button data-v="progress"><span>Program</span></button></nav>';
+  page.document.body.innerHTML='<main id="home"><header class="top">Today</header><div class="mwHomeProgress"><strong id="homeDone">0/5</strong><strong id="homePct">0%</strong><button id="homeTrainingYear">WHY THIS WEEK?</button><div id="homeProgressBar"></div></div></main><section id="progress"><div class="mwProgressHero">Program progress</div><div class="mwProgressStats">Stats</div></section><button id="mwProgressGoTrain">GO TO TODAY’S WORKOUT</button><details class="mwKidDetails"><summary>More progress</summary><div class="mwProgressSection"><div id="progressChecklist"></div></div></details><nav class="nav"><button data-v="progress"><span>Program</span></button></nav>';
   page.window.MWAccountStorage={local:{getItem:key=>key==='mwSupabaseSession'?JSON.stringify({access_token:'athlete-token',user:{id:ids.userA}}):null},session:{getItem:()=>null}};
   const sessionResults={
     status:'ok',current_week:7,
@@ -130,6 +130,9 @@ async function client(){
   assert.match(response.textContent,/HOW YOU ARE RESPONDING/);
   const history=section.querySelector('.mwpi-more');
   assert(history && !history.open,'detailed history starts collapsed');
+  assert(history.querySelector('.mwpi-archive'),'saved practice and weekly details share the history section');
+  assert(page.document.querySelector('.mwpi-legacy-data #mwProgressGoTrain'),'duplicate workout action is hidden');
+  assert(page.document.querySelector('.mwpi-legacy-data .mwKidDetails'),'duplicate legacy progress accordion is hidden');
   assert.match(history.querySelector('summary').textContent,/Explore detailed history/);
   assert.equal(section.parentElement.id,'progress','performance details live with program progression');
   assert.match(section.textContent,/See your workouts, best times, and lifts over time\./,'the progression page has a one-sentence plain-language explanation');
