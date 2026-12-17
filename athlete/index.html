@@ -2234,6 +2234,8 @@ async function mwRenderAthleteSchedule(){
   }catch(e){root.innerHTML=`<div class="card"><h2>Schedule unavailable</h2><p class="muted">${mwEsc(e.message||'Please try again.')}</p><button class="save" onclick="mwRenderAthleteSchedule()">TRY AGAIN</button></div>`}
 }
 function openView(id,pushHistory=false){
+  // Selecting the already visible Progression tab must leave its DOM and scroll position intact.
+  if(id==='progress'&&document.getElementById('progress')?.classList.contains('active'))return;
   if(window.mwSharedAthleteView){
     const destination={home:'home',workouts:'log',progress:'progress'}[id];
     if(destination){location.assign('/athlete/companion#'+destination);return;}
