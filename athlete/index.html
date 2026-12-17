@@ -2268,6 +2268,7 @@ window.mwPublishSync=function(detail){
   window.dispatchEvent(new CustomEvent('mw:sync',{detail:payload}));
 };
 const mwViewScrollPositions=window.mwViewScrollPositions||{};window.mwViewScrollPositions=mwViewScrollPositions;
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('scroll',function(){const active=document.querySelector('.view.active');if(active)mwViewScrollPositions[active.id]=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0},{passive:true});
 function openView(id,pushHistory=false){
   if(window.mwSharedAthleteView){
@@ -2286,6 +2287,7 @@ function openView(id,pushHistory=false){
   if(id==='workouts'&&!coachAssigned&&window.mwAssessmentRequired){id='entry';const out=$('#entryResult');if(out){out.classList.add('show');out.innerHTML='<div class="warning"><b>Evaluation required.</b><br>Complete your MW Athlete Evaluation to receive your MW training assignment.</div>'}}
   const current=document.querySelector('.view.active');
   const sameView=!!current&&current.id===id;
+  if(sameView)return;
   if(current&&!sameView)mwViewScrollPositions[current.id]=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
   const homeLocked=id==='home';
   document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.v===id));
