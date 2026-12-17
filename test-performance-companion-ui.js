@@ -24,6 +24,7 @@ async function run(){
     abort(){this.aborted=true;this.onend();}
   };
   w.extractWorkout=extractWorkout;
+  w.eval(fs.readFileSync('assets/mw-shared-progression.js','utf8'));
   w.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
   await new Promise(resolve=>setImmediate(resolve));
   const progressionText=el('progressCharts').textContent;

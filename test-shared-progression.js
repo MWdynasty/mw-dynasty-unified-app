@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('./assets/mw-shared-progression.js');
+const {overview,evolve,coach}=globalThis.MWSharedProgression;
+const external=evolve({practiceDays:2,strengthSets:3,strengthProgression:[{exercise:'Squat',reps:5,unit:'lb',points:[{value:185}]}],benchmarkProgression:[]},[{date:'2026-12-16'},{date:'2026-12-12'}]);
+assert.equal(external.latest,'Latest practice · 2026-12-16');
+assert.equal(external.pace,undefined);
+assert.match(overview(external),/WEIGHTLIFTING PROGRESSION/);
+assert.match(overview({lifts:[{name:'<script>',value:100,unit:'lb'}]}),/&lt;script&gt;/);
+assert.doesNotMatch(overview({pace:101}),/101%/);
+const perf={sprint:{latest:{execution_score_pct:75,rep_count:4},trend:'declining',session_count:3},strength:{max_progression:{weight_unit:'lb',changes:{power_clean:{current:185,delta:5}}}},flags:[{level:'attention',message:'Review'}]};
+assert.match(overview(coach(perf,{current_week:13},true)),/NEEDS ATTENTION/);
+assert.match(overview(coach(perf,{current_week:13},true)),/75%/);
+assert.doesNotMatch(overview(coach(perf,{current_week:13},false)),/75%|185 lb|NEEDS ATTENTION/);
+console.log('Shared progression presentation passed.');
