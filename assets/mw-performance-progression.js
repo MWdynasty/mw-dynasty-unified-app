@@ -304,7 +304,7 @@
     box.innerHTML='<div class="mwpi-response-head"><div class="mwpi-response-kicker">HOW YOU ARE RESPONDING</div><div class="mwpi-response-status" style="color:'+color+'">'+status+'</div><p class="mwpi-response-sub">'+sub+'</p></div>';
     var body=node('div',null,'mwpi-response-body'),left=node('div'),right=node('div',null,'mwpi-response-signals');
     left.innerHTML='<div class="mwpi-panel-title">TARGET PACE <b style="float:right;font-size:20px;color:#f7f5ef">'+(pct==null?'—':pct+'%')+'</b></div><div class="mwpi-response-bar"><span style="width:'+Math.max(3,pct||3)+'%"></span></div><div class="mwpi-panel-title">PERFORMANCE TREND <b style="float:right;color:'+color+'">'+trend+'</b></div>';
-    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 260 64');svg.className='mwpi-response-trend';
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 260 64');svg.setAttribute('class','mwpi-response-trend');
     var vals=sessions.slice(-6).map(function(x){return x.on/x.total*100});if(!vals.length&&pct!=null)vals=[pct];if(vals.length===1)vals=[vals[0],vals[0]];
     if(vals.length){var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),range=Math.max(1,max-min),pts=vals.map(function(v,i){return (i*(250/Math.max(1,vals.length-1))+5)+','+(56-((v-min)/range*42))}).join(' ');var poly=document.createElementNS('http://www.w3.org/2000/svg','polyline');poly.setAttribute('points',pts);poly.setAttribute('fill','none');poly.setAttribute('stroke',color);poly.setAttribute('stroke-width','5');poly.setAttribute('stroke-linecap','round');poly.setAttribute('stroke-linejoin','round');svg.appendChild(poly)}
     left.appendChild(svg);
