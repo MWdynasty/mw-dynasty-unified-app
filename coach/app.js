@@ -1890,9 +1890,22 @@ async function athleteDetail(athleteId){
     }
     const detailRoot=modal.querySelector('#athleteDetailLive'),primary=detailRoot?.querySelector('[data-mw-primary-summary="true"]');
     if(detailRoot&&primary){
-      const details=document.createElement('details');details.className='mwCoachMoreDetails';details.style.cssText='margin-top:14px;border:1px solid #34414d;border-radius:16px;padding:12px;background:#071019';
-      details.innerHTML='<summary style="cursor:pointer;color:#f5c95e;font-weight:900;font-size:15px">More athlete details</summary><div style="padding-top:12px"></div>';
-      const body=details.lastElementChild;Array.from(detailRoot.children).forEach(child=>{if(child!==primary)body.appendChild(child)});detailRoot.appendChild(details);
+      // Keep the profile visual-first: remove redundant setup/admin blocks and group the useful records.
+      const headingOf=node=>(node.querySelector('h3')?.textContent||'').trim();
+      const drop=['Athlete Goal','Membership Responsibility','Assessment Weight-Room Maximums','Coach-Assigned Training Check-Ins'];
+      Array.from(detailRoot.children).forEach(child=>{if(child!==primary&&drop.includes(headingOf(child)))child.remove();});
+      const groups=[
+        ['Training history',['Performance Intelligence','Coach Program Workout Results','PRs & Time Trials']],
+        ['Plan & coaching actions',['Coach-Approved Assignment','Private Coach Notes','Add Private Coach Note']],
+        ['Account settings',['Team Connection']]
+      ];
+      groups.forEach(([label,names])=>{
+        const nodes=Array.from(detailRoot.children).filter(child=>names.includes(headingOf(child)));
+        if(!nodes.length)return;
+        const details=document.createElement('details');details.className='mwCoachMoreDetails';details.style.cssText='margin-top:14px;border:1px solid #34414d;border-radius:16px;padding:12px;background:#071019';
+        details.innerHTML=`<summary style="cursor:pointer;color:#f5c95e;font-weight:900;font-size:15px">${label}</summary><div style="padding-top:12px"></div>`;
+        const body=details.lastElementChild;nodes.forEach(node=>body.appendChild(node));detailRoot.appendChild(details);
+      });
     }
     const sponsorshipBtn=modal.querySelector('#athSponsorshipAction');
     if(sponsorshipBtn)sponsorshipBtn.onclick=async()=>{
