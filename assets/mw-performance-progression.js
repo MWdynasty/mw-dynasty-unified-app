@@ -102,6 +102,27 @@
     if(document.getElementById('mwpi-style'))return;
     var s=node('style');s.id='mwpi-style';s.textContent="#mw-performance-progression{margin:12px 0 24px;padding:16px;border:1px solid #9b7a39;border-radius:18px;background:#101b29;color:#f7f5ef;font:14px system-ui}#mw-performance-progression h2{font-size:22px;letter-spacing:.03em;color:#f3c768;margin:0 0 4px}#mw-performance-progression .mwpi-sub{color:#aebdcc;margin:0 0 10px}#mw-performance-progression h3{color:#f1c466;font-size:17px;margin:18px 0 8px}.mwpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 16px}.mwpi-card,.mwpi-panel{background:#0a1521;border:1px solid #334657;border-radius:12px;padding:11px;margin:8px 0}.mwpi-card strong{display:block;font-size:21px}.mwpi-card small{display:block;color:#afbecd;margin-top:3px;font-size:12px;line-height:1.2}.mwpi-card .mwpi-answer-value{font-size:17px;line-height:1.15;overflow-wrap:anywhere}.mwpi-card .mwpi-answer-detail{display:block;color:#b8c5d1;font-size:11px;line-height:1.3;margin-top:6px}.mwpi-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:10px 0}.mwpi-controls label{display:block;color:#afbecd;font-size:11px}.mwpi-controls select{width:100%;margin-top:5px;padding:9px 10px;border:1px solid #405568;border-radius:8px;background:#0a1521;color:#f7f5ef;font-size:14px}.mwpi-chart{display:block;width:100%;height:auto;min-height:150px}.mwpi-empty,.mwpi-chart-note,.mwpi-legend{color:#b8c5d1;font-size:12px;line-height:1.45}.mwpi-result{color:#f3c768;font-weight:800;margin:6px 0 0;font-size:13px}.mwpi-panel-title{display:block;color:#d8e0e7;font-size:13px;margin:0 0 2px}.mwpi-selector-help{color:#b8c5d1;font-size:12px;line-height:1.45;margin:8px 0}.mwpi-archive{margin:12px 0 0;border:1px solid #334657;border-radius:12px;background:#0a1521}.mwpi-archive>summary{padding:13px;color:#f3c768;font-weight:800;cursor:pointer;letter-spacing:.04em}.mwpi-archive>.mwProgressSection{margin:0;padding:0;border:0;background:transparent}.mwpi-archive[open]{padding:0 12px 12px}.mwpi-archive>.mwProgressHero,.mwpi-archive>.mwProgressStats,.mwpi-archive>.mwDevelopmentGuide,.mwpi-archive>.mwVelocityInsights,.mwpi-archive>.mwProgressSection{margin-top:10px}.mwpi-panel h3{color:#f1c466;font-size:16px;margin:0 0 8px}.mwpi-emptyGraph{padding:10px 12px;color:#aebdcc;font-size:12px}.mwpi-placeholder{height:92px;border-bottom:1px solid #334657;border-left:1px solid #334657;position:relative;margin:0 0 8px}.mwpi-placeholder:after{content:'';position:absolute;left:8%;right:8%;top:50%;border-top:2px dashed #405568}.mwpi-chart-note{margin:5px 0 0}#mw-performance-progression .mwpi-controls select{font-size:13px}@media(max-width:420px){#mw-performance-progression{padding:13px}.mwpi-grid{gap:5px}.mwpi-card{padding:9px}.mwpi-card strong{font-size:18px}.mwpi-card .mwpi-answer-value{font-size:15px}.mwpi-card .mwpi-answer-detail{font-size:10px}.mwpi-card small{font-size:11px}.mwpi-controls{grid-template-columns:1fr 1fr}}#mw-performance-progression .mwpi-journey,#mw-performance-progression .mwpi-help,#mw-performance-progression .mwpi-more{background:#0a1521;border:1px solid #334657;border-radius:14px;padding:13px;margin:10px 0}#mw-performance-progression .mwpi-journey-title{margin:0 0 8px;color:#f3c768;font-size:15px;letter-spacing:.02em}#mw-performance-progression .mwpi-journey-week{display:block;color:#fff;font-size:21px}#mw-performance-progression .mwpi-journey-note{margin:4px 0 9px;color:#c7d1dc;font-size:13px;line-height:1.4}.mwpi-week-track{height:10px;background:#283a49;border-radius:99px;overflow:hidden}.mwpi-week-fill{display:block;height:100%;background:linear-gradient(90deg,#15c8df,#f3c768);border-radius:99px;transition:width .2s ease}.mwpi-help>summary,.mwpi-more>summary{cursor:pointer;color:#f3c768;font-weight:800;list-style:none}.mwpi-help>summary::-webkit-details-marker,.mwpi-more>summary::-webkit-details-marker{display:none}.mwpi-help>summary:after,.mwpi-more>summary:after{content:'＋';float:right;color:#fff}.mwpi-help[open]>summary:after,.mwpi-more[open]>summary:after{content:'−'}.mwpi-tips{margin:10px 0 0;padding-left:20px;color:#d3dbe3;font-size:13px;line-height:1.55}.mwpi-tips li+li{margin-top:5px}.mwpi-more>div{padding-top:5px}#mw-performance-progression .mwpi-card .mwpi-answer-detail{font-size:12px;line-height:1.35}#mw-performance-progression .mwpi-card .mwpi-answer-value{font-size:17px}#mw-performance-progression .mwpi-data-status{border:1px solid #405568;border-radius:12px;background:#07131f;padding:12px;margin:10px 0;color:#dce5ed;line-height:1.45}#mw-performance-progression .mwpi-data-status b{display:block;color:#f3c768;font-size:13px;margin-bottom:4px}#mw-performance-progression .mwpi-data-status small{display:block;color:#b8c5d1;font-size:11px;margin-top:5px}.mwProgressProgramSummary{display:grid;grid-template-columns:1fr;gap:8px;padding:10px;border:1px solid #334657;border-radius:12px;background:#0a1521}.mwProgressProgramSummary p{margin:0;color:#b8c5d1}.mwProgressProgramSummary button,.mwpi-add-benchmark{grid-column:1/-1;padding:10px;border:0;border-radius:9px;background:#e9bd62;color:#071019;font-weight:800}.mwpi-benchmark-form{display:grid;gap:8px;margin-top:10px}.mwpi-benchmark-form input,.mwpi-benchmark-form select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #405568;border-radius:8px;background:#0a1521;color:#f7f5ef}.mwpi-benchmark-form label{color:#b8c5d1;font-size:12px}.mwpi-benchmark-form button{padding:11px;border:0;border-radius:9px;background:#e9bd62;color:#071019;font-weight:800}";
     s.textContent+='.mwProgressProgramSummary button{grid-column:1/-1}';
+    s.textContent+=`
+#mw-performance-progression .mwpi-response{margin:16px 0;padding:16px;background:linear-gradient(135deg,#142838,#0c1a25);border:1px solid #405568;border-radius:17px;color:#e8eef3}
+#mw-performance-progression .mwpi-response-eyebrow{font-size:13px;font-weight:800;letter-spacing:.12em;color:#d4e0e9}
+#mw-performance-progression .mwpi-response-status{display:block;font-size:clamp(23px,6vw,32px);margin:7px 0;color:#eac369;line-height:1.15}
+#mw-performance-progression .mwpi-response[data-status=attention] .mwpi-response-status,#mw-performance-progression .mwpi-response[data-status=attention] .mwpi-response-trend{color:#ff978a}
+#mw-performance-progression .mwpi-response[data-status=track] .mwpi-response-status{color:#50d5ab}
+#mw-performance-progression .mwpi-response-copy,#mw-performance-progression .mwpi-compact-starts p{color:#b8c5d1;line-height:1.5;margin:8px 0 12px}
+.mwpi-response-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin:15px 0}
+.mwpi-response-label{font-size:11px;color:#c8d6e1;letter-spacing:.03em}
+.mwpi-response-pace{display:block;font-size:24px;margin:2px 0}
+.mwpi-response-trend{display:block;color:#eac369;margin:4px 0;font-size:16px}
+.mwpi-response-grid svg{display:block;width:100%;height:auto;color:#eac369}
+.mwpi-response[data-status=attention] .mwpi-response-grid svg,.mwpi-response[data-status=watch] .mwpi-response-grid svg{color:#ff978a}
+.mwpi-response-facts{border-left:1px solid #405568;padding-left:12px}
+.mwpi-response-fact{display:flex;justify-content:space-between;gap:5px;padding:9px 0;border-bottom:1px solid #334657;font-size:12px}
+.mwpi-response-fact strong{text-align:right;overflow-wrap:anywhere}
+.mwpi-response-action{border:1px solid #c7a655;border-radius:11px;padding:11px;line-height:1.4;font-weight:700}
+.mwpi-response-action b{color:#eac369}
+#mw-performance-progression .mwpi-more>summary{list-style:none}
+#mw-performance-progression .mwpi-more>summary::-webkit-details-marker{display:none}
+`;
     document.head.appendChild(s);
   }
   function mount(){
@@ -293,6 +314,49 @@
     parent.appendChild(box);
   }
 
+  function renderResponseSummary(parent,sprint,strength){
+    var sessions=new Map(),workloads=new Set();
+    sprint.forEach(function(row){
+      var d=dateOf(row);if(!d)return;
+      var key=[dayKey(d),row.workout_cycle_id||'',row.workout_key||'',row.program_week||'',row.program_day||''].join('|');
+      workloads.add(key);
+      if(!['on_pace','outside_target'].includes(row.pace_status))return;
+      var group=sessions.get(key)||{date:d,total:0,hit:0};
+      group.total++;if(row.pace_status==='on_pace')group.hit++;
+      sessions.set(key,group);
+    });
+    var points=[...sessions.values()].sort(function(a,b){return a.date-b.date}).slice(-6).map(function(g){return Math.round(100*g.hit/g.total)});
+    var latest=points.at(-1),previous=points.at(-2),change=points.length>=2?latest-previous:null;
+    var trend=change===null?'Building baseline':change<0?'Declining':change>0?'Improving':'Holding steady';
+    var status=change===null?'BUILDING BASELINE':change<=-6?'NEEDS ATTENTION':change<0?'WATCH':'ON TRACK';
+    var strengthGroups=new Map();
+    strength.forEach(function(row){
+      var d=dateOf(row),v=Number(row.estimated_1rm);if(!d||!(v>0)||!row.exercise)return;
+      var k=row.exercise+'|'+(row.unit||''),days=strengthGroups.get(k)||new Set();days.add(dayKey(d));strengthGroups.set(k,days);
+    });
+    var strengthReady=[...strengthGroups.values()].some(function(days){return days.size>=2});
+    var box=node('section',null,'mwpi-response');box.dataset.status=status==='NEEDS ATTENTION'?'attention':status==='WATCH'?'watch':status==='ON TRACK'?'track':'baseline';
+    box.appendChild(node('div','HOW YOU ARE RESPONDING','mwpi-response-eyebrow'));
+    box.appendChild(node('strong',status,'mwpi-response-status'));
+    box.appendChild(node('p',change===null?'Save matching target-pace sessions to see your response over time.':change<0?'Your recent target execution is below your previous session.':change>0?'Your recent target execution improved from your previous session.':'Your recent target execution is holding steady.','mwpi-response-copy'));
+    var grid=node('div',null,'mwpi-response-grid'),left=node('div'),right=node('div',null,'mwpi-response-facts');
+    left.appendChild(node('div','TARGET PACE','mwpi-response-label'));
+    left.appendChild(node('strong',latest===undefined?'—':latest+'%','mwpi-response-pace'));
+    var bar=node('div',null,'mwpi-week-track'),fill=node('span',null,'mwpi-week-fill');fill.style.width=(latest||0)+'%';bar.appendChild(fill);left.appendChild(bar);
+    left.appendChild(node('div','PERFORMANCE TREND','mwpi-response-label'));left.appendChild(node('strong',trend,'mwpi-response-trend'));
+    if(points.length>=2){
+      var svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 180 52');svg.setAttribute('role','img');svg.setAttribute('aria-label','Target execution across recent sessions');
+      var line=document.createElementNS(ns,'polyline');
+      line.setAttribute('points',points.map(function(v,i){return (5+i*170/(points.length-1))+','+(46-v*.40)}).join(' '));
+      line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','3');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);left.appendChild(svg);
+    }
+    [['Workload',workloads.size+' session'+(workloads.size===1?'':'s')],['Strength',strengthReady?'Comparison ready':'Not enough data'],['Confidence',points.length>=3?'High':points.length===2?'Limited':'Building']].forEach(function(pair){
+      var row=node('div',null,'mwpi-response-fact');row.appendChild(node('span',pair[0]));row.appendChild(node('strong',pair[1]));right.appendChild(row);
+    });
+    grid.appendChild(left);grid.appendChild(right);box.appendChild(grid);
+    var action=node('div',null,'mwpi-response-action');action.appendChild(node('b','Coach action: '));action.appendChild(node('span',change!==null&&change<0?'Review recent results with your coach before changing the workload.':'Continue your planned training and review new results with your coach.'));box.appendChild(action);
+    parent.appendChild(box);
+  }
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
     content.replaceChildren();
@@ -307,8 +371,17 @@
     programSummary.appendChild(node('p',Number(consistency.completed_workouts||0)+' workouts completed · '+Number(consistency.program_weeks||0)+' of 41 program weeks saved.'));
     var historyButton=node('button','SEE SAVED WORKOUTS');historyButton.type='button';historyButton.addEventListener('click',function(){var archive=document.querySelector('#progress .mwpi-archive');if(archive){archive.open=true;archive.scrollIntoView({behavior:'smooth',block:'start'})}});
     programSummary.appendChild(historyButton);content.appendChild(programSummary);
-    renderDataStatus(content,sprint,strength);
     renderJourney(content,sprint.concat(strength));
+    var starts=node('section',null,'mwpi-compact-starts');
+    starts.appendChild(node('h3','STARTS & ACCELERATION'));
+    starts.appendChild(node('p','Short-distance splits are charted separately from 100m, 200m, and 400m event results.'));
+    var startsRows=sprint.filter(function(row){return row.speed_test_eligible===true&&row.intent_group==='acceleration'&&Number(row.distance_m)>0&&Number(row.distance_m)<=60&&Number(row.time_seconds)>0});
+    starts.appendChild(node('p',startsRows.length?startsRows.length+' saved acceleration result'+(startsRows.length===1?'':'s')+'.':'No starts or acceleration results saved yet.'));
+    content.appendChild(starts);
+    renderResponseSummary(content,sprint,strength);
+    var overview=content,history=node('details',null,'mwpi-more');
+    history.appendChild(node('summary','Explore detailed history'));content.appendChild(history);content=history;
+    renderDataStatus(content,sprint,strength);
     renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
     renderPersonalRecords(content,personalRecords);
@@ -360,7 +433,7 @@
     how.appendChild(tips);content.appendChild(how);
     var more=node('details',null,'mwpi-more');more.appendChild(node('summary','See all results'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);more.appendChild(results);content.appendChild(more);
-    renderBenchmarkEntry(content);
+    renderBenchmarkEntry(overview);
   }
   function renderJourney(parent,rows){
     var journey=node('section',null,'mwpi-journey');

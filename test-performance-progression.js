@@ -122,6 +122,12 @@ async function client(){
   await new Promise(resolve=>setTimeout(resolve,0));
   const section=page.document.getElementById('mw-performance-progression');
   assert(section,'performance dashboard mounts in the Progression view');
+  const response=section.querySelector('.mwpi-response');
+  assert(response,'compact response card is visible');
+  assert.match(response.textContent,/HOW YOU ARE RESPONDING/);
+  const history=section.querySelector('.mwpi-more');
+  assert(history && !history.open,'detailed history starts collapsed');
+  assert.match(history.querySelector('summary').textContent,/Explore detailed history/);
   assert.equal(section.parentElement.id,'progress','performance details live with program progression');
   assert.match(section.textContent,/See your workouts, best times, and lifts over time\./,'the progression page has a one-sentence plain-language explanation');
   assert.match(section.textContent,/Read the chart from left to right: each dot shows one week or month\./,'athletes get instructions for reading the chart');
