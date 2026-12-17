@@ -2824,8 +2824,6 @@ async function renderCompletion(){
       window.mwPublishSync?.({surface:'athlete',source:'program',week:w,day:null,kind:'recovery',freshAt:new Date().toISOString()});
       window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
     }
-    window.mwTodaySessionSummary={kind:'recovery',title:'Recovery day',detail:'No track workout scheduled today.',status:'RECOVER',actionLabel:'VIEW TRAINING',actionView:'workouts'};
-    window.dispatchEvent(new CustomEvent('mw:today-session-ready',{detail:window.mwTodaySessionSummary}));
     if(details)details.innerHTML='<h2 style="margin-bottom:6px">No track workout scheduled today.</h2><p class="muted">Recovery day. Your next scheduled track session will appear here automatically.</p>';
     if(hint)hint.style.display='none';if(perfHint)perfHint.style.display='none';
     if($('#unlockNote'))$('#unlockNote').textContent='Nothing to check off today. Recover and be ready for the next session.';
