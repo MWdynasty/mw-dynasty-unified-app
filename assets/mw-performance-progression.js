@@ -16,6 +16,8 @@
     }catch(e){return null}
   }
   function node(tag,text,className){var out=document.createElement(tag);if(text!=null)out.textContent=text;if(className)out.className=className;return out}
+  function lastOf(list){return list[list.length-1]}
+  function previousOf(list){return list[list.length-2]}
   function number(value,digits){var n=Number(value);return Number.isFinite(n)?n.toFixed(digits==null?2:digits):'—'}
   function dateOf(row){var d=new Date(row.recorded_at);return Number.isNaN(d.getTime())?null:d}
   function dayKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
@@ -90,13 +92,13 @@
       var circle=document.createElementNS(ns,'circle');circle.setAttribute('cx',c.x);circle.setAttribute('cy',c.y);circle.setAttribute('r','6');circle.setAttribute('fill','#f3c768');circle.setAttribute('stroke','#101b29');circle.setAttribute('stroke-width','2');
       var tip=document.createElementNS(ns,'title');tip.textContent=kind==='speed'?number(c.point.value,2)+' seconds · '+names[c.point.row.intent_group]+' · '+c.point.date.toLocaleDateString():kind==='execution'?number(c.point.value,0)+'% of reps met target · '+c.point.date.toLocaleDateString():number(c.point.value,1)+' estimated lift · '+c.point.row.weight+' '+c.point.row.unit+' × '+c.point.row.reps+' · '+c.point.date.toLocaleDateString();circle.appendChild(tip);svg.appendChild(circle);
     });
-    var first=points[0],last=points.at(-1);
+    var first=points[0],last=lastOf(points);
     [[left,bucketLabel(first.key,parent.dataset.period)],[right,bucketLabel(last.key,parent.dataset.period)]].filter(function(pair,index,arr){return index===0||pair[1]!==arr[0][1]}).forEach(function(pair){var txt=document.createElementNS(ns,'text');txt.setAttribute('x',points.length===1?'50%':pair[0]);txt.setAttribute('y','171');txt.setAttribute('fill','#aebdcc');txt.setAttribute('font-size','10');txt.setAttribute('text-anchor',points.length===1?'middle':pair[0]===left?'start':'end');txt.textContent=pair[1];svg.appendChild(txt)});
     var suffix=kind==='speed'?'s':kind==='execution'?'%':' '+(points[0]?.row?.unit||'');
     var digits=kind==='speed'?2:kind==='execution'?0:1;
     [[kind==='speed'?min:max,23],[kind==='speed'?max:min,147]].forEach(function(axis){var txt=document.createElementNS(ns,'text');txt.setAttribute('x','4');txt.setAttribute('y',axis[1]);txt.setAttribute('fill','#aebdcc');txt.setAttribute('font-size','9');txt.textContent=number(axis[0],digits)+suffix;svg.appendChild(txt)});
     parent.appendChild(svg);
-    parent.appendChild(node('p',points.length===1?'One saved result so far.':kind==='speed'?'How to read: this is time in seconds; lower means faster.':kind==='execution'?'How to read: this is the percent of reps that hit the target; higher is better.':'How to read: this is your estimated lift maximum; higher means more weight lifted.','mwpi-chart-note'));
+    parent.appendChild(node('p',points.length===1?'One saved result so far.':kind==='speed'?'For sprint times, a lower number means you ran faster.':kind==='execution'?'How to read: this is the percent of reps that hit the target; higher is better.':'How to read: higher dots mean a higher estimated lift.','mwpi-chart-note'));
   }
   function style(){
     if(document.getElementById('mwpi-style'))return;
@@ -163,7 +165,7 @@
     var items=labels.map(function(item){
       var points=(rows||[]).filter(function(row){var value=Number(row[item[1]]);return Number.isFinite(value)&&value>0}).sort(function(a,b){return new Date(a.recorded_at)-new Date(b.recorded_at)});
       if(!points.length)return null;
-      var first=points[0],last=points.at(-1),unit=last.weight_unit||first.weight_unit||'lb',delta=Number(last[item[1]])-Number(first[item[1]]);
+      var first=points[0],last=lastOf(points),unit=last.weight_unit||first.weight_unit||'lb',delta=Number(last[item[1]])-Number(first[item[1]]);
       var text=item[0]+': '+number(last[item[1]],1)+' '+unit+' latest';
       if(points.length>1)text+=' · '+(delta>0?'+':'')+number(delta,1)+' '+unit+' since first record';
       if(last.recorded_at)text+=' · '+new Date(last.recorded_at).toLocaleDateString();
@@ -246,8 +248,8 @@
     var all=available.reduce(function(acc,item){return acc.concat(item.points.map(function(row){var field=labels.find(function(x){return x[0]===item.label})[1];return Number(row[field])}))},[]),scale=Math.max.apply(null,all.concat([1]));
     available.forEach(function(item){
       if(!item.points.length)return;
-      var field=labels.find(function(x){return x[0]===item.label})[1],first=Number(item.points[0][field]),last=Number(item.points.at(-1)[field]),hasNew=item.points.length>1,delta=hasNew?last-first:0,row=node('div',null,'mwpi-lift-row');
-      var label=node('div',null,'mwpi-lift-label');label.appendChild(node('strong',item.label));label.appendChild(node('small',first.toFixed(1)+' '+(item.points.at(-1).weight_unit||'lb')+(hasNew?' → '+last.toFixed(1)+' '+(item.points.at(-1).weight_unit||'lb'):' · no newer max')));
+      var field=labels.find(function(x){return x[0]===item.label})[1],first=Number(item.points[0][field]),last=Number(lastOf(item.points)[field]),hasNew=item.points.length>1,delta=hasNew?last-first:0,row=node('div',null,'mwpi-lift-row');
+      var label=node('div',null,'mwpi-lift-label');label.appendChild(node('strong',item.label));label.appendChild(node('small',first.toFixed(1)+' '+(lastOf(item.points).weight_unit||'lb')+(hasNew?' → '+last.toFixed(1)+' '+(lastOf(item.points).weight_unit||'lb'):' · no newer max')));
       var track=node('div',null,'mwpi-lift-track'),fill=node('span');fill.style.width=Math.max(3,Math.min(100,last/scale*100))+'%';track.appendChild(fill);
       row.appendChild(label);row.appendChild(track);row.appendChild(node('strong',hasNew?((delta>0?'+':'')+delta.toFixed(1)):'—','mwpi-lift-delta'));snapshot.appendChild(row);
     });
@@ -293,13 +295,13 @@
     var sessions=[...targetSessions.values()].sort(function(a,b){return a.date-b.date});
     var trend='Not enough data',status='BUILDING YOUR BASELINE',sub='Save another matching session to see how your response is changing.',color='#f3c768',actionText='Keep following the plan and collect another matching result.';
     if(sessions.length>=2){
-      var prior=sessions.slice(-3,-1).reduce(function(a,x){return a+(x.on/x.total*100)},0)/Math.max(1,sessions.slice(-3,-1).length),current=sessions.at(-1).on/sessions.at(-1).total*100,diff=current-prior;
+      var prior=sessions.slice(-3,-1).reduce(function(a,x){return a+(x.on/x.total*100)},0)/Math.max(1,sessions.slice(-3,-1).length),current=lastOf(sessions).on/lastOf(sessions).total*100,diff=current-prior;
       if(diff>=5){trend='Improving';status='RESPONDING WELL';sub='Your execution is trending up across recent sessions.';color='#62ef91';actionText='Maintain the plan and keep building.'}
       else if(diff<=-10){trend='Declining';status='NEEDS ATTENTION';sub='Your recent execution is below your normal response.';color='#ff927e';actionText='Review recovery and ask your coach before changing the workload.'}
       else{trend='Stable';status='BUILDING MOMENTUM';sub='Your response is steady while you build consistency.';color='#55d9ef';actionText='Progress as planned with a small, steady increase.'}
     }
     var lifts=(strength||[]).map(function(x){return Number(x.estimated_1rm)}).filter(Number.isFinite).filter(function(x){return x>0});
-    var liftSignal=lifts.length>1?(lifts.at(-1)>=lifts[0]?'Up':'Down'):'Not enough data';
+    var liftSignal=lifts.length>1?(lastOf(lifts)>=lifts[0]?'Up':'Down'):'Not enough data';
     var box=node('section',null,'mwpi-response');
     box.innerHTML='<div class="mwpi-response-head"><div class="mwpi-response-kicker">HOW YOU ARE RESPONDING</div><div class="mwpi-response-status" style="color:'+color+'">'+status+'</div><p class="mwpi-response-sub">'+sub+'</p></div>';
     var body=node('div',null,'mwpi-response-body'),left=node('div'),right=node('div',null,'mwpi-response-signals');
@@ -315,7 +317,7 @@
 
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
-    content.replaceChildren();
+    while(content.firstChild)content.removeChild(content.firstChild);
     if(data.status==='no_profile'){content.appendChild(node('p','Finish your athlete profile to start tracking progression.','mwpi-empty'));return}
     var sprint=Array.isArray(data.speed_history)?data.speed_history:[];
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
@@ -331,12 +333,12 @@
     var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
     var speedGroups=new Map();
     eligible.forEach(function(row){var key=Number(row.distance_m)+'|'+row.intent_group;if(!speedGroups.has(key))speedGroups.set(key,[]);speedGroups.get(key).push(row)});
-    var speedSeries=[...speedGroups.entries()].map(function(pair){return {key:pair[0],points:sessionPoints(pair[1],function(){return true})}}).filter(function(x){return x.points.length}).sort(function(a,b){return b.points.at(-1).date-a.points.at(-1).date});
+    var speedSeries=[...speedGroups.entries()].map(function(pair){return {key:pair[0],points:sessionPoints(pair[1],function(){return true})}}).filter(function(x){return x.points.length}).sort(function(a,b){return lastOf(b.points).date-lastOf(a.points).date});
     var speedCard;
     if(!speedSeries.length)speedCard={value:'No sprint saved yet',question:'Sprint',detail:'Save a sprint result to see your progress.'};
     else if(speedSeries[0].points.length<2)speedCard={value:'First sprint saved',question:'Sprint',detail:'Run the same distance again to compare.'};
     else{
-      var speedPoints=speedSeries[0].points,previousSpeed=speedPoints.at(-2).value,lastSpeed=speedPoints.at(-1).value,change=previousSpeed-lastSpeed;
+      var speedPoints=speedSeries[0].points,previousSpeed=previousOf(speedPoints).value,lastSpeed=lastOf(speedPoints).value,change=previousSpeed-lastSpeed;
       speedCard={value:change>0?number(change,2)+' sec faster':change<0?number(Math.abs(change),2)+' sec slower':'Same time',question:'Sprint',detail:'Compared with your last matching sprint.'};
     }
     var targetSessions=new Map();
@@ -380,12 +382,12 @@
       var sessionId=[row.training_cycle_key||'',row.program_week||'',row.program_day||'',dayKey(d)].join('|'),sessions=liftGroups.get(group),old=sessions.get(sessionId);
       if(!old||value>old.value)sessions.set(sessionId,{value:value,date:d,row:row});
     });
-    var liftSeries=[...liftGroups.entries()].map(function(pair){return {name:pair[0],points:[...pair[1].values()].sort(function(a,b){return a.date-b.date})}}).filter(function(x){return x.points.length}).sort(function(a,b){return b.points.at(-1).date-a.points.at(-1).date});
+    var liftSeries=[...liftGroups.entries()].map(function(pair){return {name:pair[0],points:[...pair[1].values()].sort(function(a,b){return a.date-b.date})}}).filter(function(x){return x.points.length}).sort(function(a,b){return lastOf(b.points).date-lastOf(a.points).date});
     var strengthCard;
     if(!liftSeries.length)strengthCard={value:'No lift saved yet',question:'Strength',detail:'Save a lift to start tracking it.'};
     else if(liftSeries[0].points.length<2)strengthCard={value:'First lift saved',question:'Strength',detail:'Do this lift again to compare.'};
     else{
-      var liftPoints=liftSeries[0].points,previousLift=liftPoints.at(-2).value,lastLift=liftPoints.at(-1).value,liftChange=lastLift-previousLift,liftUnit=liftPoints.at(-1).row.unit;
+      var liftPoints=liftSeries[0].points,previousLift=previousOf(liftPoints).value,lastLift=lastOf(liftPoints).value,liftChange=lastLift-previousLift,liftUnit=lastOf(liftPoints).row.unit;
       strengthCard={value:liftChange>0?'+'+number(liftChange,1)+' '+liftUnit:liftChange<0?number(Math.abs(liftChange),1)+' '+liftUnit+' lower':'Same estimate',question:'Strength',detail:'Compared with your last '+liftSeries[0].name.split('|')[0]+'.'};
     }
     var more=node('details',null,'mwpi-more');more.appendChild(node('summary','Explore detailed history'));
@@ -424,19 +426,19 @@
     var controls=node('div',null,'mwpi-controls');root.appendChild(controls);
     var graph=node('div',null,'mwpi-panel');graph.dataset.period=period;root.appendChild(graph);
     var redraw=function(){
-      graph.replaceChildren();graph.dataset.period=period;
+      while(graph.firstChild)graph.removeChild(graph.firstChild);graph.dataset.period=period;
       var selected=rows.filter(function(r){return r.intent_group===category&&String(r.distance_m)===distance});
       if(speedEligible.has(category))graph.appendChild(node('strong',(category==='acceleration'&&Number(distance)<=60?'Starts & Acceleration · ':'Sprint Time Progression · ')+distance+'m','mwpi-panel-title'));
       if(speedEligible.has(category)){
         var points=bySession(selected,function(){return true},period);
         drawChart(graph,points,'speed','Sprint time progression for '+distance+' meters · '+names[category]);
         var items=sessionPoints(selected,function(){return true});
-        if(items.length){var first=items[0].value,last=items.at(-1).value,best=Math.min.apply(null,items.map(function(x){return x.value})),delta=first-last;graph.appendChild(node('p','First '+number(first,2)+'s · Latest '+number(last,2)+'s'+(items.length>1?(delta>0?' · '+number(delta,2)+'s faster':delta<0?' · '+number(Math.abs(delta),2)+'s slower':' · holding steady'):' · first result'),'mwpi-result'))}
+        if(items.length){var first=items[0].value,last=lastOf(items).value,best=Math.min.apply(null,items.map(function(x){return x.value})),delta=first-last;graph.appendChild(node('p','First '+number(first,2)+'s · Latest '+number(last,2)+'s'+(items.length>1?(delta>0?' · '+number(delta,2)+'s faster':delta<0?' · '+number(Math.abs(delta),2)+'s slower':' · holding steady'):' · first result'),'mwpi-result'))}
       }else{
         var buckets=new Map();
         selected.forEach(function(row){if(!row.pace_status)return;var d=dateOf(row);if(!d)return;var k=bucketKey(d,row,period),v=buckets.get(k)||{total:0,on:0,date:d,row:row};v.total++;if(row.pace_status==='on_pace')v.on++;buckets.set(k,v)});
         var points=[...buckets.entries()].map(function(pair){return {key:pair[0],value:pair[1].on/pair[1].total*100,date:pair[1].date,row:pair[1].row}}).sort(function(a,b){return a.date-b.date});
-        var latestPoint=points.at(-1),latestPct=latestPoint?Math.round(latestPoint.value):null;
+        var latestPoint=lastOf(points),latestPct=latestPoint?Math.round(latestPoint.value):null;
         graph.appendChild(node('strong',(names[category]||'Practice')+' · '+distance+'m target execution','mwpi-panel-title'));
         graph.appendChild(node('p',latestPct==null?'Target execution will appear here.':'Latest: '+latestPct+'% of reps hit the target · higher is better','mwpi-result'));
         drawChart(graph,points,'execution',names[category]+' target reps');
@@ -458,13 +460,13 @@
     var exercises=[...new Set(rows.map(function(r){return r.exercise+'|'+r.unit}))].sort();
     var selected=exercises[0],period='week',controls=node('div',null,'mwpi-controls'),graph=node('div',null,'mwpi-panel');graph.dataset.period=period;root.appendChild(controls);root.appendChild(graph);
     var redraw=function(){
-      graph.replaceChildren();graph.dataset.period=period;
+      while(graph.firstChild)graph.removeChild(graph.firstChild);graph.dataset.period=period;
       var item=selected.split('|'),exercise=item[0]+'|'+item[1],points=strengthSessions(rows,exercise,period);
       graph.appendChild(node('strong',item[0]+' · '+item[1],'mwpi-panel-title'));
       drawChart(graph,points,'strength',item[0]+' estimated lift progression');
       var days=new Map();rows.filter(function(r){return r.exercise+'|'+r.unit===exercise}).forEach(function(r){var d=dateOf(r);if(!d)return;var k=[r.training_cycle_key||'',r.program_week||'',r.program_day||'',dayKey(d)].join('|'),prior=days.get(k),n=Number(r.estimated_1rm);if(!prior||n>Number(prior.estimated_1rm))days.set(k,r)});
       var ordered=[...days.values()].sort(function(a,b){return new Date(a.recorded_at)-new Date(b.recorded_at)});
-      if(ordered.length){var first=Number(ordered[0].estimated_1rm),last=Number(ordered.at(-1).estimated_1rm),gain=last-first;graph.appendChild(node('p','Latest estimate '+number(last,1)+' '+item[1]+(ordered.length>1?(gain>0?' · +'+number(gain,1):gain<0?' · '+number(gain,1):' · steady'):' · first result'),'mwpi-result'))}
+      if(ordered.length){var first=Number(ordered[0].estimated_1rm),last=Number(lastOf(ordered).estimated_1rm),gain=last-first;graph.appendChild(node('p','Latest estimate '+number(last,1)+' '+item[1]+(ordered.length>1?(gain>0?' · +'+number(gain,1):gain<0?' · '+number(gain,1):' · steady'):' · first result'),'mwpi-result'))}
     };
     control(controls,'Lift',exercises.map(function(e){var p=e.split('|');return {label:p[0]+' ('+p[1]+')',value:e}}),selected,function(v){selected=v;redraw()});
     control(controls,'Show by',[{label:'Week',value:'week'},{label:'Month',value:'month'}],period,function(v){period=v;redraw()});
