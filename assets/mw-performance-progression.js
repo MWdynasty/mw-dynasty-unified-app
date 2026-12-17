@@ -342,14 +342,6 @@
       var liftPoints=liftSeries[0].points,previousLift=liftPoints.at(-2).value,lastLift=liftPoints.at(-1).value,liftChange=lastLift-previousLift,liftUnit=liftPoints.at(-1).row.unit;
       strengthCard={value:liftChange>0?'+'+number(liftChange,1)+' '+liftUnit:liftChange<0?number(Math.abs(liftChange),1)+' '+liftUnit+' lower':'Same estimate',question:'Strength',detail:'Compared with your last '+liftSeries[0].name.split('|')[0]+'.'};
     }
-    var cards=node('div',null,'mwpi-grid');
-    [speedCard,targetCard,strengthCard].forEach(function(item){var c=node('div',null,'mwpi-card');c.appendChild(node('small',item.question));c.appendChild(node('strong',item.value,'mwpi-answer-value'));c.appendChild(node('span',item.detail,'mwpi-answer-detail'));cards.appendChild(c)});
-    content.appendChild(cards);
-    var how=node('details',null,'mwpi-help');
-    how.appendChild(node('summary','How to read this'));
-    var tips=node('ul',null,'mwpi-tips');
-    ['For sprint times, a lower number means you ran faster.','We compare the same sprint and distance.','Each dot in the charts is one saved workout.'].forEach(function(text){tips.appendChild(node('li',text))});
-    how.appendChild(tips);content.appendChild(how);
     var more=node('details',null,'mwpi-more');more.appendChild(node('summary','See all results'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);more.appendChild(results);content.appendChild(more);
     renderBenchmarkEntry(content);
