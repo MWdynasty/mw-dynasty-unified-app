@@ -123,6 +123,16 @@
 #mw-performance-progression .mwpi-more>summary{list-style:none}
 #mw-performance-progression .mwpi-more>summary::-webkit-details-marker{display:none}
 `;
+    s.textContent+=`
+.mwpi-session-overview>div,.mwpi-compact-lifts{border:1px solid #334657;border-radius:13px;background:#0a1521;padding:14px;margin:12px 0}
+#mw-performance-progression .mwpi-session-overview h3{font-size:15px;color:#f7f5ef;margin:0 0 10px}
+.mwpi-session-overview p,.mwpi-compact-lifts p{color:#b8c5d1;font-size:13px;line-height:1.5;margin:6px 0}
+.mwpi-session-title{display:block;color:#f7f5ef;font-size:16px;margin:6px 0}
+.mwpi-session-button{border:0;border-radius:10px;background:#e9bd62;color:#071019;font-weight:850;padding:12px 15px;margin-top:6px;cursor:pointer}
+.mwpi-rep-dots{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.mwpi-rep-dots span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#e6a263;color:#08131c;font-weight:900}.mwpi-rep-dots span[data-hit=true]{background:#25d5a1}
+.mwpi-lift-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #263947}
+.mwpi-lift-row strong,.mwpi-lift-row small{display:block}.mwpi-lift-row small{color:#aebdcc;font-size:11px;margin-top:3px}
+`;
     document.head.appendChild(s);
   }
   function mount(){
@@ -314,6 +324,61 @@
     parent.appendChild(box);
   }
 
+  function renderSessionOverview(parent,rows){
+    var panel=node('section',null,'mwpi-session-overview'),today=node('div',null,'mwpi-today');
+    today.appendChild(node('h3','TODAY’S SESSION'));
+    var title=node('strong','Loading today’s session…','mwpi-session-title'),description=node('p','Open your training plan for today’s track and strength work.');
+    today.appendChild(title);today.appendChild(description);
+    var button=node('button','OPEN TODAY’S SESSION','mwpi-session-button');button.type='button';
+    button.addEventListener('click',function(){document.querySelector('.nav button[data-v="workouts"]')?.click()});
+    today.appendChild(button);panel.appendChild(today);parent.appendChild(panel);
+    if(typeof window.loadMWProgramWeek==='function'&&typeof window.activeMWWeek==='function'){
+      var now=new Date(),day=now.getDay(),week=window.activeMWWeek();
+      Promise.resolve(window.loadMWProgramWeek(week)).then(function(program){
+        var session=program?.track?.sessions?.find(function(item){return Number(item.day)===day});
+        title.textContent=session?(session.title||session.focus||'Today’s training'):'No track session scheduled today';
+        if(session?.focus)description.textContent=session.focus;
+      }).catch(function(){title.textContent='Today’s training is unavailable right now.'});
+    }else title.textContent='Today’s training';
+    var measured=node('div',null,'mwpi-measured');measured.appendChild(node('h3','LATEST MEASURED PRACTICE'));
+    var valid=(rows||[]).filter(function(row){return dateOf(row)&&Number(row.time_seconds)>0&&row.result_status!=='dnf'}).sort(function(a,b){return dateOf(b)-dateOf(a)});
+    if(!valid.length){measured.appendChild(node('p','Saved measured practice will appear here.'))}
+    else{
+      var first=valid[0],key=function(row){return [dayKey(dateOf(row)),row.workout_cycle_id||'',row.workout_key||'',row.program_week||'',row.program_day||''].join('|')};
+      var reps=valid.filter(function(row){return key(row)===key(first)}),targets=reps.filter(function(row){return ['on_pace','outside_target'].includes(row.pace_status)}),hit=targets.filter(function(row){return row.pace_status==='on_pace'}).length;
+      measured.appendChild(node('p','Latest measured practice · '+dateOf(first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})));
+      measured.appendChild(node('p','Today’s prescribed workout is shown in Train. This visual updates when measured target reps are saved; training-only work does not create pace dots.'));
+      if(targets.length){
+        var pct=Math.round(hit/targets.length*100);measured.appendChild(node('strong','Target pace hit · '+pct+'%','mwpi-session-title'));
+        var bar=node('div',null,'mwpi-week-track'),fill=node('span',null,'mwpi-week-fill');fill.style.width=pct+'%';bar.appendChild(fill);measured.appendChild(bar);
+        measured.appendChild(node('p',hit+' of '+targets.length+' reps on target'));
+        var dots=node('div',null,'mwpi-rep-dots');targets.forEach(function(row,i){var dot=node('span',row.pace_status==='on_pace'?'✓':'!');dot.dataset.hit=String(row.pace_status==='on_pace');dot.setAttribute('aria-label','Rep '+(i+1)+(row.pace_status==='on_pace'?' on target':' outside target'));dots.appendChild(dot)});measured.appendChild(dots);
+      }else measured.appendChild(node('p','No target-pace comparisons saved for this session.'));
+    }
+    panel.appendChild(measured);
+  }
+  function renderCompactLifts(parent,rows,unavailable){
+    var section=node('section',null,'mwpi-compact-lifts');section.appendChild(node('h3','WEIGHTLIFTING PROGRESSION'));
+    section.appendChild(node('p','One visual comparison of your saved maxes. Bars show the latest real lift; “no newer max” means more data is needed.'));
+    var fields=[['Power clean','power_clean_max'],['Front squat','front_squat_max'],['Back squat','back_squat_max'],['Deadlift','deadlift_max']];
+    var items=fields.map(function(pair){
+      var history=(rows||[]).filter(function(row){return Number(row[pair[1]])>0&&row.recorded_at}).sort(function(a,b){return new Date(a.recorded_at)-new Date(b.recorded_at)});
+      if(!history.length)return null;
+      var last=history.at(-1),prior=history.at(-2),value=Number(last[pair[1]]),unit=last.weight_unit||'lb',delta=prior&&(prior.weight_unit||'lb')===unit?value-Number(prior[pair[1]]):null;
+      return {name:pair[0],value:value,unit:unit,normalized:value*(/^(kg|kgs|kilogram)/i.test(unit)?1:0.45359237),delta:delta};
+    }).filter(Boolean);
+    if(unavailable)section.appendChild(node('p','Strength max history is temporarily unavailable.'));
+    else if(!items.length)section.appendChild(node('p','No strength max records saved yet.'));
+    else{
+      var max=Math.max(...items.map(function(x){return x.normalized}));
+      items.forEach(function(item){
+        var row=node('div',null,'mwpi-lift-row'),label=node('div');label.appendChild(node('strong',item.name));label.appendChild(node('small',number(item.value,1)+' '+item.unit+' · '+(item.delta===null?'no newer max':(item.delta>0?'+':'')+number(item.delta,1)+' '+item.unit)));
+        var bar=node('div',null,'mwpi-week-track'),fill=node('span',null,'mwpi-week-fill');fill.style.width=(100*item.normalized/max)+'%';bar.appendChild(fill);row.appendChild(label);row.appendChild(bar);section.appendChild(row);
+      });
+      section.appendChild(node('p','Bars are normalized to the strongest saved lift so you can compare at a glance. The number at right is change from your first saved result.'));
+    }
+    parent.appendChild(section);
+  }
   function renderResponseSummary(parent,sprint,strength){
     var sessions=new Map(),workloads=new Set();
     sprint.forEach(function(row){
@@ -364,14 +429,16 @@
     var sprint=Array.isArray(data.speed_history)?data.speed_history:[];
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
     var consistency=data.consistency||{};
+    renderSessionOverview(content,sprint);
+    renderJourney(content,sprint.concat(strength));
     var stats=node('div',null,'mwProgressStats');
     [[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']].forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
     content.appendChild(stats);
     var programSummary=node('div',null,'mwProgressProgramSummary');
     programSummary.appendChild(node('p',Number(consistency.completed_workouts||0)+' workouts completed · '+Number(consistency.program_weeks||0)+' of 41 program weeks saved.'));
     var historyButton=node('button','SEE SAVED WORKOUTS');historyButton.type='button';historyButton.addEventListener('click',function(){var archive=document.querySelector('#progress .mwpi-archive');if(archive){archive.open=true;archive.scrollIntoView({behavior:'smooth',block:'start'})}});
-    programSummary.appendChild(historyButton);content.appendChild(programSummary);
-    renderJourney(content,sprint.concat(strength));
+    programSummary.appendChild(historyButton);
+    renderCompactLifts(content,data.strength_max_history,data.strength_max_history_unavailable===true);
     var starts=node('section',null,'mwpi-compact-starts');
     starts.appendChild(node('h3','STARTS & ACCELERATION'));
     starts.appendChild(node('p','Short-distance splits are charted separately from 100m, 200m, and 400m event results.'));
@@ -380,7 +447,7 @@
     content.appendChild(starts);
     renderResponseSummary(content,sprint,strength);
     var overview=content,history=node('details',null,'mwpi-more');
-    history.appendChild(node('summary','Explore detailed history'));content.appendChild(history);content=history;
+    history.appendChild(node('summary','Explore detailed history'));content.appendChild(history);content=history;content.appendChild(programSummary);
     renderDataStatus(content,sprint,strength);
     renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
