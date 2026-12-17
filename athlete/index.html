@@ -2277,7 +2277,14 @@ function openView(id,pushHistory=false){
   if(id==='workouts'&&!coachAssigned&&window.mwAssessmentRequired){id='entry';const out=$('#entryResult');if(out){out.classList.add('show');out.innerHTML='<div class="warning"><b>Evaluation required.</b><br>Complete your MW Athlete Evaluation to receive your MW training assignment.</div>'}}
   const homeLocked=id==='home';
   document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.v===id));
-  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));
+  document.querySelectorAll('.view').forEach(x=>{
+    const active=x.id===id;
+    x.classList.toggle('active',active);
+    // Native WebViews use this class to isolate stale tab styles. Keep the
+    // normal router in sync with the native bottom-tab fallback.
+    x.classList.toggle('mw-native-hidden',!active);
+    x.setAttribute('aria-hidden',active?'false':'true');
+  });
   const destinationView=document.getElementById(id);
   if(destinationView){destinationView.hidden=false;destinationView.removeAttribute('aria-hidden');}
   // Set the viewport lock only after the destination view becomes active.
