@@ -290,7 +290,7 @@
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
     var consistency=data.consistency||{};
     var stats=node('div',null,'mwProgressStats');
-    [[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']].forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
+    [[Number(consistency.completed_workouts||0),'WORKOUTS']].forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
     content.appendChild(stats);
     renderDataStatus(content,sprint,strength);
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
