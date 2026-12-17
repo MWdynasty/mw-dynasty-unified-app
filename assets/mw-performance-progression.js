@@ -318,8 +318,14 @@
     var latestTarget=[...targetSessions.values()].sort(function(a,b){return b.date-a.date})[0];
     var targetCard=latestTarget?{value:latestTarget.on+' of '+latestTarget.total+' runs',question:'Practice',detail:'You hit your goal in your last workout.'}:{value:'No goal runs saved yet',question:'Practice',detail:'Save a workout with a goal to see it here.'};
     var glance=node('section',null,'mwpi-panel mwpi-glance');
-    glance.appendChild(node('h3','TODAY AT A GLANCE'));
-    glance.appendChild(node('p',latestTarget?'Your latest saved practice':'Your next saved practice will appear here.','mwpi-chart-note'));
+    var todayKey=dayKey(new Date()),latestKey=latestTarget?dayKey(latestTarget.date):'';
+    var isToday=!!latestTarget&&latestKey===todayKey;
+    glance.appendChild(node('h3',isToday?'TODAY AT A GLANCE':'LATEST MEASURED PRACTICE'));
+    if(latestTarget){
+      var measuredLabel=latestTarget.date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+      glance.appendChild(node('p',(isToday?'Today’s measured practice':'Latest measured practice · '+measuredLabel),'mwpi-chart-note'));
+      if(!isToday)glance.appendChild(node('p','Today’s prescribed workout is shown in Train. This visual updates when measured target reps are saved; training-only work such as sleds does not create pace dots.','mwpi-chart-note'));
+    }else glance.appendChild(node('p','Your next measured practice will appear here.','mwpi-chart-note'));
     if(latestTarget){
       var pct=Math.round(latestTarget.on/latestTarget.total*100),bar=node('div',null,'mwpi-glance-bar');bar.innerHTML='<span style="width:'+pct+'%"></span>';glance.appendChild(node('div','Target pace hit · '+pct+'%','mwpi-panel-title'));glance.appendChild(bar);
       var dots=node('div',null,'mwpi-glance-dots');for(var di=0;di<latestTarget.total;di++){var dot=node('i',di<latestTarget.on?'✓':'!');dot.style.background=di<latestTarget.on?'#35d6a2':'#e7a36b';dots.appendChild(dot)}glance.appendChild(node('div',latestTarget.on+' of '+latestTarget.total+' reps on target','mwpi-chart-note'));glance.appendChild(dots);
