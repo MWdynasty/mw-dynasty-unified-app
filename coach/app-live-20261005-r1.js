@@ -2139,6 +2139,12 @@ async function athleteDetail(athleteId){
         catch(e){section.querySelector('p:last-child').textContent=e.message;btn.disabled=false}
       };
     }
+    const detailRoot=modal.querySelector('#athleteDetailLive'),primary=detailRoot?.querySelector('[data-mw-primary-summary="true"]');
+    if(detailRoot&&primary){
+      const details=document.createElement('details');details.className='mwCoachMoreDetails';details.style.cssText='margin-top:14px;border:1px solid #34414d;border-radius:16px;padding:12px;background:#071019';
+      details.innerHTML='<summary style="cursor:pointer;color:#f5c95e;font-weight:900;font-size:15px">More athlete details</summary><div style="padding-top:12px"></div>';
+      const body=details.lastElementChild;Array.from(detailRoot.children).forEach(child=>{if(child!==primary)body.appendChild(child)});detailRoot.appendChild(details);
+    }
     const sponsorshipBtn=modal.querySelector('#athSponsorshipAction');
     if(sponsorshipBtn)sponsorshipBtn.onclick=async()=>{
       const msg=modal.querySelector('#athSponsorshipState'),ending=sponsorshipEnding;
