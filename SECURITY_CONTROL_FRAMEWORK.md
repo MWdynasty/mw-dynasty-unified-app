@@ -38,6 +38,40 @@ Restore safe operation after a failure. Examples include session refresh, reconn
 
 Provide a safe alternate control when the primary control or dependency is unavailable. Examples include cached read-only shells, fail-closed authorization, human Founder approval, no automatic write replay, AI-independent core product operation, and preserving valid sessions during provider outages.
 
+## Required hardening layers
+
+The following 24 layers are the minimum control contract for every connected MW
+surface. A layer is only considered active when it has an enforcement point,
+an observable evidence source, an owner, and a defined failure behavior.
+
+1. Identity verification — signed sessions are validated server-side.
+2. Role authorization — role and Founder authority are checked server-side.
+3. Relationship authorization — coach/athlete access is relationship-scoped.
+4. Entitlement enforcement — paid and sponsored access fail closed.
+5. Row-level security — protected rows enforce ownership and assignment scope.
+6. Privileged RPC isolation — sensitive writes use narrowly scoped functions.
+7. Input/schema validation — untrusted values are typed, bounded, and rejected safely.
+8. Rate limiting — authentication, support, diagnostics, and sensitive actions are throttled.
+9. Replay protection — consequential writes require idempotency or immutable evidence.
+10. Authoritative program state — the server/database decides the current assignment.
+11. Freshness metadata — every current-vs-historical display has a timestamp/source.
+12. Cross-surface synchronization — Training, Progression, Coach, Evolve, and Founder consume the same state contract.
+13. Reconciliation — recurring workers compare records and create drift tasks.
+14. Conflict resolution — pathway authority is explicit when Coach, Evolve, or Velocity controls a plan.
+15. AI least privilege — each employee is restricted to its data domains and tools.
+16. AI sandboxing — autonomous work is limited to analysis, drafting, testing, and safe internal actions.
+17. Founder approval gates — production, billing, legal, destructive, and methodology actions escalate.
+18. Human specialist gates — medical, legal, tax, safeguarding, and insurance decisions require qualified humans.
+19. Audit evidence — observations, tool calls, decisions, handoffs, and outcomes are retained.
+20. Queue durability — work is idempotent, retryable, bounded, and dead-lettered when unsafe.
+21. Circuit breakers — repeated failures pause automation and surface a Founder alert.
+22. Security telemetry — sanitized diagnostics and incidents feed the control plane.
+23. Recovery and rollback — safe reads recover; state-changing failures do not blindly replay.
+24. Verification and disaster readiness — tests, backups, migration review, and restore drills prove the controls.
+
+Each layer must report one of `active`, `degraded`, `blocked`, or `planned` in
+Founder OS. “AI employee exists” is not evidence that a layer is active.
+
 ## Non-negotiable design rules
 
 1. Fail closed for authorization and payment/entitlement decisions.
