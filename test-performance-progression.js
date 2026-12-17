@@ -123,6 +123,9 @@ async function client(){
   const section=page.document.getElementById('mw-performance-progression');
   assert(section,'performance dashboard mounts in the Progression view');
   const response=section.querySelector('.mwpi-response');
+  assert(section.querySelector('.mwpi-today'),'today’s session is visible');
+  assert(section.querySelector('.mwpi-measured'),'latest measured practice is visible');
+  assert(section.querySelector('.mwpi-compact-lifts'),'compact lift bars are visible');
   assert(response,'compact response card is visible');
   assert.match(response.textContent,/HOW YOU ARE RESPONDING/);
   const history=section.querySelector('.mwpi-more');
@@ -139,7 +142,7 @@ async function client(){
   const summary=page.document.querySelector('#progress .mwProgressProgramSummary');
   assert(summary,'weekly completion and program percentage move into Progression');
   assert.match(asset,/\.mwProgressProgramSummary button\{grid-column:1\/-1/,'season guidance uses a full-width row instead of a cramped third column');
-  assert.equal(summary.previousElementSibling.className,'mwProgressStats','program summary follows the 41-week progress overview');
+  assert(summary.closest('.mwpi-more'),'program summary is available in detailed history');
   assert.equal(page.document.querySelector('[data-v="progress"] span').textContent,'Progression','bottom navigation explains the tab purpose');
   assert.equal(calls.length,2);
   assert.match(section.textContent,/WEIGHTLIFTING PROGRESSION/);
