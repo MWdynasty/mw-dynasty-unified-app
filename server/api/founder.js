@@ -1,3 +1,4 @@
+const growth=require("../lib/founder-growth");
 const {SUPABASE_URL,SUPABASE_KEY}=require('../lib/mw-auth');
 const {founderAuth}=require('../lib/founder-auth');
 const {SUPPORTED_ACTIONS,invokeFounderAction}=require('./founder-commander-actions');
@@ -67,6 +68,11 @@ module.exports=async function handler(req,res){
     const {token}=await founderAuth(req);
     if(req.method==='GET'){
       const section=clean(req.query?.section||'overview',40).toLowerCase();
+      if(section==="collections"){
+        const period=req.query.period==="30d"?"30d":"year";
+        const report=await growth.collections(period).catch(()=>null);
+        return res.status(200).json({ok:true,data:{report}});
+      }
       const managementSections=new Set(['finance_costs','people','risk','operations']);
       let data;
       if(section==='programs') data=await rpc(token,'mw_founder_program_control',{});
@@ -125,6 +131,10 @@ module.exports=async function handler(req,res){
         data=await rpc(token,'mw_founder_kpi_history',{p_days:90});
       }else if(managementSections.has(section)) data=await rpc(token,'mw_founder_management_snapshot',{p_section:section});
       else data=await rpc(token,'mw_founder_os_snapshot',{p_section:section});
+      if(section==="revenue"){
+        const [lifecycle,membershipMix,collections]=await Promise.all([rpc(token,"mw_founder_lifecycle",{}).catch(()=>null),rpc(token,"mw_founder_growth_membership_snapshot",{}).catch(()=>null),growth.collections("year").catch(()=>null)]);
+        data={...data,annual_goal_cents:growth.annualGoal(),lifecycle,membership_mix:membershipMix,verified_collections:collections};
+      }
       if(section==='system'){
         const github=await githubActionsSnapshot();
         const appStoreCredentialsPresent=!!(process.env.APP_STORE_CONNECT_ISSUER_ID&&process.env.APP_STORE_CONNECT_KEY_ID&&process.env.APP_STORE_CONNECT_PRIVATE_KEY);
@@ -139,13 +149,25 @@ module.exports=async function handler(req,res){
         const byIdentity=new Map((identities.items||[]).map(x=>[x.user_id,x]));
         data={...data,generated_at:activity.generated_at,items:(data.items||[]).map(x=>({...x,...(byIdentity.get(x.user_id)||{}),...(byUser.get(x.user_id)||{})}))};
       }
+      if(section==='website'||section==='marketing_sales'){
+        const acquisition=await rpc(token,'mw_founder_acquisition_snapshot',{}).catch(()=>null);
+        if(acquisition&&Array.isArray(acquisition.campaigns)){
+          const events=await rest(token,'founder_web_events?select=source,campaign,event_type,session_key&created_at=gte.'+encodeURIComponent(new Date(Date.now()-30*86400000).toISOString())+'&created_at=lte.'+encodeURIComponent(new Date().toISOString())+'&source=in.(mw-referral,mw-influencer)&limit=10000').catch(()=>[]);
+          const counts=new Map();
+          for(const e of Array.isArray(events)?events:[]){const key=String(e.source||'')+'|'+String(e.campaign||'');if(!key.endsWith('|')){const c=counts.get(key)||{cta_clicks:0,checkout_starts:0};if(e.event_type==='cta_click')c.cta_clicks++;if(e.event_type==='checkout_start')c.checkout_starts++;counts.set(key,c)}}
+          acquisition.campaigns=acquisition.campaigns.map(c=>({...c,cta_clicks:counts.get(String(c.channel)+'|'+String(c.code))?.cta_clicks||0,checkout_starts:counts.get(String(c.channel)+'|'+String(c.code))?.checkout_starts||0}));
+        }
+        data={...data,acquisition,annual_goal_cents:growth.annualGoal()};
+        if(section==='marketing_sales')return res.status(200).json({ok:true,data});
+      }
       if(section==='website'){
-        const [site,app,projects]=await Promise.all([
+        const [site,app,projects,membershipMix]=await Promise.all([
           checkUrl('https://mwdynasty.com/'),
           checkUrl('https://app.mwdynasty.com/'),
-          rest(token,'founder_website_projects?select=id,title,request_text,target_scope,source_system,source_reference,status,proposal_summary,proposed_changes,acceptance_criteria,design_notes,build_notes,preview_url,preview_commit_sha,production_commit_sha,production_url,requires_founder_publish_approval,approved_build_at,approved_publish_at,published_at,last_error,created_at,updated_at&order=updated_at.desc&limit=50')
+          rest(token,'founder_website_projects?select=id,title,request_text,target_scope,source_system,source_reference,status,proposal_summary,proposed_changes,acceptance_criteria,design_notes,build_notes,preview_url,preview_commit_sha,production_commit_sha,production_url,requires_founder_publish_approval,approved_build_at,approved_publish_at,published_at,last_error,created_at,updated_at&order=updated_at.desc&limit=50'),
+          rpc(token,'mw_founder_growth_membership_snapshot',{}).catch(()=>null)
         ]);
-        return res.status(200).json({ok:true,data:{...data,health:{website:site,app},website_projects:projects}});
+        return res.status(200).json({ok:true,data:{...data,health:{website:site,app},website_projects:projects,membership_mix:membershipMix}});
       }
       if(section==='ai_company'){
         const [queue,autonomy,controlledExecution]=await Promise.all([
@@ -173,6 +195,11 @@ module.exports=async function handler(req,res){
     if(req.method!=='POST')return res.status(405).json({error:'GET or POST only'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const action=clean(b.action,60);
+    if(action==="suggest_coach_draft"){
+      const draft=await growth.draftCoachMessage().catch(()=>null);
+      if(!draft)return res.status(503).json({error:"AI draft unavailable. You can still edit the original invitation."});
+      return res.status(200).json({ok:true,draft,executed:false});
+    }
     if(action==='set_ai_autonomy'){
       if(typeof b.enabled!=='boolean')return res.status(400).json({error:'Autonomy enabled state is required.'});
       const state=await rpc(token,'mw_founder_set_ai_autonomy',{p_enabled:b.enabled});
@@ -312,6 +339,9 @@ module.exports=async function handler(req,res){
         status:decision,reviewed_by:auth.user.id,review_note:clean(b.note,2000)||null,reviewed_at:new Date().toISOString()
       }}));
       if(!row)return res.status(409).json({error:'Approval was already reviewed by another request.'});
+      if(existing.category==='outreach_draft_review'){
+        return res.status(200).json({ok:true,item:row,executed:false,queued:false,deliveryEnabled:false});
+      }
       if(decision==='rejected'){
         if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'rejected',status:'cancelled',updated_at:new Date().toISOString()}});
         return res.status(200).json({ok:true,item:row,linkedTaskId:existing.task_id||null,executed:false});
@@ -334,6 +364,30 @@ module.exports=async function handler(req,res){
       }
       if(existing.task_id)await rest(token,`founder_ai_tasks?id=eq.${encodeURIComponent(existing.task_id)}`,{method:'PATCH',body:{approval_status:'approved',status:'queued',updated_at:new Date().toISOString()}});
       return res.status(200).json({ok:true,item:row,linkedTaskId:existing.task_id||null,executed:false,queued:true});
+    }
+    if(action==='save_pilot_slot'||action==='prepare_outreach_draft'){
+      const id=clean(b.id,36);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'Select an existing coach lead.'});
+      const target='founder_crm_leads?id=eq.'+encodeURIComponent(id)+'&lead_type=eq.coach';
+      if(action==='save_pilot_slot'){
+        const step=clean(b.step,24),slot=Number(b.slot);
+        if(!Number.isInteger(slot)||slot<1||slot>20||!['candidate','setup_verified','practice_saved','repeat_verified','paused'].includes(step))
+          return res.status(400).json({error:'Choose a slot from 1 to 20 and a valid pilot checkpoint.'});
+        const row=one(await rest(token,target,{method:'PATCH',body:{pilot_slot:slot,pilot_step:step,updated_at:new Date().toISOString()}}));
+        if(!row)return res.status(404).json({error:'Coach lead not found.'});
+        return res.status(200).json({ok:true,item:row});
+      }
+      const lead=one(await rest(token,target+'&select=id,name,organization,contact_email&limit=1'));
+      if(!lead)return res.status(404).json({error:'Coach lead not found.'});
+      const recipient=clean(lead.contact_email,240),source=clean(b.source,300),subject=clean(b.subject,150),draft=clean(b.draft,1100);
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!source||!subject||!draft)
+        return res.status(400).json({error:'A CRM email, recipient source, subject and exact draft are required.'});
+      const row=one(await rest(token,'founder_approvals',{method:'POST',body:{
+        category:'outreach_draft_review',title:'Review coach outreach draft',risk_level:'high',status:'pending',
+        description:'DRAFT ONLY. Approval records a review and sends nothing.\nRecipient: '+recipient+'\nVerified source: '+source+'\nSubject: '+subject+'\n\n'+draft,
+        requested_action:{kind:'draft_review_only',lead_id:lead.id,recipient,source,subject,draft,delivery_enabled:false}
+      }}));
+      return res.status(200).json({ok:true,item:row,executed:false,queued:false,deliveryEnabled:false});
     }
     if(action==='create_lead'){
       const row=one(await rest(token,'founder_crm_leads',{method:'POST',body:{

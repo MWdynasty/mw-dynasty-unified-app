@@ -8,3 +8,20 @@ const screenData={
 };
 function selectScreen(key,focus=false){const data=screenData[key];if(!data)return;document.querySelectorAll('[data-screen]').forEach(b=>{const selected=b.dataset.screen===key;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;if(selected&&focus)b.focus()});document.getElementById('feature-panel').setAttribute('aria-labelledby','tab-'+key);document.getElementById('feature-category').textContent=data.category;document.getElementById('feature-title').innerHTML=data.title;document.getElementById('feature-description').textContent=data.description;document.getElementById('feature-points').replaceChildren(...data.points.map(point=>{const li=document.createElement('li');li.textContent=point;return li}));document.getElementById('demo-screen').innerHTML=data.html;window.MWProductShowcase?.refresh()}
 const tabs=[...document.querySelectorAll('[data-screen]')];tabs.forEach((b,index)=>{b.addEventListener('click',()=>selectScreen(b.dataset.screen));b.addEventListener('keydown',e=>{let next;if(e.key==='ArrowRight')next=(index+1)%tabs.length;if(e.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;if(e.key==='Home')next=0;if(e.key==='End')next=tabs.length-1;if(next!==undefined){e.preventDefault();selectScreen(tabs[next].dataset.screen,true)}})});selectScreen('training');
+
+// Carry only a campaign label into the existing signup funnel. This is not a discount,
+// payment decision, account assignment, or cross-domain visitor identifier.
+{
+  const params=new URLSearchParams(window.location.search);
+  const source=params.get('utm_source'),campaign=params.get('utm_campaign');
+  if(params.getAll('utm_source').length===1&&params.getAll('utm_campaign').length===1&&
+     ['mw-referral','mw-influencer'].includes(source)&&/^mw-[a-z0-9]{8,24}$/.test(campaign||'')){
+    const signup='https://app.mwdynasty.com/athlete/signup.html?plan=mw_athlete';
+    for(const link of document.querySelectorAll('a[href="'+signup+'"]')){
+      const target=new URL(signup);
+      target.searchParams.set('utm_source',source);
+      target.searchParams.set('utm_campaign',campaign);
+      link.setAttribute('href',target.href);
+    }
+  }
+}

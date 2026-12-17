@@ -79,6 +79,7 @@ body{min-height:100dvh;overflow-x:hidden}
       <div class="mwSignupStep">STEP 1 OF 4 • ACCOUNT</div>
       <h1>Create Athlete Account</h1>
       <p class="mwSignupLead">Create your MW Dynasty Athlete profile once. After membership, MW will evaluate your performance and build your training.</p>
+      <div class="mwSignupNote" style="margin:12px 0 18px;text-align:left">You’ll leave with a clear starting point, a connected sprint-and-strength path, and progress you can see over time.</div>
 
       <div class="mwSignupGrid">
         <label class="mwSignupField"><span>FIRST NAME</span><input id="first" autocomplete="given-name" maxlength="80" placeholder="First name"></label>
@@ -116,6 +117,7 @@ const SUPABASE_URL=window.MW_SUPABASE_URL||'https://keqgunlfwhjgcsurynef.supabas
 const SUPABASE_KEY=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV5urVg_rcT6NECm';
 const statusEl=document.getElementById('status'),btn=document.getElementById('create'),dobInput=document.getElementById('dob');
 const isNative=/MWDynasty-iOS\//i.test(navigator.userAgent||'');
+const campaignParams=new URLSearchParams(location.search),campaignSource=['mw-referral','mw-influencer'].includes(campaignParams.get('utm_source'))?campaignParams.get('utm_source'):'',campaignCode=/^mw-[a-z0-9]{8,24}$/.test(campaignParams.get('utm_campaign')||'')?campaignParams.get('utm_campaign'):'';
 function msg(t,e=false){statusEl.textContent=t;statusEl.className='mwSignupStatus'+(e?' err':'')}
 function maxEligibleDob(){const d=new Date();d.setFullYear(d.getFullYear()-13);return d.toISOString().slice(0,10)}
 function ageAtLeast13(value){if(!value)return false;const dob=new Date(value+'T00:00:00');if(Number.isNaN(dob.getTime()))return false;const today=new Date();let age=today.getFullYear()-dob.getFullYear();const m=today.getMonth()-dob.getMonth();if(m<0||(m===0&&today.getDate()<dob.getDate()))age--;return age>=13}
@@ -141,13 +143,20 @@ btn.onclick=async()=>{
     const u=SUPABASE_URL+'/auth/v1/signup?redirect_to='+encodeURIComponent(window.MWEmailVerification.athleteRedirect);
     const r=await fetch(u,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({
       email,password,
-      data:{first_name:first,last_name:last,date_of_birth:dob,training_context:trainingContext,account_type:'athlete',signup_source:isNative?'ios':'website'}
+      data:{first_name:first,last_name:last,date_of_birth:dob,training_context:trainingContext,account_type:'athlete',signup_source:isNative?'ios':'website',...(campaignSource&&campaignCode?{campaign_source:campaignSource,campaign_code:campaignCode}:{})}
     })});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.msg||d.error_description||d.message||'Account could not be created.');
     try{window.MWWebAnalytics?.track('signup_complete',{audience:'athlete',metadata:{email_confirmation:!d.access_token}})}catch{}
     if(d.access_token){
       localStorage.setItem('mwSupabaseSession',JSON.stringify(d));
+      if(campaignSource&&campaignCode){
+        try{
+          const journey=await fetch(SUPABASE_URL+'/rest/v1/onboarding_journeys?select=id,metadata&user_id=eq.'+encodeURIComponent(d.user.id)+'&audience=eq.athlete&limit=1',{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+d.access_token}}).then(x=>x.json());
+          const row=Array.isArray(journey)?journey[0]:null;
+          if(row)await fetch(SUPABASE_URL+'/rest/v1/onboarding_journeys?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+d.access_token,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({metadata:{...(row.metadata||{}),campaign_source:campaignSource,campaign_code:campaignCode}})});
+        }catch{}
+      }
       msg('Account created. Opening membership…');
       setTimeout(()=>location.href=continueUrl,650);
     }else{

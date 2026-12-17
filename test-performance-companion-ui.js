@@ -94,7 +94,10 @@ async function run(){
       await button.onclick();
       assert.deepEqual(posts,[['/api/companion',{action:'choose_mode',mode:'external_coach'}]]);
     }
-    if(!eligible){
+    if(pathway==='coach_connected'){
+      assert.equal(home.document.getElementById('log').hidden,true);
+      assert.match(home.document.getElementById('setupMessage').textContent,/coach controls the training plan/);
+    }else if(!eligible){
       assert.equal(home.document.getElementById('log').hidden,false);
       home.document.getElementById('summary').value='4 x 100m';
       home.document.getElementById('log').onsubmit({preventDefault(){}});

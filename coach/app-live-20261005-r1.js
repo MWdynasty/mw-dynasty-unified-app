@@ -1970,7 +1970,7 @@ function mwModal(title,body){
   document.getElementById('mwModal')?.remove();
   const el=document.createElement('div');el.id='mwModal';el.className=`mw-modal ${PLANS[experience].theme}`;
   el.innerHTML=`<div class="mw-modal-backdrop" data-close-modal></div><section class="mw-modal-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><div class="mw-modal-head"><div><div class="eyebrow">${PLANS[experience].name}</div><h2>${escapeHtml(title)}</h2></div><button class="back" type="button" data-close-modal>✕</button></div><div class="mw-modal-body">${body}</div></section>`;
-  document.body.appendChild(el);el.querySelectorAll('[data-close-modal]').forEach(x=>x.onclick=()=>el.remove());return el;
+  const remove=el.remove.bind(el);el.remove=()=>{document.body.classList.remove('mw-modal-open');remove()};document.body.appendChild(el);document.body.classList.add('mw-modal-open');el.querySelectorAll('[data-close-modal]').forEach(x=>x.onclick=()=>el.remove());return el;
 }
 function mwStore(key,value){window.MWAccountStorage.local.setItem('mwCoach:'+key,JSON.stringify(value))}
 function mwLoad(key,fallback){try{return JSON.parse(window.MWAccountStorage.local.getItem('mwCoach:'+key)||'null')??fallback}catch{return fallback}}
@@ -2074,13 +2074,16 @@ function mwCoachIndividualProgression(perf,repTrackingEnabled){
     return '<article class="mwCoachProgressCard"><div class="mwCoachProgressCardHead"><div><h4>'+title+'</h4><small>'+method+' timing · '+Number(series.points?.length||0)+' saved result'+(Number(series.points?.length||0)===1?'':'s')+'</small></div><b>'+(delta||'Recorded')+'</b></div>'+mwCoachTrendSvg(series.points||[],'s',true)+'</article>';
   }).join('');
   const max=perf.strength?.max_progression||{},history=Array.isArray(max.history)?max.history:[],lifts=[['Power Clean','power_clean_max'],['Front Squat','front_squat_max'],['Back Squat','back_squat_max'],['Deadlift','deadlift_max']];
-  const liftCards=lifts.map(([label,key])=>{
-    const points=history.filter(x=>Number.isFinite(Number(x[key]))).map(x=>({date:x.recorded_at||x.last_max_test,value:Number(x[key])}));
+  const liftRows=lifts.map(([label,key])=>{
+    // Zero is the API's "not established" placeholder, not a real lift.
+    const points=history.filter(x=>Number.isFinite(Number(x[key]))&&Number(x[key])>0).map(x=>({date:x.recorded_at||x.last_max_test,value:Number(x[key])}));
     if(!points.length)return '';
-    return '<article class="mwCoachProgressCard"><div class="mwCoachProgressCardHead"><div><h4>'+label+' Progression</h4><small>Saved maximum history</small></div><b>'+points[points.length-1].value.toFixed(1)+' '+escapeHtml(max.weight_unit||'lb')+'</b></div>'+mwCoachTrendSvg(points,' '+(max.weight_unit||'lb'),false)+'</article>';
+    const baseline=points[0].value,current=points[points.length-1].value,hasNewer=points.length>1,delta=hasNewer?current-baseline:0,scale=Math.max(...points.map(x=>x.value),1),width=Math.max(3,Math.min(100,current/scale*100));
+    return '<div class="mwCoachLiftRow"><div class="mwCoachLiftLabel"><b>'+label+'</b><small>'+baseline.toFixed(1)+' '+escapeHtml(max.weight_unit||'lb')+(hasNewer?' → '+current.toFixed(1)+' '+escapeHtml(max.weight_unit||'lb'):' · no newer max')+'</small></div><div class="mwCoachLiftTrack"><span style="width:'+width+'%"></span></div><strong class="'+(hasNewer?(delta>0?'up':delta<0?'down':'flat'):'flat')+'">'+(hasNewer?((delta>0?'+':'')+delta.toFixed(1)):'—')+'</strong></div>';
   }).join('');
-  const body=eventCards+liftCards;
-  return '<section class="tile mwCoachIndividualProgress"><div class="mwCoachProgressSectionHead"><div><span>INDIVIDUAL DEVELOPMENT</span><h3>Event-by-event progression</h3><p>Compare only matching events and timing methods. Starts and acceleration remain separate from 100m, 200m, and 400m results.</p></div></div><div class="mwCoachProgressGrid">'+(body||'<p class="mwCoachProgressEmpty">No comparable sprint or lifting history has been saved yet.</p>')+'</div></section>';
+  const strengthVisual=liftRows?'<article class="mwCoachStrengthVisual"><div class="mwCoachProgressCardHead"><div><h4>Strength snapshot</h4><small>Saved maximums · baseline to latest</small></div><b>'+escapeHtml(max.weight_unit||'lb')+'</b></div><div class="mwCoachLiftRows">'+liftRows+'</div><p class="mwCoachChartDirection">A bar shows a real saved maximum. “No newer max” means there is not enough lifting data to calculate a change yet.</p></article>':'';
+  const body=eventCards+strengthVisual;
+  return '<section class="tile mwCoachIndividualProgress"><div class="mwCoachProgressSectionHead"><div><span>INDIVIDUAL DEVELOPMENT</span><h3>Performance history</h3><p>See what was measured, which way is better, and how the latest result compares with the first saved result.</p></div></div><div class="mwCoachProgressGrid">'+(body||'<p class="mwCoachProgressEmpty">No comparable sprint or lifting history has been saved yet.</p>')+'</div></section>';
 }
 
 function fmtDate(v){if(!v)return '—';try{const dateOnly=String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);return (dateOnly?new Date(Number(dateOnly[1]),Number(dateOnly[2])-1,Number(dateOnly[3])):new Date(v)).toLocaleDateString()}catch{return '—'}}
@@ -2115,6 +2118,21 @@ async function athleteDetail(athleteId){
       <div class="tile" style="margin-top:14px"><h3>Private Coach Notes</h3><div id="athleteNotes">${notes.length?notes.map(n=>`<div class="row"><span>${escapeHtml(n.note)}<br><small>${escapeHtml(fmtDate(n.created_at))}</small></span></div>`).join(''):'<p>No coach notes yet.</p>'}</div></div>
       <div class="form" style="margin-top:14px"><label>Add Private Coach Note<textarea rows="4" id="athNote" maxlength="5000" placeholder="Add a private coaching note…"></textarea></label><button class="action" id="saveAthNote">Save Note</button><div id="athNoteState"></div></div>
     </div>`;
+    if(perf?.sprint?.latest){
+      const latest=perf.sprint.latest, execution=Math.max(0,Math.min(100,Number(latest.execution_score_pct)||0)), reps=Math.max(0,Number(latest.rep_count)||0), onTarget=Math.round(reps*execution/100), visual=document.createElement('div');
+      visual.className='tile';visual.style.cssText='margin-top:14px;border-color:rgba(85,201,255,.45);background:linear-gradient(145deg,#081b2a,#071019)';
+      visual.innerHTML=`<h3 style="color:#55c9ff">Today at a glance</h3><p style="margin:4px 0 12px;color:#adbdc8">A visual read of the latest saved practice.</p><div style="display:grid;gap:10px"><div><div style="display:flex;justify-content:space-between;font-size:12px"><b>Target pace hit</b><b>${execution}%</b></div><div style="height:12px;border-radius:99px;background:#1d3040;overflow:hidden;margin-top:5px"><span style="display:block;width:${execution}%;height:100%;background:linear-gradient(90deg,#28d7a4,#f5c95e);border-radius:99px"></span></div></div><div><div style="font-size:12px;margin-bottom:6px"><b>Rep-by-rep consistency</b> <span style="color:#8296a5">${onTarget}/${reps||0} on target</span></div><div style="display:flex;gap:7px;flex-wrap:wrap">${Array.from({length:Math.min(reps||1,12)},(_,i)=>`<i aria-label="Rep ${i+1}" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;color:#071019;background:${i<onTarget?'#35d6a2':'#e7a36b'}">${i<onTarget?'✓':'!'}</i>`).join('')}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="padding:10px;border:1px solid #263e50;border-radius:10px"><small style="color:#8296a5">BEST</small><br><b>${latest.best_actual_seconds==null?'—':latest.best_actual_seconds+'s'}</b></div><div style="padding:10px;border:1px solid #263e50;border-radius:10px"><small style="color:#8296a5">AVERAGE</small><br><b>${latest.average_actual_seconds==null?'—':latest.average_actual_seconds+'s'}</b></div></div></div>`;
+      const recent=(perf.sprint.sessions||[]).slice(0,5).reverse();
+      const values=recent.map(x=>Math.max(0,Math.min(100,Number(x.execution_score_pct)||0)));
+      const points=values.length?values.map((v,i)=>`${12+(i*76/Math.max(1,values.length-1))},${46-(v*0.34)}`).join(' '):'12,46 88,46';
+      const latestTrend=String(perf.sprint.trend||'insufficient data').replaceAll('_',' ');
+      const action=execution>=85?'Continue current workload':execution>=60?'Monitor next session':'Coach review recommended';
+      const delta=values.length>1?values[values.length-1]-values[0]:null;
+      const read=delta==null?'One saved session':Math.abs(delta)<1?'Holding steady':delta>0?`${Math.abs(delta).toFixed(0)} points higher`: `${Math.abs(delta).toFixed(0)} points lower`;
+      visual.insertAdjacentHTML('beforeend',`<div style="margin-top:14px;padding-top:12px;border-top:1px solid #263e50"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>Performance trend</b><small style="display:block;color:#8296a5;margin-top:3px">Target pace hit · higher is better</small></div><span style="color:#f5c95e;font-size:12px;text-transform:uppercase">${values.length} session${values.length===1?'':'s'}</span></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#8296a5;margin-top:8px"><span>100% on target</span><span>0% on target</span></div><svg viewBox="0 0 100 52" width="100%" height="86" role="img" aria-label="Target pace hit over recent sessions" style="display:block;margin-top:2px"><path d="M12 12H88M12 29H88M12 46H88" stroke="#263e50"/><polyline points="${points}" fill="none" stroke="#55c9ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${values.map((v,i)=>`<circle cx="${12+(i*76/Math.max(1,values.length-1))}" cy="${46-(v*0.34)}" r="3.2" fill="#55c9ff"/>`).join('')}</svg><div style="display:flex;justify-content:space-between;font-size:11px;color:#8296a5"><span>Older</span><span>Latest · ${execution}%</span></div><div style="margin-top:8px;color:#dce6ed;font-weight:700">${escapeHtml(read)} <span style="color:#8296a5;font-weight:400">vs. first shown session</span></div><div style="margin-top:7px;color:#f5c95e;font-weight:800">Coach action: ${escapeHtml(action)}</div></div>`);
+      visual.setAttribute('data-mw-primary-summary','true');
+      modal.querySelector('#athleteDetailLive').insertBefore(visual,modal.querySelector('#athleteDetailLive').firstElementChild);
+    }
     if(accountAccess.role==='coach'){
       const section=document.createElement('div');section.className='tile';section.style.marginTop='14px';
       section.innerHTML='<h3>Team Connection</h3><p>Disconnecting stops this coach account from accessing the athlete. Their personal history and recorded team results are retained. Billing is managed separately.</p><button class="back" id="endAthleteConnection">Disconnect Athlete</button><p id="endConnectionState"></p>';
@@ -2125,6 +2143,26 @@ async function athleteDetail(athleteId){
         try{const r=await fetch('/api/coach/athlete',{method:'POST',headers:{Authorization:'Bearer '+mwSessionToken(),'Content-Type':'application/json'},body:JSON.stringify({action:'end_connection',athleteId})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Connection could not be ended.');modal.remove();athletesPage();toast('Athlete disconnected')}
         catch(e){section.querySelector('p:last-child').textContent=e.message;btn.disabled=false}
       };
+    }
+    const detailRoot=modal.querySelector('#athleteDetailLive'),primary=detailRoot?.querySelector('[data-mw-primary-summary="true"]');
+    if(detailRoot&&primary){
+      // Keep the profile visual-first: remove redundant setup/admin blocks and group the useful records.
+      const headingOf=node=>(node.querySelector('h3')?.textContent||'').trim();
+      const drop=['Athlete Goal','Membership Responsibility','Assessment Weight-Room Maximums','Coach-Assigned Training Check-Ins'];
+      detailRoot.querySelector('.panel-grid')?.remove();
+      Array.from(detailRoot.children).forEach(child=>{if(child!==primary&&drop.includes(headingOf(child)))child.remove();});
+      const groups=[
+        ['Training history',['Performance Intelligence','Coach Program Workout Results','PRs & Time Trials']],
+        ['Plan & coaching actions',['Coach-Approved Assignment','Private Coach Notes','Add Private Coach Note']],
+        ['Account settings',['Team Connection']]
+      ];
+      groups.forEach(([label,names])=>{
+        const nodes=Array.from(detailRoot.children).filter(child=>names.includes(headingOf(child)));
+        if(!nodes.length)return;
+        const details=document.createElement('details');details.className='mwCoachMoreDetails';details.style.cssText='margin-top:14px;border:1px solid #34414d;border-radius:16px;padding:12px;background:#071019';
+        details.innerHTML=`<summary style="cursor:pointer;color:#f5c95e;font-weight:900;font-size:15px">${label}</summary><div style="padding-top:12px"></div>`;
+        const body=details.lastElementChild;nodes.forEach(node=>body.appendChild(node));detailRoot.appendChild(details);
+      });
     }
     const sponsorshipBtn=modal.querySelector('#athSponsorshipAction');
     if(sponsorshipBtn)sponsorshipBtn.onclick=async()=>{

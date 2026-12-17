@@ -20,6 +20,8 @@ const rows=[
   {athlete_id:'a',event:'400m',time_seconds:52.40,date_recorded:'2026-02-07',timing_method:'electronic',verified:true},
   {athlete_id:'outside',event:'100m',time_seconds:10.10,date_recorded:'2026-02-08',timing_method:'electronic',verified:true}
 ];
+assert.deepEqual(build(rows,"a").map(x=>x.event),["30m","100m","400m"],"Exclude unapproved results");
+for(const row of rows)if(row.verified===false)row.verification_status="coach_approved";
 const series=build(rows,'a');
 assert.deepEqual(series.map(x=>x.event),['30m','100m','100m','200m','400m']);
 assert.equal(series.find(x=>x.event==='30m').change_seconds,-0.24);

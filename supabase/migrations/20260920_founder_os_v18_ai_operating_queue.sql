@@ -18,6 +18,7 @@ as $$
 declare
   v_created integer := 0;
   v_count integer := 0;
+  v_sync_source_key text := 'sync-integrity:'||to_char(now() at time zone 'utc','YYYY-MM-DD-HH24');
 begin
   if auth.uid() is null or not private.mw_is_founder() then
     raise exception 'Founder / Owner access required' using errcode='42501';
@@ -67,6 +68,22 @@ begin
       select 1 from public.founder_ai_tasks t where t.source_key='notification:'||n.id::text
     )
   on conflict (source_key) where source_key is not null do nothing;
+  get diagnostics v_count = row_count;
+  v_created := v_created + v_count;
+
+  -- Cross-surface synchronization is a first-class operating signal. The
+  -- autonomous worker receives one bounded audit task per hour and compares
+  -- authoritative assignments with Athlete, Coach, Progression, Training,
+  -- and Evolve state before recommending any remediation.
+  insert into public.founder_ai_tasks(
+    agent_code,title,description,department,priority,status,source,source_key,
+    requires_approval,approval_status,metadata
+  ) values (
+    'reliability','Audit athlete / coach synchronization integrity',
+    'Compare the authoritative current assignment and latest recorded activity across Athlete Training, Athlete Progression, Coach dashboards, Coach workout systems, and MW Evolve shared views. Identify stale, missing, conflicting, or mislabeled state; preserve evidence; prepare a bounded remediation recommendation.',
+    'Technology','high','queued','system_signal',v_sync_source_key,
+    false,null,jsonb_build_object('signal_type','sync_integrity','scope',jsonb_build_array('athlete','coach','progression','training','evolve','founder'),'authority','authoritative_program_and_recorded_events','safe_action','analyze_and_recommend','founder_approval_required',true)
+  ) on conflict (source_key) where source_key is not null do nothing;
   get diagnostics v_count = row_count;
   v_created := v_created + v_count;
 

@@ -87,9 +87,10 @@ for(const [i,b] of buttons.entries()){
   const className=attr(b.tag,'class')||'';
   const classWired=className.split(/\s+/).includes('mwProfileSaveAlias');
   const knownDirect=id&&directIds.includes(id);
+  const benchmarkSubmit=attr(b.tag,"type")==="submit"&&textNearButton(i)==="Save Benchmark Result"&&html.includes("form.addEventListener('submit',async function(event){event.preventDefault()");
   const intentionallyInert=/No results/i.test(textNearButton(i));
   assert(
-    isGeneric||inline||classWired||knownDirect||intentionallyInert,
+    isGeneric||inline||classWired||knownDirect||benchmarkSubmit||intentionallyInert,
     'Unclassified athlete button: '+b.tag
   );
 }

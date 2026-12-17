@@ -476,7 +476,8 @@
   const websiteCheckoutPlan=new URLSearchParams(location.search).get('plan')==='mw_athlete'?'mw_athlete':'';
   async function beginWebsiteCheckout(accessToken){
     authStatus('Taking you to secure payment…');
-    const r=await fetch('/api/stripe/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessToken},body:JSON.stringify({planCode:websiteCheckoutPlan||'mw_athlete',sponsorQuantity:0})});
+    const checkoutParams=new URLSearchParams(location.search),campaignSource=checkoutParams.get('utm_source'),campaignCode=checkoutParams.get('utm_campaign');
+    const r=await fetch('/api/stripe/checkout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessToken},body:JSON.stringify({planCode:websiteCheckoutPlan||'mw_athlete',sponsorQuantity:0,campaignSource,campaignCode})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.error||'Checkout could not start.');
     if(!d.url)throw new Error('Secure checkout link was not returned.');

@@ -114,7 +114,7 @@ async function hydrateAthleteStatusBoard(){
     for(const raw of athletes){const a={...raw,performance:perfMap.get(raw.id)||null},c=athleteStatusClassify(a);groups[c.level].push({...a,_status:c})}
     const summary=`<div class="status-summary"><div class="status-summary-card ontrack"><span class="status-dot"></span><b>${groups.ontrack.length}</b><small>On Track</small></div><div class="status-summary-card watch"><span class="status-dot"></span><b>${groups.watch.length}</b><small>Watch</small></div><div class="status-summary-card attention"><span class="status-dot"></span><b>${groups.attention.length}</b><small>Needs Attention</small></div></div>`;
     const ordered=[...groups.attention,...groups.watch,...groups.ontrack];
-    const cards=ordered.slice(0,12).map(a=>{const level=a._status.level;const reason=a._status.reasons[0];const event=a.event||a.primary_event||'Event not set';const week=Number(a.current_week||1),lw=a.latest_workout||null,acc=a.performance?.sprint?.latest?.execution_score_pct;const paceTotal=Number(lw?.pace_reps_total||0),paceHit=Math.max(0,Number(lw?.pace_reps_hit||0));const liveWorkout=lw?`W${Number(lw.program_week)||week} · D${Number(lw.program_day)||1}${a.performance?.sprint?.latest?.source==='timed_reps'&&a.performance.sprint.latest.target_rep_count===0?` · ${a.performance.sprint.latest.rep_count} timed reps · no pace target`:paceTotal>0?` · ${paceHit}/${paceTotal} on pace`:''}`:null;return `<button class="athlete-status-card ${level}" data-athlete-id="${escapeHtml(a.id)}"><div class="athlete-status-top"><span class="status-pill ${level}"><span class="status-dot"></span>${athleteStatusLabel(level)}</span><span class="athlete-status-week">WEEK ${week}</span></div><h3>${escapeHtml(a.name||'Athlete')}</h3><p>${escapeHtml(event)}</p><div class="athlete-status-reason">${escapeHtml(reason)}</div><div class="athlete-status-foot"><span>${liveWorkout?escapeHtml(liveWorkout):acc!=null?`Pace execution ${acc}%`:a.last_completed_workout_at?`Last workout ${escapeHtml(fmtDate(a.last_completed_workout_at))}`:'No performance data yet'}</span><span>Open →</span></div></button>`}).join('');
+    const cards=ordered.slice(0,12).map(a=>{const level=a._status.level;const reason=a._status.reasons[0];const event=a.event||a.primary_event||'Event not set';const week=Number(a.current_week||1),day=Number(a.current_day||1),lw=a.latest_workout||null,acc=a.performance?.sprint?.latest?.execution_score_pct;const paceTotal=Number(lw?.pace_reps_total||0),paceHit=Math.max(0,Number(lw?.pace_reps_hit||0));const currentAssignment=`CURRENT · W${week} · D${day}`;const latestLogged=lw?.completed_at?`LATEST LOGGED · ${fmtDate(lw.completed_at)}`:a.last_completed_workout_at?`LATEST LOGGED · ${fmtDate(a.last_completed_workout_at)}`:'NO WORKOUT LOGGED YET';return `<button class="athlete-status-card ${level}" data-athlete-id="${escapeHtml(a.id)}"><div class="athlete-status-top"><span class="status-pill ${level}"><span class="status-dot"></span>${athleteStatusLabel(level)}</span><span class="athlete-status-week">WEEK ${week}</span></div><h3>${escapeHtml(a.name||'Athlete')}</h3><p>${escapeHtml(event)}</p><div class="athlete-status-reason">${escapeHtml(reason)}</div><div class="athlete-status-foot"><span>${escapeHtml(currentAssignment)} · ${escapeHtml(latestLogged)}${paceTotal>0?` · ${paceHit}/${paceTotal} on pace`:acc!=null?` · Pace execution ${acc}%`:''}</span><span>Open →</span></div></button>`}).join('');
     el.innerHTML=summary+(cards?`<div class="athlete-status-grid">${cards}</div>`:`<div class="tile"><h3>No athletes connected yet</h3><p>Connect athletes to activate roster intelligence.</p></div>`);
     el.querySelectorAll('[data-athlete-id]').forEach(b=>b.onclick=()=>athleteDetail(b.dataset.athleteId));
   }catch(e){el.innerHTML=`<div class="tile"><h3>Status board unavailable</h3><p>${escapeHtml(e.message)}</p></div>`}
@@ -1775,7 +1775,7 @@ function mwModal(title,body){
   document.getElementById('mwModal')?.remove();
   const el=document.createElement('div');el.id='mwModal';el.className=`mw-modal ${PLANS[experience].theme}`;
   el.innerHTML=`<div class="mw-modal-backdrop" data-close-modal></div><section class="mw-modal-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><div class="mw-modal-head"><div><div class="eyebrow">${PLANS[experience].name}</div><h2>${escapeHtml(title)}</h2></div><button class="back" type="button" data-close-modal>✕</button></div><div class="mw-modal-body">${body}</div></section>`;
-  document.body.appendChild(el);el.querySelectorAll('[data-close-modal]').forEach(x=>x.onclick=()=>el.remove());return el;
+  const remove=el.remove.bind(el);el.remove=()=>{document.body.classList.remove('mw-modal-open');remove()};document.body.appendChild(el);document.body.classList.add('mw-modal-open');el.querySelectorAll('[data-close-modal]').forEach(x=>x.onclick=()=>el.remove());return el;
 }
 function mwStore(key,value){window.MWAccountStorage.local.setItem('mwCoach:'+key,JSON.stringify(value))}
 function mwLoad(key,fallback){try{return JSON.parse(window.MWAccountStorage.local.getItem('mwCoach:'+key)||'null')??fallback}catch{return fallback}}
@@ -1787,7 +1787,10 @@ function mwLocalIsoDate(date=new Date()){
 async function fetchCoachRoster(){
   const token=mwSessionToken();if(!token)throw new Error('Coach session expired. Sign in again.');
   const r=await fetch('/api/coach/roster',{headers:{Authorization:`Bearer ${token}`,'X-MW-Time-Zone':mwClientTimeZone()},cache:'no-store'});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Roster could not be loaded.');return d;
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Roster could not be loaded.');
+  window.mwCoachSyncSnapshot={source:'coach-roster',freshAt:new Date().toISOString(),athletes:Array.isArray(d.athletes)?d.athletes.map(a=>({id:a.id,current_week:a.current_week,current_day:a.current_day,latest_logged_at:a.latest_workout?.completed_at||a.last_completed_workout_at||null})):[]};
+  window.dispatchEvent(new CustomEvent('mw:sync',{detail:window.mwCoachSyncSnapshot}));
+  return d;
 }
 async function fetchCoachPerformance(athleteId=''){
   const token=mwSessionToken();if(!token)throw new Error('Coach session expired. Sign in again.');
@@ -1864,6 +1867,21 @@ async function athleteDetail(athleteId){
       <div class="tile" style="margin-top:14px"><h3>Private Coach Notes</h3><div id="athleteNotes">${notes.length?notes.map(n=>`<div class="row"><span>${escapeHtml(n.note)}<br><small>${escapeHtml(fmtDate(n.created_at))}</small></span></div>`).join(''):'<p>No coach notes yet.</p>'}</div></div>
       <div class="form" style="margin-top:14px"><label>Add Private Coach Note<textarea rows="4" id="athNote" maxlength="5000" placeholder="Add a private coaching note…"></textarea></label><button class="action" id="saveAthNote">Save Note</button><div id="athNoteState"></div></div>
     </div>`;
+    if(perf?.sprint?.latest){
+      const latest=perf.sprint.latest, execution=Math.max(0,Math.min(100,Number(latest.execution_score_pct)||0)), reps=Math.max(0,Number(latest.rep_count)||0), onTarget=Math.round(reps*execution/100), slower=Math.max(0,reps-onTarget), visual=document.createElement('div');
+      visual.className='tile';visual.style.cssText='margin-top:14px;border-color:rgba(85,201,255,.45);background:linear-gradient(145deg,#081b2a,#071019)';
+      visual.innerHTML=`<h3 style="color:#55c9ff">Today at a glance</h3><p style="margin:4px 0 12px;color:#adbdc8">A visual read of the latest saved practice.</p><div style="display:grid;gap:10px"><div><div style="display:flex;justify-content:space-between;font-size:12px"><b>Target pace hit</b><b>${execution}%</b></div><div style="height:12px;border-radius:99px;background:#1d3040;overflow:hidden;margin-top:5px"><span style="display:block;width:${execution}%;height:100%;background:linear-gradient(90deg,#28d7a4,#f5c95e);border-radius:99px"></span></div></div><div><div style="font-size:12px;margin-bottom:6px"><b>Rep-by-rep consistency</b> <span style="color:#8296a5">${onTarget}/${reps||0} on target</span></div><div style="display:flex;gap:7px;flex-wrap:wrap">${Array.from({length:Math.min(reps||1,12)},(_,i)=>`<i aria-label="Rep ${i+1}" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;color:#071019;background:${i<onTarget?'#35d6a2':'#e7a36b'}">${i<onTarget?'✓':'!'}</i>`).join('')}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="padding:10px;border:1px solid #263e50;border-radius:10px"><small style="color:#8296a5">BEST</small><br><b>${latest.best_actual_seconds==null?'—':latest.best_actual_seconds+'s'}</b></div><div style="padding:10px;border:1px solid #263e50;border-radius:10px"><small style="color:#8296a5">AVERAGE</small><br><b>${latest.average_actual_seconds==null?'—':latest.average_actual_seconds+'s'}</b></div></div></div>`;
+      const recent=(perf.sprint.sessions||[]).slice(0,5).reverse();
+      const values=recent.map(x=>Math.max(0,Math.min(100,Number(x.execution_score_pct)||0)));
+      const points=values.length?values.map((v,i)=>`${12+(i*76/Math.max(1,values.length-1))},${46-(v*0.34)}`).join(' '):'12,46 88,46';
+      const latestTrend=String(perf.sprint.trend||'insufficient data').replaceAll('_',' ');
+      const action=execution>=85?'Continue current workload':execution>=60?'Monitor next session':'Coach review recommended';
+      const delta=values.length>1?values[values.length-1]-values[0]:null;
+      const read=delta==null?'One saved session':Math.abs(delta)<1?'Holding steady':delta>0?`${Math.abs(delta).toFixed(0)} points higher`: `${Math.abs(delta).toFixed(0)} points lower`;
+      visual.insertAdjacentHTML('beforeend',`<div style="margin-top:14px;padding-top:12px;border-top:1px solid #263e50"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>Performance trend</b><small style="display:block;color:#8296a5;margin-top:3px">Target pace hit · higher is better</small></div><span style="color:#f5c95e;font-size:12px;text-transform:uppercase">${values.length} session${values.length===1?'':'s'}</span></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#8296a5;margin-top:8px"><span>100% on target</span><span>0% on target</span></div><svg viewBox="0 0 100 52" width="100%" height="86" role="img" aria-label="Target pace hit over recent sessions" style="display:block;margin-top:2px"><path d="M12 12H88M12 29H88M12 46H88" stroke="#263e50"/><polyline points="${points}" fill="none" stroke="#55c9ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${values.map((v,i)=>`<circle cx="${12+(i*76/Math.max(1,values.length-1))}" cy="${46-(v*0.34)}" r="3.2" fill="#55c9ff"/>`).join('')}</svg><div style="display:flex;justify-content:space-between;font-size:11px;color:#8296a5"><span>Older</span><span>Latest · ${execution}%</span></div><div style="margin-top:8px;color:#dce6ed;font-weight:700">${escapeHtml(read)} <span style="color:#8296a5;font-weight:400">vs. first shown session</span></div><div style="margin-top:7px;color:#f5c95e;font-weight:800">Coach action: ${escapeHtml(action)}</div></div>`);
+      visual.setAttribute('data-mw-primary-summary','true');
+      modal.querySelector('#athleteDetailLive').insertBefore(visual,modal.querySelector('#athleteDetailLive').firstElementChild);
+    }
     if(accountAccess.role==='coach'){
       const section=document.createElement('div');section.className='tile';section.style.marginTop='14px';
       section.innerHTML='<h3>Team Connection</h3><p>Disconnecting stops this coach account from accessing the athlete. Their personal history and recorded team results are retained. Billing is managed separately.</p><button class="back" id="endAthleteConnection">Disconnect Athlete</button><p id="endConnectionState"></p>';
@@ -1874,6 +1892,26 @@ async function athleteDetail(athleteId){
         try{const r=await fetch('/api/coach/athlete',{method:'POST',headers:{Authorization:'Bearer '+mwSessionToken(),'Content-Type':'application/json'},body:JSON.stringify({action:'end_connection',athleteId})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Connection could not be ended.');modal.remove();athletesPage();toast('Athlete disconnected')}
         catch(e){section.querySelector('p:last-child').textContent=e.message;btn.disabled=false}
       };
+    }
+    const detailRoot=modal.querySelector('#athleteDetailLive'),primary=detailRoot?.querySelector('[data-mw-primary-summary="true"]');
+    if(detailRoot&&primary){
+      // Keep the profile visual-first: remove redundant setup/admin blocks and group the useful records.
+      const headingOf=node=>(node.querySelector('h3')?.textContent||'').trim();
+      const drop=['Athlete Goal','Membership Responsibility','Assessment Weight-Room Maximums','Coach-Assigned Training Check-Ins'];
+      detailRoot.querySelector('.panel-grid')?.remove();
+      Array.from(detailRoot.children).forEach(child=>{if(child!==primary&&drop.includes(headingOf(child)))child.remove();});
+      const groups=[
+        ['Training history',['Performance Intelligence','Coach Program Workout Results','PRs & Time Trials']],
+        ['Plan & coaching actions',['Coach-Approved Assignment','Private Coach Notes','Add Private Coach Note']],
+        ['Account settings',['Team Connection']]
+      ];
+      groups.forEach(([label,names])=>{
+        const nodes=Array.from(detailRoot.children).filter(child=>names.includes(headingOf(child)));
+        if(!nodes.length)return;
+        const details=document.createElement('details');details.className='mwCoachMoreDetails';details.style.cssText='margin-top:14px;border:1px solid #34414d;border-radius:16px;padding:12px;background:#071019';
+        details.innerHTML=`<summary style="cursor:pointer;color:#f5c95e;font-weight:900;font-size:15px">${label}</summary><div style="padding-top:12px"></div>`;
+        const body=details.lastElementChild;nodes.forEach(node=>body.appendChild(node));detailRoot.appendChild(details);
+      });
     }
     const sponsorshipBtn=modal.querySelector('#athSponsorshipAction');
     if(sponsorshipBtn)sponsorshipBtn.onclick=async()=>{
@@ -1995,7 +2033,7 @@ function taskBoardPage(){let tasks=mwLoad('aiTasks',[{name:'Maya T. — Missed T
 async function seasonPage(){
   if(experience==='core'){
     pageBase('Season Planner','Season Intelligence is reserved for Coach Intelligence and Coach Velocity.',`
-      <div class="tile"><span class="status-kicker">COACH CORE</span><h3>Calendar tools, without Season Intelligence</h3><p>Coach Core keeps practices, meets, testing, attendance, team events, and manual availability review. Upgrade to Coach Intelligence for season/calendar insights, or Coach Velocity for the complete MW Velocity Season Intelligence programming engine.</p><button class="action" data-page="calendar" style="margin-top:12px">Open Core Calendar</button><button class="back" data-page="account" style="margin-top:12px">View Membership</button></div>`);
+      <div class="tile"><span class="status-kicker">COACH CORE</span><h3>Calendar tools, without Season Intelligence</h3><p>Coach Core keeps practices, meets, testing, attendance, team events, and manual availability review. Upgrade to Coach Intelligence for season/calendar insights, or Coach Velocity for the complete MW Velocity Season Intelligence programming engine.</p><button class="action" data-page="calendar" style="margin-top:12px">Open Core Calendar</button><button class="back" data-page="account" data-mw-event="cta_click" data-mw-audience="coach" data-mw-label="season_intelligence_upgrade" style="margin-top:12px">View Membership &amp; Upgrade</button></div>`);
     bindPageNavigation(app);return;
   }
 
@@ -2396,7 +2434,7 @@ async function calendarPage(){
       <div class="list" id="schoolConstraintList" style="padding:14px"><div class="tile">Loading school calendar…</div></div>
     </section>`:`<section class="school-calendar-locked">
       <div><span class="status-kicker">COACH CORE CALENDAR</span><h2>Your team schedule stays simple.</h2><p>Add practices, meets, testing, and other team events below. School breaks, exam-week load awareness, and smart schedule intelligence unlock with Coach Intelligence and Coach Velocity.</p></div>
-      <button class="back" data-page="account">View Membership</button>
+      <button class="back" data-page="account" data-mw-event="cta_click" data-mw-audience="coach" data-mw-label="smart_schedule_upgrade">View Membership &amp; Upgrade</button>
     </section>`}
     <section class="section athlete-availability-section" style="margin-top:14px">
       <div class="section-head"><div><span class="status-kicker">${experience==='core'?'ATHLETE AVAILABILITY':'SMART SCHEDULING INPUT'}</span><h2>Athlete Availability Reports</h2><p class="status-subcopy">${experience==='core'?'Review athlete conflicts manually. Coach Core does not apply AI schedule adaptation.':'Athlete conflicts feed your scheduling context; you still approve every official change.'}</p></div></div>
@@ -2608,7 +2646,7 @@ async function insightsPage(){
   try{
     const [d,p]=await Promise.all([fetchCoachRoster(),fetchCoachPerformance()]),a=d.athletes||[],pm=new Map((p.athletes||[]).map(x=>[x.athlete_id,x])),s=p.summary||{},rep=p.rep_tracking_enabled!==false;
     if(!rep){
-      insightLive.innerHTML=`<div class="tile mw-upgrade-teaser"><div class="mw-upgrade-lock">🔒</div><div><div class="eyebrow">COACH VELOCITY</div><h3>Rep-by-Rep Sprint Tracking</h3><p>Track every rep, pace execution, consistency and late-session drop-off inside the complete MW Velocity training system.</p><button class="action" id="upgradeRepTracking">Upgrade to Coach Velocity</button></div></div><div class="tile"><h3>Strength Intelligence</h3><p><b>${s.athletes_with_strength_data||0}</b> of ${a.length} athletes have strength data connected.</p><small>Coach Intelligence continues to analyze available strength and training signals.</small></div>`;
+      insightLive.innerHTML=`<div class="tile mw-upgrade-teaser"><div class="mw-upgrade-lock">🔒</div><div><div class="eyebrow">COACH VELOCITY</div><h3>Rep-by-Rep Sprint Tracking</h3><p>Track every rep, pace execution, consistency and late-session drop-off inside the complete MW Velocity training system.</p><button class="action" id="upgradeRepTracking" data-mw-event="cta_click" data-mw-audience="coach" data-mw-label="rep_tracking_upgrade">Upgrade to Coach Velocity</button></div></div><div class="tile"><h3>Strength Intelligence</h3><p><b>${s.athletes_with_strength_data||0}</b> of ${a.length} athletes have strength data connected.</p><small>Coach Intelligence continues to analyze available strength and training signals.</small></div>`;
       document.getElementById('upgradeRepTracking').onclick=membershipPage;
       athletePerformanceLive.innerHTML=a.map(x=>{const q=pm.get(x.id),flags=q?.flags||[],flag=flags[0];return `<button class="row" data-athlete-id="${escapeHtml(x.id)}" style="width:100%;text-align:left"><span><b>${escapeHtml(x.name)}</b><br><small>${q?.strength?.session_count?`${q.strength.session_count} strength session${q.strength.session_count===1?'':'s'} recorded`:'No strength session data yet'}</small><br><small>${escapeHtml(flag?.message||'Training status available for coach review')}</small></span><span class="status">INTELLIGENCE</span></button>`}).join('')||'<div class="tile">No assigned athletes yet.</div>';
     }else{

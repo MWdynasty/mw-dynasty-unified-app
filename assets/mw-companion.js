@@ -1,7 +1,10 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
+  const panelScrollPositions={};
   function showPanel(){
+    const previous=document.querySelector('[data-panel]:not([hidden])');
+    if(previous)panelScrollPositions[location.hash||'#home']=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
     const tabs=document.querySelectorAll('nav a');
     const active=Array.from(tabs).find(tab=>tab.hash===location.hash)?.hash || '#home';
     for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active.slice(1);
@@ -9,10 +12,12 @@
       if(tab.hash===active)tab.setAttribute('aria-current','page');
       else tab.removeAttribute('aria-current');
     }
-    window.scrollTo(0,0);
+    const restore=Number.isFinite(Number(panelScrollPositions[active]))?Number(panelScrollPositions[active]):0;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,restore)));
   }
   window.addEventListener('hashchange',showPanel);
   showPanel();
+  (()=>{let last=0;window.addEventListener('scroll',()=>{last=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop},{passive:true});new MutationObserver(()=>{if(last<120)return;requestAnimationFrame(()=>{const now=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;if(now<20)window.scrollTo(0,last)})}).observe(document.body,{childList:true,subtree:true})})();
   const day=new Date();
   const date=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
   el('date').value=date;
@@ -29,6 +34,42 @@
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'Request failed. Try again.');
     return data;
+  }
+  async function initializeCoachSharing(){
+    if(window.MW_EVOLVE_OBSERVER_PREVIEW!==true||!el('coachSharing')||document.documentElement.classList.contains('mw-native'))return;
+    const endpoint='/api/mw?route=evolve-observers';
+    function action(values){return api(endpoint,{method:'POST',body:JSON.stringify(values)});}
+    async function refresh(){
+      const {result}=await action({action:'connections'});
+      const rows=el('coachConnections');rows.replaceChildren();
+      for(const entry of result||[]){
+        const row=document.createElement('li'), remove=document.createElement('button');
+        row.append(document.createTextNode(entry.email+' · '+entry.status+' '));
+        remove.type='button';remove.textContent='Remove access';
+        remove.onclick=async()=>{
+          remove.disabled=true;
+          try{await action({action:'revoke',id:entry.id});el('coachInviteLinkLabel').hidden=true;el('coachInviteLink').value='';await refresh();el('coachSharingStatus').textContent='Access removed.';}
+          catch(err){el('coachSharingStatus').textContent=err.message;remove.disabled=false;}
+        };
+        row.append(remove);rows.append(row);
+      }
+    }
+    try{await refresh();}catch{return;}
+    el('coachSharing').hidden=false;
+    el('coachInviteForm').onsubmit=async event=>{
+      event.preventDefault();
+      const form=event.currentTarget, values=new FormData(form), button=form.querySelector('button');
+      button.disabled=true;
+      el('coachInviteLink').value='';el('coachInviteLinkLabel').hidden=true;
+      try{
+        const {result}=await action({action:'invite',email:values.get('email'),consent:values.get('consent')==='on'});
+        const url=new URL('/coach/evolve-share.html',location.origin);
+        url.hash='invite='+result;
+        el('coachInviteLink').value=url.href;el('coachInviteLinkLabel').hidden=false;
+        form.reset();el('coachSharingStatus').textContent='Invite link ready. Send it to your coach yourself.';await refresh();
+      }catch(err){el('coachSharingStatus').textContent=err.message;}
+      finally{button.disabled=false;}
+    };
   }
   function describe({reps,sets}){
     const groups=new Map();
@@ -266,11 +307,9 @@
     }catch(error){el('answer').textContent=error.message;}finally{el('ask').disabled=false;}
   };
   el('transition').onsubmit=async event=>{
-    event.preventDefault();const form=el('transition'),button=form.querySelector('button');button.disabled=true;
-    try{
-      await window.MWPathwayScreen.saveChoice(api,'independent');
-      window.MWPathwayScreen.enter('/athlete/');
-    }catch(error){el('transitionStatus').textContent=error.message;}finally{button.disabled=false;}
+    event.preventDefault();
+    // Use the same explicit pathway acknowledgment as the main dashboard.
+    window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),'external_coach');
   };
   const bridge=window.webkit?.messageHandlers?.mwSmartLogVoice;
   let recording=null;
@@ -330,6 +369,7 @@
   el('progressMonth').onchange=()=>{el('month').value=el('progressMonth').value;history().catch(error=>status(error.message));};
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
+    if(available&&pathway==='external_coach')void initializeCoachSharing();
     const coachConnected=pathway==='coach_connected';
     const evolveActive=pathway==='external_coach'||coachConnected;
     el('practiceFocus').hidden=!evolveActive;
@@ -340,7 +380,12 @@
     if(coachConnected){
       // The coach owns the plan. Evolve shows the same saved practice record,
       // context, and progression without offering a competing workout editor.
-      for(const id of ['log','transition'])el(id).closest('section').hidden=true;
+      // Keep the log panel visible when deep-linked from “Open today’s
+      // session”. The form is unavailable in a coach-owned plan, but hiding
+      // the entire section made the destination appear completely blank.
+      el('log').closest('section').hidden=false;
+      for(const id of ['transition'])el(id).closest('section').hidden=true;
+      el('log').hidden=true;
       const logNotice=document.querySelector('[data-panel=log] .locked');
       logNotice.replaceChildren();
       const explanation=document.createElement('p');

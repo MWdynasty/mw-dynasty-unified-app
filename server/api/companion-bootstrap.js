@@ -5,6 +5,7 @@ module.exports = (req,res) => {
   const {SUPABASE_URL,SUPABASE_KEY}=require('../lib/mw-auth');
   const config=companionPreview?{MW_COMPANION_PREVIEW:true,MW_SUPABASE_URL:SUPABASE_URL,MW_SUPABASE_KEY:SUPABASE_KEY}:{MW_COMPANION_PREVIEW:false};
   config.MW_COMPANION_ENABLED=companionEnabled;
+  config.MW_EVOLVE_OBSERVER_PREVIEW=require('./evolve-observers').enabled();
   let script='Object.assign(window,'+JSON.stringify(config)+');';
   // Only the two staging branch aliases have a browser policy allowing staging sign-in.
   if(companionPreview && process.env.VERCEL_URL){

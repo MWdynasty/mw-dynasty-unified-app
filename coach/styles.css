@@ -201,9 +201,10 @@ linear-gradient(145deg,#0d1a22,#030709 68%);border-right:1px solid rgba(144,169,
 }
 
 /* V11.21 interactive workspaces */
-.mw-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;font-family:inherit}
+.mw-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;font-family:inherit;overscroll-behavior:contain;touch-action:none}
 .mw-modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.76);backdrop-filter:blur(5px)}
-.mw-modal-card{position:relative;width:min(720px,96vw);max-height:88vh;overflow:auto;background:#07131d;border:1px solid #355368;border-radius:24px;padding:24px;color:#f5f8fa;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.mw-modal-card{position:relative;width:min(720px,96vw);max-height:88vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#07131d;border:1px solid #355368;border-radius:24px;padding:24px;color:#f5f8fa;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.mw-modal-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
 .mw-modal.blue .mw-modal-card{border-color:#078de1;background:#031727}.mw-modal.gold .mw-modal-card{border-color:#a88714;background:#120e02}
 .mw-modal-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px}.mw-modal-head h2{margin:4px 0 0;font-size:28px}.mw-modal-body{display:grid;gap:14px}
 .mw-modal .form{display:grid;gap:12px}.mw-modal label{display:grid;gap:7px;font-weight:700}.mw-modal input,.mw-modal select,.mw-modal textarea{width:100%;box-sizing:border-box;background:#0a1a25;color:#fff;border:1px solid #355368;border-radius:12px;padding:12px;font:inherit}.mw-modal.gold input,.mw-modal.gold select,.mw-modal.gold textarea{border-color:#806b20}.mw-modal.blue input,.mw-modal.blue select,.mw-modal.blue textarea{border-color:#087fc6}
@@ -3491,7 +3492,9 @@ img,svg,video,canvas{max-width:100%}
 .mwCoachProgressGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.mwCoachProgressCard{min-width:0;padding:16px;border:1px solid #30445a;border-radius:14px;background:linear-gradient(145deg,#122238,#0b1522)}
 .mwCoachProgressCardHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.mwCoachProgressCardHead h4{margin:0;color:#e7bd62;font-size:.9rem}.mwCoachProgressCardHead small{display:block;margin-top:5px;color:#8fa3b9}.mwCoachProgressCardHead>b{color:#bad69c;white-space:nowrap}
 .mwCoachProgressChart{display:block;width:100%;height:auto;margin-top:8px}.mwCoachProgressChart line{stroke:#2c4055;stroke-width:1}.mwCoachProgressChart path{fill:none;stroke:#e7bd62;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.mwCoachProgressChart circle{fill:#e7bd62}.mwCoachProgressChart text{fill:#99aabd;font-size:11px}.mwCoachProgressChart .mwCoachChartValue{fill:#eef3f8;font-weight:700}.mwCoachChartDirection{margin:0;color:#8fa3b9;font-size:.74rem}
+.mwCoachStrengthVisual{grid-column:1/-1;min-width:0;padding:16px;border:1px solid #30445a;border-radius:14px;background:linear-gradient(145deg,#122238,#0b1522)}.mwCoachLiftRows{display:grid;gap:15px;margin-top:18px}.mwCoachLiftRow{display:grid;grid-template-columns:145px minmax(0,1fr) 58px;gap:12px;align-items:center}.mwCoachLiftLabel b,.mwCoachLiftLabel small{display:block}.mwCoachLiftLabel b{color:#f1f5f8}.mwCoachLiftLabel small{margin-top:3px;color:#8fa3b9;font-size:.72rem}.mwCoachLiftTrack{height:14px;border-radius:99px;background:#25384b;overflow:hidden}.mwCoachLiftTrack span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#36d6a2,#e7bd62)}.mwCoachLiftRow strong{text-align:right;font-size:.85rem}.mwCoachLiftRow strong.up{color:#b8d89b}.mwCoachLiftRow strong.down{color:#f0a28e}.mwCoachLiftRow strong.flat{color:#e7c56f}
 @media(max-width:760px){.mwCoachProgressGrid{grid-template-columns:1fr}.mwCoachProgressCard{padding:13px}.mwCoachProgressTableWrap{margin-inline:-4px}.mwCoachProgressTable th,.mwCoachProgressTable td{padding:12px 10px}}
+@media(max-width:520px){.mwCoachLiftRow{grid-template-columns:116px minmax(0,1fr) 48px;gap:8px}.mwCoachStrengthVisual{padding:13px}}
 
 /* Desktop quick start: responsive reading surface, independent of mobile layout. */
 @media (min-width: 768px) {

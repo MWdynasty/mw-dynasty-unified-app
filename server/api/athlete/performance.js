@@ -12,7 +12,7 @@ const dateKey=(v)=>String(v||'').slice(0,10);
 const round=(v,d=2)=>Number(v.toFixed(d));
 
 function empty(kind){
-  return {status:'need_data',label:'Building a baseline',message:kind==='track'?'Save another matching sprint result to see how your time changed.':'Save the same lift for the same reps again to see how your strength changed.'};
+  return {status:'need_data',label:'Ready for your first result',message:kind==='track'?'Your first matching sprint will create a baseline.':'Your first matching lift and rep result will create a baseline.'};
 }
 function result(kind,group){
   if(!group||group.length<2)return empty(kind);
@@ -58,7 +58,7 @@ module.exports=async(req,res)=>{
     const speedGroup=[...sprintByMatch.values()].filter(g=>g.length>=2).sort((a,b)=>b.length-a.length)[0];
     const singleSpeed=sprintSessions.sort((a,b)=>b.session.date.localeCompare(a.session.date))[0];
     const track=speedGroup?result('track',speedGroup):empty('track');
-    if(!speedGroup&&singleSpeed)track.message='One '+singleSpeed.distance+'m sprint result saved. Save the same kind of sprint again to see your change.';
+    if(!speedGroup&&singleSpeed){track.status='baseline';track.label='Baseline recorded';track.message='Your '+singleSpeed.distance+'m training result is saved. The next matching session will show how your execution changed.';}
 
     const byLift=new Map();
     for(const r of strength||[]){
@@ -75,6 +75,7 @@ module.exports=async(req,res)=>{
     const liftGroups=[...byLift.values()].map(g=>({name:g.name,reps:g.reps,unit:g.unit,sessions:[...g.sessions.values()].map(s=>({value:s.loads.reduce((a,b)=>a+b,0)/s.loads.length,date:s.date,name:g.name,reps:g.reps,unit:g.unit}))})).filter(g=>g.sessions.length>=2).sort((a,b)=>b.sessions.length-a.sessions.length);
     const strengthGroup=liftGroups[0]?.sessions;
     const strengthInsight=strengthGroup?result('strength',strengthGroup):empty('strength');
+    if(!strengthGroup&&strength?.length){strengthInsight.status='baseline';strengthInsight.label='Baseline recorded';strengthInsight.message='Your first matching strength result is saved. Repeat the same lift and reps to see how your execution changed.';}
     return res.status(200).json({ok:true,track,strength:strengthInsight});
   }catch(e){return res.status(e.status||500).json({error:e.message||'Athlete performance could not be loaded.'})}
 };
