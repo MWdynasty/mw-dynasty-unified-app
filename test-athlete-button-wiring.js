@@ -26,6 +26,7 @@ const dupes=ids.filter((id,i)=>ids.indexOf(id)!==i);
 assert.deepStrictEqual([...new Set(dupes)],[],'Duplicate static button IDs are not allowed');
 
 const genericFamilies=[
+  'data-mw-benchmark-submit',
   'data-open','data-open-settings','data-v','data-delete-cancel','data-delete-confirm','data-practice-coach','data-submit-checkin',
   'data-athlete-search-open','data-coach-thread','data-mw-notification','data-resume-strength',
   'data-sday','data-adjust-strength','data-feel','data-session','data-finish-previous','data-q','data-mw-target','data-rest-toggle','data-rest-reset','data-practice-adjust','data-mw-development'
@@ -70,6 +71,8 @@ assert(html.includes("querySelectorAll('[data-sday]')"),'Strength quick-check bu
 assert(html.includes("querySelectorAll('[data-resume-strength]')"),'Strength resume button wiring missing');
 assert(html.includes("querySelectorAll('[data-mw-notification]')"),'Notification row button wiring missing');
 assert(html.includes("querySelectorAll('[data-athlete-search-open]')"),'Athlete search result button wiring missing');
+
+assert(html.includes("form.addEventListener('submit',async function(event)"),'Benchmark form submit handler missing');
 
 const inlineCalls=[...html.matchAll(/onclick\s*=\s*["']([^"']+)["']/gi)]
   .flatMap(m=>[...m[1].matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map(x=>x[1]))
