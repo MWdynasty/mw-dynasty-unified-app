@@ -120,7 +120,7 @@
       var practiceTitle=practiceSection.querySelector('.mwProgressTitle');if(practiceTitle)practiceTitle.remove();
       archive.appendChild(practiceSection);
     }
-    var legacy=[view.querySelector('.mwProgressPulseCard'),view.querySelector('.mwProgressMilestones'),view.querySelector('.mwProgressHero'),view.querySelector('.mwProgressStats'),view.querySelector('.mwDevelopmentGuide'),view.querySelector('.mwVelocityInsights')].concat(Array.from(view.querySelectorAll('.mwProgressSection')));
+    var legacy=[view.querySelector('.mwProgressPulseCard'),view.querySelector('.mwProgressMilestones'),view.querySelector('.mwProgressHero'),view.querySelector('.mwProgressStats'),view.querySelector('.mwDevelopmentGuide'),view.querySelector('.mwVelocityInsights'),view.querySelector('.mwKidAction'),view.querySelector('.mwKidDetails')].concat(Array.from(view.querySelectorAll('.mwProgressSection')));
     var hiddenLegacy=node('div');hiddenLegacy.className='mwpi-legacy-data';hiddenLegacy.style.display='none';hiddenLegacy.setAttribute('aria-hidden','true');
     legacy.filter(function(item){return item&&item!==practiceSection}).forEach(function(item){hiddenLegacy.appendChild(item)});
     view.appendChild(hiddenLegacy);
@@ -324,9 +324,9 @@
       var pct=Math.round(latestTarget.on/latestTarget.total*100),bar=node('div',null,'mwpi-glance-bar');bar.innerHTML='<span style="width:'+pct+'%"></span>';glance.appendChild(node('div','Target pace hit · '+pct+'%','mwpi-panel-title'));glance.appendChild(bar);
       var dots=node('div',null,'mwpi-glance-dots');for(var di=0;di<latestTarget.total;di++){var dot=node('i',di<latestTarget.on?'✓':'!');dot.style.background=di<latestTarget.on?'#35d6a2':'#e7a36b';dots.appendChild(dot)}glance.appendChild(node('div',latestTarget.on+' of '+latestTarget.total+' reps on target','mwpi-chart-note'));glance.appendChild(dots);
     }else{glance.appendChild(node('p','Complete a workout with a pace goal to see your rep-by-rep visual.','mwpi-chart-note'))}
-    content.appendChild(glance);
+    content.insertBefore(glance,content.firstChild);
     var journey=node('section',null,'mwpi-panel mwpi-journey-visual');
-    var savedWeeks=Math.max(0,Math.min(41,Number(consistency.program_weeks||0)));journey.innerHTML='<strong class="mwpi-panel-title">YOUR TRAINING JOURNEY</strong><b style="display:block;font-size:22px;margin-top:5px">Week '+savedWeeks+' of 41</b><small style="display:block;color:#afbecd;margin:4px 0 9px">Your latest saved training week</small><div class="mwpi-week-track"><span class="mwpi-week-fill" style="width:'+Math.max(2,savedWeeks/41*100)+'%"></span></div>';content.appendChild(journey);
+    var savedWeeks=Math.max(0,Math.min(41,Number(consistency.program_weeks||0)));journey.innerHTML='<strong class="mwpi-panel-title">YOUR TRAINING JOURNEY</strong><b style="display:block;font-size:22px;margin-top:5px">Week '+savedWeeks+' of 41</b><small style="display:block;color:#afbecd;margin:4px 0 9px">Your latest saved training week</small><div class="mwpi-week-track"><span class="mwpi-week-fill" style="width:'+Math.max(2,savedWeeks/41*100)+'%"></span></div>';glance.insertAdjacentElement('afterend',journey);
     var liftGroups=new Map();
     strength.forEach(function(row){
       var value=Number(row.estimated_1rm),d=dateOf(row);if(!d||!Number.isFinite(value)||value<=0)return;
