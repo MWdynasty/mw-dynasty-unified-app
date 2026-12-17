@@ -7,6 +7,7 @@ function mount(){
  var progress=document.getElementById('progress');
  var guidance=document.getElementById('mw-return-guidance-launcher');
  if(!home||!progress||!guidance)return false;
+ if(progress){document.getElementById('mw-adaptive-tools')?.remove();return true;}
  var section=document.getElementById('mw-adaptive-tools');
  if(!section){
   section=document.createElement('section');section.id='mw-adaptive-tools';

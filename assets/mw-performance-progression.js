@@ -197,7 +197,7 @@
     var section=node('section',null,'mwpi-event-progressions');
     section.appendChild(node('h3','SPRINT EVENT PROGRESSION'));
     section.appendChild(node('p','Each event is charted separately from its dated saved results.','mwpi-chart-note'));
-    if(!groups.size){section.appendChild(node('p','No sprint benchmark results saved yet. Add a meet or test result to see a visual trend.','mwpi-empty'));parent.appendChild(section);return}
+    if(!groups.size)return;
     [...groups.values()].sort(function(a,b){
       var order={'100m':1,'200m':2,'400m':3};return (order[a.event.toLowerCase()]||99)-(order[b.event.toLowerCase()]||99)||a.event.localeCompare(b.event)
     }).forEach(function(group){
@@ -292,14 +292,8 @@
     var stats=node('div',null,'mwProgressStats');
     [[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']].forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
     content.appendChild(stats);
-    var programSummary=node('div',null,'mwProgressProgramSummary');
-    programSummary.appendChild(node('p',Number(consistency.completed_workouts||0)+' workouts completed · '+Number(consistency.program_weeks||0)+' of 41 program weeks saved.'));
-    var historyButton=node('button','SEE SAVED WORKOUTS');historyButton.type='button';historyButton.addEventListener('click',function(){var archive=document.querySelector('#progress .mwpi-archive');if(archive){archive.open=true;archive.scrollIntoView({behavior:'smooth',block:'start'})}});
-    programSummary.appendChild(historyButton);content.appendChild(programSummary);
     renderDataStatus(content,sprint,strength);
-    renderJourney(content,sprint.concat(strength));
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
-    renderPersonalRecords(content,personalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
     renderEventProgressions(content,personalRecords.filter(function(row){return row.verified===true||row.record_status==='self_reported'}));
     renderStartsAccelerationProgressions(content,sprint);
