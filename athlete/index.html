@@ -2274,7 +2274,13 @@ window.addEventListener('scroll',function(){const active=document.querySelector(
 function openView(id,pushHistory=false){
   if(window.mwSharedAthleteView){
     const destination={home:'home',workouts:'log',progress:'progress'}[id];
-    if(destination){location.assign('/athlete/companion#'+destination);return;}
+    if(destination){
+      if(location.pathname==='/athlete/companion'||location.pathname==='/athlete/companion.html'){
+        const next='#'+destination;
+        if(location.hash!==next){history.pushState({...(history.state||{}),mwView:id},'',next);window.dispatchEvent(new HashChangeEvent('hashchange'))}
+      }else location.assign('/athlete/companion#'+destination);
+      return;
+    }
   }
   if(id!=='coach')window.mwStopAthleteVoice?.();
   window.mwCloseAthleteHomeMenu?.();
