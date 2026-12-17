@@ -1588,7 +1588,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
       <h1>Today’s training</h1>
       <p>Welcome back, <span id="homeName">Athlete</span>.</p>
       <div class="mwPerformanceHeroActions">
-        <button class="mwTodayStart" data-open="workouts"><span id="mwHomeTrainLabel">Open training</span> <span aria-hidden="true">→</span></button>
+        <button class="mwTodayStart" data-open="workouts" onclick="openView('workouts',true)"><span id="mwHomeTrainLabel">Open training</span> <span aria-hidden="true">→</span></button>
         <button class="mwPerformanceGhost" type="button" data-open="progress">View progression</button>
       </div>
     </div>
@@ -1605,7 +1605,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
     <section class="mwTodayPanel">
       <div class="mwPanelHead"><div><h2>Today’s focus</h2></div></div>
       <div class="mwTodayStatus"><strong>TODAY’S PLAN IS READY</strong><span>Open your session to see your track and strength work, then save what you complete.</span></div>
-      <button class="mwTodayStart" data-open="workouts">Open today’s session <span aria-hidden="true">→</span></button>
+      <button class="mwTodayStart" data-open="workouts" onclick="openView('workouts',true)">Open today’s session <span aria-hidden="true">→</span></button>
     </section>
   </div>
 </div></section>
@@ -1723,7 +1723,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 <details class="card trainAccordion" id="todayTrackCard" open>
 <summary class="cardHead"><span>TODAY'S TRACK WORKOUT</span><span id="unlockBadge" class="smalllink">TODAY</span></summary>
 <div id="todayTrackDetails"><div class="muted">Loading today’s track workout…</div></div>
-<button type="button" id="mwPracticeLaunch" class="mwPracticeLaunch">▶ START PRACTICE MODE</button>
+      <button type="button" id="mwPracticeLaunch" class="mwPracticeLaunch">▶ START PRACTICE MODE</button>
 <div class="performanceHint" id="performanceHint">Finish today’s workout in Practice Mode.</div>
 <details class="trainAccordion trackStatusAccordion"><summary>WORKOUT STATUS &amp; CHECK-IN</summary>
 <p class="muted" id="completionRepHint" style="display:none"></p>
@@ -2265,9 +2265,12 @@ function openView(id,pushHistory=false){
   const homeLocked=id==='home';
   document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.v===id));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));
+  const destinationView=document.getElementById(id);
+  if(destinationView){destinationView.hidden=false;destinationView.removeAttribute('aria-hidden');}
   // Set the viewport lock only after the destination view becomes active.
   // This also repairs the initial sign-in -> evaluation transition on iOS.
   mwSetHomeScrollLock(homeLocked);
+  if(!homeLocked){window.scrollTo(0,0);}
   if(id==='entry'){
     document.body.style.removeProperty('overflow');
     document.documentElement.style.removeProperty('overflow');
