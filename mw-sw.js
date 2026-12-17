@@ -1,4 +1,4 @@
-const CACHE='mw-dynasty-shell-v24-approved-benchmarks';
+const CACHE='mw-dynasty-shell-v25-scroll-fix';
 const CORE=[
   '/',
   '/athlete/',
