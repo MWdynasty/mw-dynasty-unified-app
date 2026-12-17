@@ -1893,6 +1893,7 @@ async function athleteDetail(athleteId){
       // Keep the profile visual-first: remove redundant setup/admin blocks and group the useful records.
       const headingOf=node=>(node.querySelector('h3')?.textContent||'').trim();
       const drop=['Athlete Goal','Membership Responsibility','Assessment Weight-Room Maximums','Coach-Assigned Training Check-Ins'];
+      detailRoot.querySelector('.panel-grid')?.remove();
       Array.from(detailRoot.children).forEach(child=>{if(child!==primary&&drop.includes(headingOf(child)))child.remove();});
       const groups=[
         ['Training history',['Performance Intelligence','Coach Program Workout Results','PRs & Time Trials']],
