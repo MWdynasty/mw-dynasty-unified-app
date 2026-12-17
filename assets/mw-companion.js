@@ -377,7 +377,12 @@
     if(coachConnected){
       // The coach owns the plan. Evolve shows the same saved practice record,
       // context, and progression without offering a competing workout editor.
-      for(const id of ['log','transition'])el(id).closest('section').hidden=true;
+      // Keep the log panel visible when deep-linked from “Open today’s
+      // session”. The form is unavailable in a coach-owned plan, but hiding
+      // the entire section made the destination appear completely blank.
+      el('log').closest('section').hidden=false;
+      for(const id of ['transition'])el(id).closest('section').hidden=true;
+      el('log').hidden=true;
       const logNotice=document.querySelector('[data-panel=log] .locked');
       logNotice.replaceChildren();
       const explanation=document.createElement('p');
