@@ -197,9 +197,7 @@
     var section=node('section',null,'mwpi-event-progressions');
     section.appendChild(node('h3','SPRINT EVENT PROGRESSION'));
     section.appendChild(node('p','Each event is charted separately from its dated saved results.','mwpi-chart-note'));
-    ['100m','200m','400m'].forEach(function(event){
-      var key=event.toLowerCase();if(!groups.has(key))groups.set(key,{event:event,days:new Map()});
-    });
+    if(!groups.size){section.appendChild(node('p','No sprint benchmark results saved yet. Add a meet or test result to see a visual trend.','mwpi-empty'));parent.appendChild(section);return}
     [...groups.values()].sort(function(a,b){
       var order={'100m':1,'200m':2,'400m':3};return (order[a.event.toLowerCase()]||99)-(order[b.event.toLowerCase()]||99)||a.event.localeCompare(b.event)
     }).forEach(function(group){
@@ -217,10 +215,10 @@
     (rows||[]).filter(function(row){return row.speed_test_eligible===true&&row.intent_group==='acceleration'&&Number(row.distance_m)>0&&Number(row.distance_m)<=60}).forEach(function(row){
       var distance=Number(row.distance_m),list=groups.get(distance)||[];list.push(row);groups.set(distance,list);
     });
-    if(!groups.size)groups.set(30,[]);
     var section=node('section',null,'mwpi-acceleration-progressions');
     section.appendChild(node('h3','STARTS & ACCELERATION'));
     section.appendChild(node('p','Short-distance splits are charted separately from 100m, 200m, and 400m event results.','mwpi-chart-note'));
+    if(!groups.size){section.appendChild(node('p','No starts or acceleration results saved yet.','mwpi-empty'));parent.appendChild(section);return}
     [...groups.entries()].sort(function(a,b){return a[0]-b[0]}).forEach(function(pair){
       var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';panel.appendChild(node('strong','Starts & Acceleration · '+pair[0]+'m','mwpi-panel-title'));
       var points=sessionPoints(pair[1],function(){return true}).map(function(point){return {...point,key:dayKey(point.date)}});
@@ -300,7 +298,6 @@
     programSummary.appendChild(historyButton);content.appendChild(programSummary);
     renderDataStatus(content,sprint,strength);
     renderJourney(content,sprint.concat(strength));
-    renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
     renderPersonalRecords(content,personalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
