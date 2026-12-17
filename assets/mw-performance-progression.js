@@ -143,17 +143,22 @@
     var section=node('section');section.id='mw-performance-progression';section.setAttribute('aria-labelledby','mwpi-title');
     section.appendChild(node('h2','Your Progress'));section.querySelector('h2').id='mwpi-title';
     section.appendChild(node('p','See your workouts, best times, and lifts over time.','mwpi-sub'));
-    section.appendChild(node('p','Read the chart from left to right: each dot shows one week or month.','mwpi-selector-help'));
     var content=node('div','Loading your saved results…');content.id='mwpi-content';section.appendChild(content);
-    var archive=node('details',null,'mwpi-archive');archive.appendChild(node('summary','Older training details'));
+    var archive=node('details',null,'mwpi-archive');archive.appendChild(node('summary','Saved practice and weekly details'));
     var practiceSection=view.querySelector('#mwPracticeProgressResults')?.closest('.mwProgressSection');
     if(practiceSection){
       var practiceTitle=practiceSection.querySelector('.mwProgressTitle');if(practiceTitle)practiceTitle.remove();
       archive.appendChild(practiceSection);
     }
+    var weekly=view.querySelector('#progressChecklist')?.closest('.mwProgressSection');
+    if(weekly)archive.appendChild(weekly);
+    var strengthStats=view.querySelector('.mwStrengthProgressStats');
+    if(strengthStats){var strengthDetails=node('section',null,'mwpi-panel');strengthDetails.appendChild(node('strong','Strength session details'));strengthDetails.appendChild(strengthStats);archive.appendChild(strengthDetails)}
     var legacy=[view.querySelector('.mwProgressHero'),view.querySelector('.mwProgressStats'),view.querySelector('.mwDevelopmentGuide'),view.querySelector('.mwVelocityInsights')].concat(Array.from(view.querySelectorAll('.mwProgressSection')));
     var hiddenLegacy=node('div');hiddenLegacy.className='mwpi-legacy-data';hiddenLegacy.style.display='none';hiddenLegacy.setAttribute('aria-hidden','true');
     legacy.filter(function(item){return item&&item!==practiceSection}).forEach(function(item){hiddenLegacy.appendChild(item)});
+    var oldDetails=view.querySelector('.mwKidDetails');if(oldDetails)hiddenLegacy.appendChild(oldDetails);
+    var duplicateWorkoutButton=view.querySelector('#mwProgressGoTrain');if(duplicateWorkoutButton)hiddenLegacy.appendChild(duplicateWorkoutButton);
     view.appendChild(hiddenLegacy);
     section.appendChild(archive);
     var header=view.querySelector('.top');
@@ -448,58 +453,16 @@
     renderResponseSummary(content,sprint,strength);
     var overview=content,history=node('details',null,'mwpi-more');
     history.appendChild(node('summary','Explore detailed history'));content.appendChild(history);content=history;content.appendChild(programSummary);
-    renderDataStatus(content,sprint,strength);
-    renderStrengthMaxHistory(content,data.strength_max_history,data.strength_max_history_unavailable===true);
+    var guide=node('p','Read the chart from left to right: each dot shows one week or month. For sprint times, a lower number means you ran faster. Compare the same event or lift to see change.','mwpi-selector-help');
+    content.appendChild(guide);content.appendChild(programSummary);
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
     renderPersonalRecords(content,personalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
     renderEventProgressions(content,personalRecords.filter(function(row){return row.verified===true||row.record_status==='self_reported'}));
     renderStartsAccelerationProgressions(content,sprint);
-    var eligible=sprint.filter(function(row){return row.speed_test_eligible===true});
-    var speedGroups=new Map();
-    eligible.forEach(function(row){var key=Number(row.distance_m)+'|'+row.intent_group;if(!speedGroups.has(key))speedGroups.set(key,[]);speedGroups.get(key).push(row)});
-    var speedSeries=[...speedGroups.entries()].map(function(pair){return {key:pair[0],points:sessionPoints(pair[1],function(){return true})}}).filter(function(x){return x.points.length}).sort(function(a,b){return b.points.at(-1).date-a.points.at(-1).date});
-    var speedCard;
-    if(!speedSeries.length)speedCard={value:'No sprint saved yet',question:'Sprint',detail:'Save a sprint result to see your progress.'};
-    else if(speedSeries[0].points.length<2)speedCard={value:'First sprint saved',question:'Sprint',detail:'Run the same distance again to compare.'};
-    else{
-      var speedPoints=speedSeries[0].points,previousSpeed=speedPoints.at(-2).value,lastSpeed=speedPoints.at(-1).value,change=previousSpeed-lastSpeed;
-      speedCard={value:change>0?number(change,2)+' sec faster':change<0?number(Math.abs(change),2)+' sec slower':'Same time',question:'Sprint',detail:'Compared with your last matching sprint.'};
-    }
-    var targetSessions=new Map();
-    sprint.forEach(function(row){
-      if(!row.pace_status)return;var d=dateOf(row);if(!d)return;
-      var id=[row.workout_cycle_id||'',row.workout_key||'',row.program_week||'',row.program_day||'',dayKey(d),row.intent_group||'',row.distance_m||''].join('|');
-      var item=targetSessions.get(id)||{date:d,total:0,on:0,type:row.intent_group,distance:row.distance_m};
-      item.total++;if(row.pace_status==='on_pace')item.on++;targetSessions.set(id,item);
-    });
-    var latestTarget=[...targetSessions.values()].sort(function(a,b){return b.date-a.date})[0];
-    var targetCard=latestTarget?{value:latestTarget.on+' of '+latestTarget.total+' runs',question:'Practice',detail:'You hit your goal in your last workout.'}:{value:'No goal runs saved yet',question:'Practice',detail:'Save a workout with a goal to see it here.'};
-    var liftGroups=new Map();
-    strength.forEach(function(row){
-      var value=Number(row.estimated_1rm),d=dateOf(row);if(!d||!Number.isFinite(value)||value<=0)return;
-      var group=row.exercise+'|'+row.unit;if(!liftGroups.has(group))liftGroups.set(group,new Map());
-      var sessionId=[row.training_cycle_key||'',row.program_week||'',row.program_day||'',dayKey(d)].join('|'),sessions=liftGroups.get(group),old=sessions.get(sessionId);
-      if(!old||value>old.value)sessions.set(sessionId,{value:value,date:d,row:row});
-    });
-    var liftSeries=[...liftGroups.entries()].map(function(pair){return {name:pair[0],points:[...pair[1].values()].sort(function(a,b){return a.date-b.date})}}).filter(function(x){return x.points.length}).sort(function(a,b){return b.points.at(-1).date-a.points.at(-1).date});
-    var strengthCard;
-    if(!liftSeries.length)strengthCard={value:'No lift saved yet',question:'Strength',detail:'Save a lift to start tracking it.'};
-    else if(liftSeries[0].points.length<2)strengthCard={value:'First lift saved',question:'Strength',detail:'Do this lift again to compare.'};
-    else{
-      var liftPoints=liftSeries[0].points,previousLift=liftPoints.at(-2).value,lastLift=liftPoints.at(-1).value,liftChange=lastLift-previousLift,liftUnit=liftPoints.at(-1).row.unit;
-      strengthCard={value:liftChange>0?'+'+number(liftChange,1)+' '+liftUnit:liftChange<0?number(Math.abs(liftChange),1)+' '+liftUnit+' lower':'Same estimate',question:'Strength',detail:'Compared with your last '+liftSeries[0].name.split('|')[0]+'.'};
-    }
-    var cards=node('div',null,'mwpi-grid');
-    [speedCard,targetCard,strengthCard].forEach(function(item){var c=node('div',null,'mwpi-card');c.appendChild(node('small',item.question));c.appendChild(node('strong',item.value,'mwpi-answer-value'));c.appendChild(node('span',item.detail,'mwpi-answer-detail'));cards.appendChild(c)});
-    content.appendChild(cards);
-    var how=node('details',null,'mwpi-help');
-    how.appendChild(node('summary','How to read this'));
-    var tips=node('ul',null,'mwpi-tips');
-    ['For sprint times, a lower number means you ran faster.','We compare the same sprint and distance.','Each dot in the charts is one saved workout.'].forEach(function(text){tips.appendChild(node('li',text))});
-    how.appendChild(tips);content.appendChild(how);
-    var more=node('details',null,'mwpi-more');more.appendChild(node('summary','See all results'));
-    var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);more.appendChild(results);content.appendChild(more);
+    var sessionDetails=node('details',null,'mwpi-help');sessionDetails.appendChild(node('summary','Practice and lift session trends'));
+    var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);sessionDetails.appendChild(results);content.appendChild(sessionDetails);
+    var archive=document.querySelector('#progress .mwpi-archive');if(archive)content.appendChild(archive);
     renderBenchmarkEntry(overview);
   }
   function renderJourney(parent,rows){
