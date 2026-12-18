@@ -384,7 +384,7 @@
     }
     parent.appendChild(section);
   }
-  function renderResponseSummary(parent,sprint,strength,strengthMax){
+  function renderResponseSummary(parent,sprint,strength,strengthMax,consistency){
     var sessions=new Map(),workloads=new Set();
     sprint.forEach(function(row){
       var d=dateOf(row);if(!d)return;
@@ -398,7 +398,10 @@
     var points=[...sessions.values()].sort(function(a,b){return a.date-b.date}).slice(-6).map(function(g){return Math.round(100*g.hit/g.total)});
     var latest=points.at(-1),previous=points.at(-2),change=points.length>=2?latest-previous:null;
     var trend=change===null?'Building baseline':change<0?'Declining':change>0?'Improving':'Holding steady';
+    var missed=Number(consistency?.missed_workouts||0),incomplete=Number(consistency?.incomplete_workouts||0),attendanceIssues=missed+incomplete;
     var status=change===null?'BUILDING BASELINE':change<=-6?'NEEDS ATTENTION':change<0?'WATCH':'ON TRACK';
+    if(missed>=2||attendanceIssues>=3)status='NEEDS ATTENTION';
+    else if(attendanceIssues>0&&status==='ON TRACK')status='WATCH';
     var strengthEvidence=Array.isArray(strength)?strength.slice():[];
     (Array.isArray(strengthMax)?strengthMax:[]).forEach(function(row){
       var d=dateOf(row);if(!d)return;
@@ -419,6 +422,7 @@
     box.appendChild(node('strong',status,'mwpi-response-status'));
     var responseCopy=change===null?'Save matching target-pace sessions to see your response over time.':change<0?'Your recent target execution is below your previous session.':change>0?'Your recent target execution improved from your previous session.':'Your recent target execution is holding steady.';
     if(strengthReady)responseCopy+=' Strength records are being tracked; '+(strengthComparable?'compare the next recorded lift to measure change.':'the current lift is your baseline until another record is saved.');
+    if(attendanceIssues)responseCopy+=' The report includes '+missed+' missed and '+incomplete+' incomplete session'+(attendanceIssues===1?'':'s')+' in the athlete record.';
     box.appendChild(node('p',responseCopy,'mwpi-response-copy'));
     var grid=node('div',null,'mwpi-response-grid'),left=node('div'),right=node('div',null,'mwpi-response-facts');
     left.appendChild(node('div','TARGET PACE','mwpi-response-label'));
@@ -431,7 +435,7 @@
       line.setAttribute('points',points.map(function(v,i){return (5+i*170/(points.length-1))+','+(46-v*.40)}).join(' '));
       line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','3');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);left.appendChild(svg);
     }
-    [['Workload',workloads.size+' session'+(workloads.size===1?'':'s')],['Strength',strengthTrend],['Confidence',points.length>=3?'High':points.length===2?'Limited':'Building']].forEach(function(pair){
+    [['Workload',workloads.size+' session'+(workloads.size===1?'':'s')],['Missed',String(missed)],['Incomplete',String(incomplete)],['Strength',strengthTrend],['Confidence',points.length>=3?'High':points.length===2?'Limited':'Building']].forEach(function(pair){
       var row=node('div',null,'mwpi-response-fact');row.appendChild(node('span',pair[0]));row.appendChild(node('strong',pair[1]));right.appendChild(row);
     });
     grid.appendChild(left);grid.appendChild(right);box.appendChild(grid);
@@ -451,7 +455,7 @@
     [[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']].forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
     content.appendChild(stats);
     var programSummary=node('div',null,'mwProgressProgramSummary');
-    programSummary.appendChild(node('p',Number(consistency.completed_workouts||0)+' workouts completed · '+Number(consistency.program_weeks||0)+' of 41 program weeks saved.'));
+    programSummary.appendChild(node('p',Number(consistency.completed_workouts||0)+' workouts completed · '+Number(consistency.missed_workouts||0)+' missed · '+Number(consistency.incomplete_workouts||0)+' incomplete · '+Number(consistency.program_weeks||0)+' of 41 program weeks saved.'));
     var historyButton=node('button','SEE SAVED WORKOUTS');historyButton.type='button';historyButton.addEventListener('click',function(){var archive=document.querySelector('#progress .mwpi-archive');if(archive){archive.open=true;archive.scrollIntoView({behavior:'smooth',block:'start'})}});
     programSummary.appendChild(historyButton);
     renderCompactLifts(content,data.strength_max_history,data.strength_max_history_unavailable===true);
@@ -461,7 +465,7 @@
     var startsRows=sprint.filter(function(row){return row.speed_test_eligible===true&&row.intent_group==='acceleration'&&Number(row.distance_m)>0&&Number(row.distance_m)<=60&&Number(row.time_seconds)>0});
     starts.appendChild(node('p',startsRows.length?startsRows.length+' saved acceleration result'+(startsRows.length===1?'':'s')+'.':'No starts or acceleration results saved yet.'));
     content.appendChild(starts);
-    renderResponseSummary(content,sprint,strength,data.strength_max_history);
+    renderResponseSummary(content,sprint,strength,data.strength_max_history,consistency);
     var overview=content,history=node('details',null,'mwpi-more');
     history.appendChild(node('summary','Explore detailed history'));content.appendChild(history);content=history;content.appendChild(programSummary);
     var guide=node('p','Read the chart from left to right: each dot shows one week or month. For sprint times, a lower number means you ran faster. Compare the same event or lift to see change.','mwpi-selector-help');
