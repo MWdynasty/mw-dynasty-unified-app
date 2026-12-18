@@ -4058,7 +4058,10 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     // A connected athlete keeps access to MW Evolve as a coach-linked development view.
     // It never changes the coach’s program or turns their workout into an athlete self-log.
     const coachEvolve=hasAthlete && window.mwCoachConnected===true && window.mwCompanionAvailable;
-    const canChoose=hasAthlete && window.mwCompanionAvailable && window.mwCompanionCanEnroll===true;
+    // Keep the Evolve doorway visible for independent athletes whenever the
+    // pathway service is available. The server still performs the final
+    // membership/Smart Entry validation when the athlete confirms the switch.
+    const canChoose=hasAthlete && window.mwCompanionAvailable && !companion && !coachEvolve;
     const canSwitch=canChoose || (hasAthlete && companion && window.mwCompanionAvailable) || coachEvolve;
     document.getElementById('profileTrainingMode').hidden=!canSwitch;
     document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':coachEvolve?'MW Velocity + MW Evolve':'MW Velocity';
