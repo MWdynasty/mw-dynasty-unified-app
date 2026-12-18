@@ -5594,6 +5594,34 @@ main.app > section.view.mw-native-hidden{display:none!important;visibility:hidde
 </style><script>
 /* Explicit native tab isolation for WebViews that retain stale active styles. */
 (function(){
+  /* A cached native shell can restore a four-item nav. Always restore the
+     performance/progression destination for the MW Velocity athlete shell. */
+  function ensurePerformanceTab(){
+    var nav=document.querySelector('main.app > nav.nav')||document.querySelector('nav.nav');
+    if(!nav)return;
+    var button=nav.querySelector('button[data-v="progress"]');
+    if(!button){
+      button=document.createElement('button');
+      button.type='button';
+      button.dataset.v='progress';
+      button.setAttribute('aria-label','Progression');
+      button.innerHTML='<b class="mwNavArt mwNavProgram" aria-hidden="true"></b><span>Progression</span>';
+      var profile=nav.querySelector('button[data-v="athlete"]');
+      nav.insertBefore(button,profile||null);
+    }
+    button.hidden=false;
+    button.classList.remove('mw-native-hidden');
+    button.style.removeProperty('display');
+    button.style.removeProperty('visibility');
+  }
+  function schedulePerformanceTab(){
+    ensurePerformanceTab();
+    requestAnimationFrame(ensurePerformanceTab);
+    setTimeout(ensurePerformanceTab,250);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedulePerformanceTab,{once:true});
+  else schedulePerformanceTab();
+  window.addEventListener('pageshow',schedulePerformanceTab);
   function isolate(id){
     var views=document.querySelectorAll('main.app > section.view');
     views.forEach(function(view){var on=view.id===id;view.classList.toggle('active',on);view.classList.toggle('mw-native-hidden',!on);view.setAttribute('aria-hidden',on?'false':'true');});
