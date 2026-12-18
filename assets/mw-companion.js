@@ -202,8 +202,7 @@
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
       const sorted=[...entries].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-      el('evolveProgressOverview').innerHTML=window.MWSharedProgression.overview(window.MWSharedProgression.evolve(evidence,sorted));
-      renderProgressCharts(evidence);
+      // Progression is rendered exclusively by mw-performance-progression.js.
       el('progress').textContent=evidence.fastestRecorded.map(result=>{
         const label=result.label.split(' · ').filter(part=>!part.startsWith('unknown')).join(' · ');
         return label+' · Best '+result.seconds+' s on '+result.date;
