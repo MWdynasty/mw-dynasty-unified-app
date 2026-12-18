@@ -17,6 +17,8 @@ declare
   v_scheduled integer := 0;
   v_week_missed integer := 0;
   v_week_incomplete integer := 0;
+  v_last_activity date;
+  v_days_since integer := 0;
   v_weeks integer := 0;
 begin
   if v_uid is null then
@@ -152,6 +154,18 @@ begin
     $sql$ into v_completed, v_missed, v_incomplete, v_scheduled, v_week_missed, v_week_incomplete, v_weeks;
   end if;
 
+  if pg_catalog.to_regclass('public.workout_completions') is not null then
+    execute $sql$
+      select max(scheduled_date)::date
+      from public.workout_completions
+      where athlete_id = $1
+        and lower(coalesce(completion_status,'')) in ('completed','incomplete','started','partial')
+    $sql$ into v_last_activity using v_athlete;
+  end if;
+  if v_last_activity is not null then
+    v_days_since := greatest(0, current_date - v_last_activity);
+  end if;
+
   return jsonb_build_object(
     'status', 'ok',
     'current_week', v_week,
@@ -164,6 +178,8 @@ begin
       'scheduled_workouts', coalesce(v_scheduled, 0),
       'weekly_missed_workouts', coalesce(v_week_missed, 0),
       'weekly_incomplete_workouts', coalesce(v_week_incomplete, 0),
+      'last_activity_date', v_last_activity,
+      'days_since_activity', coalesce(v_days_since, 0),
       'program_weeks', coalesce(v_weeks, 0)
     )
   );
