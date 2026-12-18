@@ -454,7 +454,7 @@
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
     var consistency=data.consistency||{};
     renderSessionOverview(content,sprint);
-    renderJourney(content,sprint.concat(strength));
+    renderJourney(content,sprint.concat(strength),consistency);
     var stats=node('div',null,'mwProgressStats');
     [[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']].forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
     content.appendChild(stats);
@@ -484,11 +484,11 @@
     var archive=document.querySelector('#progress .mwpi-archive');if(archive)content.appendChild(archive);
     renderBenchmarkEntry(overview);
   }
-  function renderJourney(parent,rows){
+  function renderJourney(parent,rows,consistency){
     var journey=node('section',null,'mwpi-journey');
     journey.appendChild(node('h3','Your training journey','mwpi-journey-title'));
     var weeks=rows.map(function(row){return Number(row.program_week)}).filter(function(value){return value>0});
-    var week=weeks.length?Math.max.apply(null,weeks):0;
+    var week=Math.max(weeks.length?Math.max.apply(null,weeks):0,Number(consistency?.program_weeks||0));
     if(week){
       journey.appendChild(node('strong','Week '+week+' of 41','mwpi-journey-week'));
       journey.appendChild(node('p','This is the furthest program week represented in your saved training history.','mwpi-journey-note'));
