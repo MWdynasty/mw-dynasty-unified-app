@@ -127,13 +127,15 @@
     view.appendChild(hiddenLegacy);
     var header=view.querySelector('.top');
     if(header)header.insertAdjacentElement('afterend',section);else view.insertBefore(section,view.firstChild);
+    var loading=false;
     var load=function(attempt){
+      if(loading)return;
       var s=session();
       if(!s||!s.access_token){
         if(attempt<20){content.textContent='Loading your saved performances…';setTimeout(function(){load(attempt+1)},400);return}
         content.textContent='Your saved progression will appear here when your athlete session is ready. Reopen Progression to try again.';return
       }
-      content.textContent='Loading your saved performances…';
+      loading=true;content.textContent='Loading your saved performances…';
       fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
         .then(async function(data){
@@ -142,13 +144,13 @@
             var history=await response.json();if(!response.ok)throw Error(history.message||'Strength history unavailable');
             render({...data,strength_max_history:Array.isArray(history?.strength_max_history)?history.strength_max_history:[],personal_records:Array.isArray(history?.personal_records)?history.personal_records:[]});
           }catch(error){render({...data,strength_max_history:[],strength_max_history_unavailable:true})}
-        }).catch(function(error){content.textContent='Progression unavailable right now: '+error.message});
+        }).catch(function(error){content.textContent='Progression unavailable right now: '+error.message}).finally(function(){loading=false});
     };
     window.MW_REFRESH_PERFORMANCE_PROGRESSION=function(){load(0)};
-    window.addEventListener('mw:today-session-ready',function(){window.MW_REFRESH_PERFORMANCE_PROGRESSION?.()});
+    window.addEventListener('mw:today-session-ready',function(){if(document.getElementById('progress')?.classList.contains('active'))window.MW_REFRESH_PERFORMANCE_PROGRESSION?.()});
     window.addEventListener('mw:sync',function(event){
       var detail=event&&event.detail||{};
-      if(detail.source==='program') window.MW_REFRESH_PERFORMANCE_PROGRESSION?.();
+      if(detail.source==='program'&&document.getElementById('progress')?.classList.contains('active')) window.MW_REFRESH_PERFORMANCE_PROGRESSION?.();
     });
     load(0);
     return true;
@@ -315,6 +317,8 @@
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
     var preservedScroll=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;
+    var previousHeight=content.getBoundingClientRect().height;
+    if(previousHeight>0)content.style.minHeight=Math.ceil(previousHeight)+'px';
     while(content.firstChild)content.removeChild(content.firstChild);
     if(data.status==='no_profile'){content.appendChild(node('p','Finish your athlete profile to start tracking progression.','mwpi-empty'));return}
     var sprint=Array.isArray(data.speed_history)?data.speed_history:[];
@@ -392,7 +396,7 @@
     more.appendChild(node('p','Use this section to compare repeated sessions by workout type, distance, and week or month. Your latest response is already summarized above.','mwpi-selector-help'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);more.appendChild(results);content.appendChild(more);
     renderBenchmarkEntry(content);
-    requestAnimationFrame(function(){requestAnimationFrame(function(){window.scrollTo(0,preservedScroll)})});
+    requestAnimationFrame(function(){requestAnimationFrame(function(){content.style.minHeight='';window.scrollTo(0,preservedScroll)})});
   }
   function renderJourney(parent,rows){
     var journey=node('section',null,'mwpi-journey');
