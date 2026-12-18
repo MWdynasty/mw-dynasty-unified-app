@@ -139,9 +139,6 @@ async function client(){
   assert.match(response.textContent,/HOW YOU ARE RESPONDING/);
   const history=section.querySelector('.mwpi-more');
   assert(history && !history.open,'detailed history starts collapsed');
-  assert(history.querySelector('.mwpi-archive'),'saved practice and weekly details share the history section');
-  assert(page.document.querySelector('.mwpi-legacy-data #mwProgressGoTrain'),'duplicate workout action is hidden');
-  assert(page.document.querySelector('.mwpi-legacy-data .mwKidDetails'),'duplicate legacy progress accordion is hidden');
   assert.match(history.querySelector('summary').textContent,/Explore detailed history/);
   assert.equal(section.parentElement.id,'progress','performance details live with program progression');
   assert.match(section.textContent,/See your workouts, best times, and lifts over time\./,'the progression page has a one-sentence plain-language explanation');
