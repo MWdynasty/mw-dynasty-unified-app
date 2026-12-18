@@ -19,8 +19,8 @@ async function coachLinkedHistory(token,month){
   };
   const encoded=encodeURIComponent(athleteId);
   const [completions,reps]=await Promise.all([
-    read('workout_completions?athlete_id=eq.'+encoded+'&completion_status=eq.completed&scheduled_date=gte.'+start+'&scheduled_date=lt.'+end+'&select=workout_key,program_week,program_day,scheduled_date,completed_at,pace_reps_total,pace_reps_hit&order=scheduled_date.desc'),
-    read('athlete_practice_rep_results?athlete_id=eq.'+encoded+'&recorded_at=gte.'+start+'T00:00:00Z&recorded_at=lt.'+end+'T00:00:00Z&select=workout_key,distance_m,time_seconds,timing_source,mw_intent,recorded_at&order=recorded_at.asc')
+    read('workout_completions?athlete_id=eq.'+encoded+'&completion_status=eq.completed&scheduled_date=gte.'+start+'&scheduled_date=lt.'+end+'&select=workout_key,program_week,program_day,scheduled_date,completed_at,pace_reps_total,pace_reps_hit&order=scheduled_date.desc').catch(()=>[]),
+    read('athlete_practice_rep_results?athlete_id=eq.'+encoded+'&recorded_at=gte.'+start+'T00:00:00Z&recorded_at=lt.'+end+'T00:00:00Z&select=workout_key,distance_m,time_seconds,timing_source,mw_intent,recorded_at&order=recorded_at.asc').catch(()=>[])
   ]);
   const repsByWorkout=new Map();
   for(const rep of reps){
