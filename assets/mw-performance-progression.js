@@ -377,14 +377,14 @@
     else{
       var max=Math.max(...items.map(function(x){return x.normalized}));
       items.forEach(function(item){
-        var row=node('div',null,'mwpi-lift-row'),label=node('div');label.appendChild(node('strong',item.name));label.appendChild(node('small',number(item.value,1)+' '+item.unit+' · '+(item.delta===null?'no newer max':(item.delta>0?'+':'')+number(item.delta,1)+' '+item.unit)));
+        var row=node('div',null,'mwpi-lift-row'),label=node('div');label.appendChild(node('strong',item.name));label.appendChild(node('small',number(item.value,1)+' '+item.unit+' · '+(item.delta===null?'baseline recorded':(item.delta>0?'+':'')+number(item.delta,1)+' '+item.unit)));
         var bar=node('div',null,'mwpi-week-track'),fill=node('span',null,'mwpi-week-fill');fill.style.width=(100*item.normalized/max)+'%';bar.appendChild(fill);row.appendChild(label);row.appendChild(bar);section.appendChild(row);
       });
       section.appendChild(node('p','Bars are normalized to the strongest saved lift so you can compare at a glance. The number at right is change from your first saved result.'));
     }
     parent.appendChild(section);
   }
-  function renderResponseSummary(parent,sprint,strength){
+  function renderResponseSummary(parent,sprint,strength,strengthMax){
     var sessions=new Map(),workloads=new Set();
     sprint.forEach(function(row){
       var d=dateOf(row);if(!d)return;
@@ -399,16 +399,27 @@
     var latest=points.at(-1),previous=points.at(-2),change=points.length>=2?latest-previous:null;
     var trend=change===null?'Building baseline':change<0?'Declining':change>0?'Improving':'Holding steady';
     var status=change===null?'BUILDING BASELINE':change<=-6?'NEEDS ATTENTION':change<0?'WATCH':'ON TRACK';
+    var strengthEvidence=Array.isArray(strength)?strength.slice():[];
+    (Array.isArray(strengthMax)?strengthMax:[]).forEach(function(row){
+      var d=dateOf(row);if(!d)return;
+      [['Power clean','power_clean_max'],['Front squat','front_squat_max'],['Back squat','back_squat_max'],['Deadlift','deadlift_max']].forEach(function(pair){
+        var v=Number(row[pair[1]]);if(v>0)strengthEvidence.push({recorded_at:row.recorded_at,exercise:pair[0],estimated_1rm:v,unit:row.weight_unit||'lb'});
+      });
+    });
     var strengthGroups=new Map();
-    strength.forEach(function(row){
+    strengthEvidence.forEach(function(row){
       var d=dateOf(row),v=Number(row.estimated_1rm);if(!d||!(v>0)||!row.exercise)return;
       var k=row.exercise+'|'+(row.unit||''),days=strengthGroups.get(k)||new Set();days.add(dayKey(d));strengthGroups.set(k,days);
     });
-    var strengthReady=[...strengthGroups.values()].some(function(days){return days.size>=2});
+    var strengthReady=strengthEvidence.length>0;
+    var strengthComparable=[...strengthGroups.values()].some(function(days){return days.size>=2});
+    var strengthTrend=strengthComparable?'Comparison ready':'Baseline saved';
     var box=node('section',null,'mwpi-response');box.dataset.status=status==='NEEDS ATTENTION'?'attention':status==='WATCH'?'watch':status==='ON TRACK'?'track':'baseline';
     box.appendChild(node('div','HOW YOU ARE RESPONDING','mwpi-response-eyebrow'));
     box.appendChild(node('strong',status,'mwpi-response-status'));
-    box.appendChild(node('p',change===null?'Save matching target-pace sessions to see your response over time.':change<0?'Your recent target execution is below your previous session.':change>0?'Your recent target execution improved from your previous session.':'Your recent target execution is holding steady.','mwpi-response-copy'));
+    var responseCopy=change===null?'Save matching target-pace sessions to see your response over time.':change<0?'Your recent target execution is below your previous session.':change>0?'Your recent target execution improved from your previous session.':'Your recent target execution is holding steady.';
+    if(strengthReady)responseCopy+=' Strength records are being tracked; '+(strengthComparable?'compare the next recorded lift to measure change.':'the current lift is your baseline until another record is saved.');
+    box.appendChild(node('p',responseCopy,'mwpi-response-copy'));
     var grid=node('div',null,'mwpi-response-grid'),left=node('div'),right=node('div',null,'mwpi-response-facts');
     left.appendChild(node('div','TARGET PACE','mwpi-response-label'));
     left.appendChild(node('strong',latest===undefined?'—':latest+'%','mwpi-response-pace'));
@@ -420,7 +431,7 @@
       line.setAttribute('points',points.map(function(v,i){return (5+i*170/(points.length-1))+','+(46-v*.40)}).join(' '));
       line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','3');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);left.appendChild(svg);
     }
-    [['Workload',workloads.size+' session'+(workloads.size===1?'':'s')],['Strength',strengthReady?'Comparison ready':'Not enough data'],['Confidence',points.length>=3?'High':points.length===2?'Limited':'Building']].forEach(function(pair){
+    [['Workload',workloads.size+' session'+(workloads.size===1?'':'s')],['Strength',strengthTrend],['Confidence',points.length>=3?'High':points.length===2?'Limited':'Building']].forEach(function(pair){
       var row=node('div',null,'mwpi-response-fact');row.appendChild(node('span',pair[0]));row.appendChild(node('strong',pair[1]));right.appendChild(row);
     });
     grid.appendChild(left);grid.appendChild(right);box.appendChild(grid);
@@ -450,7 +461,7 @@
     var startsRows=sprint.filter(function(row){return row.speed_test_eligible===true&&row.intent_group==='acceleration'&&Number(row.distance_m)>0&&Number(row.distance_m)<=60&&Number(row.time_seconds)>0});
     starts.appendChild(node('p',startsRows.length?startsRows.length+' saved acceleration result'+(startsRows.length===1?'':'s')+'.':'No starts or acceleration results saved yet.'));
     content.appendChild(starts);
-    renderResponseSummary(content,sprint,strength);
+    renderResponseSummary(content,sprint,strength,data.strength_max_history);
     var overview=content,history=node('details',null,'mwpi-more');
     history.appendChild(node('summary','Explore detailed history'));content.appendChild(history);content=history;content.appendChild(programSummary);
     var guide=node('p','Read the chart from left to right: each dot shows one week or month. For sprint times, a lower number means you ran faster. Compare the same event or lift to see change.','mwpi-selector-help');
@@ -468,11 +479,11 @@
   function renderJourney(parent,rows){
     var journey=node('section',null,'mwpi-journey');
     journey.appendChild(node('h3','Your training journey','mwpi-journey-title'));
-    var latest=rows.filter(function(row){return Number(row.program_week)>0&&dateOf(row)}).sort(function(a,b){return dateOf(b)-dateOf(a)})[0];
-    var week=latest?Number(latest.program_week):0;
+    var weeks=rows.map(function(row){return Number(row.program_week)}).filter(function(value){return value>0});
+    var week=weeks.length?Math.max.apply(null,weeks):0;
     if(week){
       journey.appendChild(node('strong','Week '+week+' of 41','mwpi-journey-week'));
-      journey.appendChild(node('p','This is the week of your latest saved workout.','mwpi-journey-note'));
+      journey.appendChild(node('p','This is the furthest program week represented in your saved training history.','mwpi-journey-note'));
       var track=node('div',null,'mwpi-week-track'),fill=node('span',null,'mwpi-week-fill');
       fill.style.width=Math.min(100,Math.max(3,week/41*100))+'%';track.appendChild(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-label','Training weeks saved');track.setAttribute('aria-valuemin','1');track.setAttribute('aria-valuemax','41');track.setAttribute('aria-valuenow',String(Math.min(41,week)));journey.appendChild(track);
     }else{
