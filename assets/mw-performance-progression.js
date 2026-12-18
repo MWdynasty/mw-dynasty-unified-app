@@ -135,16 +135,23 @@
         if(attempt<20){content.textContent='Loading your saved performances…';setTimeout(function(){load(attempt+1)},400);return}
         content.textContent='Your saved progression will appear here when your athlete session is ready. Reopen Progression to try again.';return
       }
-      loading=true;content.textContent='Loading your saved performances…';
-      fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
+      loading=true;
+      // Only show the initial loading copy when there is no dashboard yet.
+      // Refreshes must leave the last good visual in place.
+      if(!content.querySelector('.mwProgressStats,.mwpi-response,.mwpi-glance'))content.textContent='Loading your saved performances…';
+      var controller=typeof AbortController==='function'?new AbortController():null;
+      var timeout= setTimeout(function(){controller?.abort()},8000);
+      fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:controller?.signal})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
         .then(async function(data){
           try{
-            var response=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_athlete_progression_records',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+            var response=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_athlete_progression_records',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:controller?.signal});
             var history=await response.json();if(!response.ok)throw Error(history.message||'Strength history unavailable');
             render({...data,strength_max_history:Array.isArray(history?.strength_max_history)?history.strength_max_history:[],personal_records:Array.isArray(history?.personal_records)?history.personal_records:[]});
           }catch(error){render({...data,strength_max_history:[],strength_max_history_unavailable:true})}
-        }).catch(function(error){content.textContent='Progression unavailable right now: '+error.message}).finally(function(){loading=false});
+        }).catch(function(error){
+          if(!content.querySelector('.mwProgressStats,.mwpi-response,.mwpi-glance'))content.innerHTML='<p class="mwpi-empty">Progression is taking longer than expected. Check your connection and try again.</p><button type="button" class="mwpi-session-action" onclick="window.MW_REFRESH_PERFORMANCE_PROGRESSION?.()">Try again</button>';
+        }).finally(function(){clearTimeout(timeout);loading=false});
     };
     window.MW_REFRESH_PERFORMANCE_PROGRESSION=function(){load(0)};
     window.addEventListener('mw:today-session-ready',function(){if(document.getElementById('progress')?.classList.contains('active'))window.MW_REFRESH_PERFORMANCE_PROGRESSION?.()});
