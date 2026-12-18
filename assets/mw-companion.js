@@ -202,6 +202,21 @@
       card.append(note);container.append(card);
     }
   }
+  function renderEvolveResponse(evidence,entries){
+    let box=el('evolveResponse');
+    const panel=document.querySelector('.mwEvolveProgressionPanel');
+    if(!box&&panel){box=document.createElement('div');box.id='evolveResponse';box.className='mwEvolveResponse';panel.prepend(box)}
+    if(!box)return;
+    const sessions=Number(evidence?.sessions||entries.length||0),days=Number(evidence?.practiceDays||0),timed=(evidence?.fastestRecorded||[]).length;
+    const status=sessions>=3?'ON TRACK':sessions?'BUILDING BASELINE':'GET STARTED';
+    const color=sessions>=3?'#35e0c9':'#f0c768';
+    const pct=Math.min(100,Math.round(Math.max(0,Math.min(4,sessions))/4*100));
+    const trend=(evidence?.trackChanges||[]).some(x=>Number(x.last)<Number(x.first))?'Improving':timed>1?'Building':'Not enough data';
+    box.innerHTML='<h2>How you are responding</h2><strong style="color:'+color+'">'+status+'</strong><p>Your recent coach-led training is '+(sessions?'being recorded consistently.':'ready to be recorded.')+'</p><div class="mwEvolveResponseGrid"><div><b>Practice workload <span style="float:right">'+pct+'%</span></b><div class="mwEvolveResponseBar"><span style="width:'+Math.max(4,pct)+'%"></span></div><p style="color:#35e0c9;font-weight:800">↗ '+trend+'</p></div><div class="mwEvolveSignals"><div class="mwEvolveSignal"><span>Workload</span><b>'+sessions+' sessions</b></div><div class="mwEvolveSignal"><span>Recovery</span><b>'+(sessions?'Logged':'Not enough data')+'</b></div><div class="mwEvolveSignal"><span>Confidence</span><b>'+(sessions>=3?'Building':'Limited')+'</b></div></div></div>';
+    let action=el('evolveCoachAction');
+    if(!action&&panel){action=document.createElement('div');action.id='evolveCoachAction';action.className='mwEvolveCoachAction';box.after(action)}
+    if(action)action.innerHTML='<b>Next:</b><span>'+(sessions?'Keep logging your coach-led practices.':'Log your first coach-led practice in Smart Log.')+'</span>';
+  }
   function renderPracticeActivity(entries){
     const dates=el('practiceDates');
     dates.replaceChildren();
@@ -239,6 +254,7 @@
     if(request!==requestNumber)return;
     drawCalendar(entries,el('month').value);
     renderPracticeActivity(entries);
+    renderEvolveResponse(evidence,entries);
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
