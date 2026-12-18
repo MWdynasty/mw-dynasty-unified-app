@@ -399,9 +399,10 @@
     var latest=points.at(-1),previous=points.at(-2),change=points.length>=2?latest-previous:null;
     var trend=change===null?'Building baseline':change<0?'Declining':change>0?'Improving':'Holding steady';
     var missed=Number(consistency?.missed_workouts||0),incomplete=Number(consistency?.incomplete_workouts||0),attendanceIssues=missed+incomplete;
+    var weeklyMissed=Number(consistency?.weekly_missed_workouts||0),weeklyIncomplete=Number(consistency?.weekly_incomplete_workouts||0);
     var status=change===null?'BUILDING BASELINE':change<=-6?'NEEDS ATTENTION':change<0?'WATCH':'ON TRACK';
-    if(missed>=2||attendanceIssues>=3)status='NEEDS ATTENTION';
-    else if(attendanceIssues>0&&status==='ON TRACK')status='WATCH';
+    if(weeklyMissed>=5||weeklyIncomplete>=4)status='NEEDS ATTENTION';
+    else if(weeklyMissed>=2||weeklyIncomplete>=2)status='WATCH';
     var strengthEvidence=Array.isArray(strength)?strength.slice():[];
     (Array.isArray(strengthMax)?strengthMax:[]).forEach(function(row){
       var d=dateOf(row);if(!d)return;
@@ -423,6 +424,7 @@
     var responseCopy=change===null?'Save matching target-pace sessions to see your response over time.':change<0?'Your recent target execution is below your previous session.':change>0?'Your recent target execution improved from your previous session.':'Your recent target execution is holding steady.';
     if(strengthReady)responseCopy+=' Strength records are being tracked; '+(strengthComparable?'compare the next recorded lift to measure change.':'the current lift is your baseline until another record is saved.');
     if(attendanceIssues)responseCopy+=' The report includes '+missed+' missed and '+incomplete+' incomplete session'+(attendanceIssues===1?'':'s')+' in the athlete record.';
+    if(weeklyMissed||weeklyIncomplete)responseCopy+=' This week: '+weeklyMissed+' missed and '+weeklyIncomplete+' incomplete.';
     box.appendChild(node('p',responseCopy,'mwpi-response-copy'));
     var grid=node('div',null,'mwpi-response-grid'),left=node('div'),right=node('div',null,'mwpi-response-facts');
     left.appendChild(node('div','TARGET PACE','mwpi-response-label'));
@@ -435,7 +437,7 @@
       line.setAttribute('points',points.map(function(v,i){return (5+i*170/(points.length-1))+','+(46-v*.40)}).join(' '));
       line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','3');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);left.appendChild(svg);
     }
-    [['Workload',workloads.size+' session'+(workloads.size===1?'':'s')],['Missed',String(missed)],['Incomplete',String(incomplete)],['Strength',strengthTrend],['Confidence',points.length>=3?'High':points.length===2?'Limited':'Building']].forEach(function(pair){
+    [['Workload',workloads.size+' session'+(workloads.size===1?'':'s')],['Missed this week',String(weeklyMissed)],['Incomplete this week',String(weeklyIncomplete)],['Strength',strengthTrend],['Confidence',points.length>=3?'High':points.length===2?'Limited':'Building']].forEach(function(pair){
       var row=node('div',null,'mwpi-response-fact');row.appendChild(node('span',pair[0]));row.appendChild(node('strong',pair[1]));right.appendChild(row);
     });
     grid.appendChild(left);grid.appendChild(right);box.appendChild(grid);
