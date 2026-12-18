@@ -15,6 +15,8 @@ declare
   v_missed integer := 0;
   v_incomplete integer := 0;
   v_scheduled integer := 0;
+  v_week_missed integer := 0;
+  v_week_incomplete integer := 0;
   v_weeks integer := 0;
 begin
   if v_uid is null then
@@ -132,15 +134,22 @@ begin
 
   if pg_catalog.to_regclass('public.workout_completions') is not null then
     execute $sql$
+      with latest_week as (
+        select max(program_week) as program_week
+        from public.workout_completions
+        where athlete_id = $1
+      )
       select
         count(*) filter (where completion_status = 'completed')::integer,
         count(*) filter (where lower(coalesce(completion_status,'')) in ('missed','absent'))::integer,
         count(*) filter (where lower(coalesce(completion_status,'')) in ('incomplete','started','partial'))::integer,
         count(*)::integer,
+        count(*) filter (where lower(coalesce(completion_status,'')) in ('missed','absent') and program_week=(select program_week from latest_week))::integer,
+        count(*) filter (where lower(coalesce(completion_status,'')) in ('incomplete','started','partial') and program_week=(select program_week from latest_week))::integer,
         count(distinct program_week) filter (where program_week between 1 and 41 and completion_status = 'completed')::integer
       from public.workout_completions
       where athlete_id = $1
-    $sql$ into v_completed, v_missed, v_incomplete, v_scheduled, v_weeks;
+    $sql$ into v_completed, v_missed, v_incomplete, v_scheduled, v_week_missed, v_week_incomplete, v_weeks;
   end if;
 
   return jsonb_build_object(
@@ -153,6 +162,8 @@ begin
       'missed_workouts', coalesce(v_missed, 0),
       'incomplete_workouts', coalesce(v_incomplete, 0),
       'scheduled_workouts', coalesce(v_scheduled, 0),
+      'weekly_missed_workouts', coalesce(v_week_missed, 0),
+      'weekly_incomplete_workouts', coalesce(v_week_incomplete, 0),
       'program_weeks', coalesce(v_weeks, 0)
     )
   );
