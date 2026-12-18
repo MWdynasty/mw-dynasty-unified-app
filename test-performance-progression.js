@@ -9,7 +9,16 @@ const {Window}=require('happy-dom');
 const migration=fs.readFileSync('supabase/migrations/20261101_performance_progression_history.sql','utf8');
 const asset=fs.readFileSync('assets/mw-performance-progression.js','utf8');
 const athletePage=fs.readFileSync('athlete/index.html','utf8');
+const companionPage=fs.readFileSync('athlete/companion.html','utf8');
 const ids={userA:'11111111-1111-4111-8111-111111111111',userB:'22222222-2222-4222-8222-222222222222',athleteA:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',athleteB:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'};
+
+function assertSingleAthleteProgressionComponent(){
+  const rendererRefs=companionPage.match(/mw-performance-progression\\.js\\?v=/g)||[];
+  assert.equal(rendererRefs.length,1,'MW Evolve references exactly one canonical athlete progression renderer');
+  assert.doesNotMatch(companionPage,/mwEvolveProgressionPanel|Training progression/,'legacy Evolve progression markup is not present');
+  assert.equal((companionPage.match(/id="progress"/g)||[]).length,1,'MW Evolve has exactly one progression mount target');
+  assert.match(athletePage,/mw-performance-progression\\.js\\?v=/,'MW Velocity references the same canonical athlete progression renderer');
+}
 
 async function database(){
   const db=new PGlite();
@@ -189,4 +198,4 @@ async function client(){
   page.close();
 }
 
-(async()=>{await database();await client();console.log('PASS: isolated authenticated performance history, intent-aware speed comparisons, strength estimates, consistency counts, and interactive athlete graphs.')})().catch(error=>{console.error(error);process.exitCode=1});
+(async()=>{assertSingleAthleteProgressionComponent();await database();await client();console.log('PASS: isolated authenticated performance history, intent-aware speed comparisons, strength estimates, consistency counts, and interactive athlete graphs.')})().catch(error=>{console.error(error);process.exitCode=1});
