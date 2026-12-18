@@ -169,6 +169,7 @@ begin
   end if;
 
   if pg_catalog.to_regclass('public.athlete_strength_max_history') is not null then
+    begin
     execute $sql$
       select coalesce(jsonb_agg(jsonb_build_object(
         'recorded_at', h.recorded_at,
@@ -185,9 +186,12 @@ begin
       where h.athlete_id = $1
       limit 2000
     $sql$ into v_strength_max using v_athlete;
+    exception when others then v_strength_max := '[]'::jsonb;
+    end;
   end if;
 
   if pg_catalog.to_regclass('public.athlete_prs') is not null then
+    begin
     execute $sql$
       select coalesce(jsonb_agg(jsonb_build_object(
         'event', p.event,
@@ -210,6 +214,8 @@ begin
         and p.time_seconds > 0
       limit 2000
     $sql$ into v_personal_records using v_athlete;
+    exception when others then v_personal_records := '[]'::jsonb;
+    end;
   end if;
 
   return jsonb_build_object(
