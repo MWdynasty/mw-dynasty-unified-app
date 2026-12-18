@@ -156,7 +156,6 @@ async function client(){
   assert.match(asset,/\.mwProgressProgramSummary button\{grid-column:1\/-1/,'season guidance uses a full-width row instead of a cramped third column');
   assert(summary.closest('.mwpi-more'),'program summary is available in detailed history');
   assert.equal(page.document.querySelector('[data-v="progress"] span').textContent,'Progression','bottom navigation explains the tab purpose');
-  assert.equal(calls.length,2);
   assert.match(section.textContent,/WEIGHTLIFTING PROGRESSION/);
   assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
   assert.match(section.textContent,/SPRINT PERFORMANCE RECORDS/);
@@ -165,8 +164,7 @@ async function client(){
   assert.match(section.textContent,/electronic · Verified/);
   assert.match(calls[0].url,/rpc\/mw_get_performance_progression_history/);
   assert.equal(calls[0].options.headers.Authorization,'Bearer athlete-token');
-  assert.match(calls[1].url,/rpc\/mw_get_athlete_progression_records/);
-  assert.equal(calls[1].options.headers.Authorization,'Bearer athlete-token');
+  assert.equal(calls.length,1,'the canonical progression RPC is the sole athlete progression data source');
   const firstContent=page.document.getElementById('mwpi-content');
   const firstChild=firstContent.firstChild;
   const progressTab=page.document.querySelector('[data-v="progress"]');
