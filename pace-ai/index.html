@@ -168,7 +168,12 @@ function parseWorkout(work){
  return {reps:+m[1],distance:+m[2],intensity:+m[3]/100}
 }
 function sessionWorkText(session){
- return String(session?.prescribedWork||session?.work||session?.structure||'').trim();
+ // Train is the source of truth for the athlete's assigned tier. A session can
+ // also carry a contrast/sled `prescribedWork` variant; Pace AI must not show
+ // that alternate prescription when Train is showing the tier workout.
+ const tier=String(session?.tier||'').toLowerCase();
+ const tierWork=session?.tierWork&&session.tierWork[tier];
+ return String(tierWork||session?.prescribedWork||session?.work||session?.structure||'').trim();
 }
 function buildPacePlan(parsed){
  if(!parsed)return null;
