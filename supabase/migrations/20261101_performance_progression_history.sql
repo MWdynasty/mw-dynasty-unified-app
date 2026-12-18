@@ -20,6 +20,8 @@ declare
   v_last_activity date;
   v_days_since integer := 0;
   v_weeks integer := 0;
+  v_strength_max jsonb := '[]'::jsonb;
+  v_personal_records jsonb := '[]'::jsonb;
 begin
   if v_uid is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -166,11 +168,57 @@ begin
     v_days_since := greatest(0, current_date - v_last_activity);
   end if;
 
+  if pg_catalog.to_regclass('public.athlete_strength_max_history') is not null then
+    execute $sql$
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'recorded_at', h.recorded_at,
+        'power_clean_max', h.power_clean_max,
+        'front_squat_max', h.front_squat_max,
+        'back_squat_max', h.back_squat_max,
+        'deadlift_max', h.deadlift_max,
+        'deadlift_type', h.deadlift_type,
+        'weight_unit', h.weight_unit,
+        'last_max_test', h.last_max_test,
+        'change_source', h.change_source
+      ) order by h.recorded_at), '[]'::jsonb)
+      from public.athlete_strength_max_history h
+      where h.athlete_id = $1
+      limit 2000
+    $sql$ into v_strength_max using v_athlete;
+  end if;
+
+  if pg_catalog.to_regclass('public.athlete_prs') is not null then
+    execute $sql$
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'event', p.event,
+        'time_seconds', p.time_seconds,
+        'date_recorded', p.date_recorded,
+        'verified', p.verified,
+        'timing_method', p.timing_method,
+        'mark_type', p.mark_type,
+        'record_status', case
+          when p.verified or p.approval_status in ('approved','verified') then 'verified'
+          when p.approval_status = 'pending_coach_review' then 'pending_coach_review'
+          when p.approval_status = 'rejected' then 'rejected'
+          else 'self_reported'
+        end,
+        'graph_eligible', (p.verified or p.approval_status in ('approved','verified','self_reported'))
+      ) order by p.date_recorded desc nulls last, p.event), '[]'::jsonb)
+      from public.athlete_prs p
+      where p.athlete_id = $1
+        and p.time_seconds is not null
+        and p.time_seconds > 0
+      limit 2000
+    $sql$ into v_personal_records using v_athlete;
+  end if;
+
   return jsonb_build_object(
     'status', 'ok',
     'current_week', v_week,
     'speed_history', v_speed,
     'strength_history', v_strength,
+    'strength_max_history', v_strength_max,
+    'personal_records', v_personal_records,
     'consistency', jsonb_build_object(
       'completed_workouts', coalesce(v_completed, 0),
       'missed_workouts', coalesce(v_missed, 0),
