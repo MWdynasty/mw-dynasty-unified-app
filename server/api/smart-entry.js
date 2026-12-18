@@ -25,7 +25,11 @@ module.exports=async function handler(req,res){
       const current=await rpc('mw_training_pathway',token);
       if(!current)return res.status(403).json({error:'Active athlete session required.'});
       if(b.trainingPathway==='external_coach'){
-        if(current==='coach_connected')return res.status(409).json({error:'Your connected coach manages your program.'});
+        // A connected coach is compatible with MW Evolve. The connection
+        // supplies assignments and review, while Evolve remains the athlete's
+        // coach-led tracking surface. Do not force the athlete back to
+        // Velocity or treat the connection as a conflicting pathway.
+        if(current==='coach_connected')return res.status(200).json({pathway:'coach_connected',dashboard:'evolve',velocityPaused:true});
         return res.status(200).json({pathway:await rpc('mw_enter_companion',token)});
       }
       if(current==='external_coach')return res.status(409).json({error:'Complete the return-to-Velocity assessment first.'});

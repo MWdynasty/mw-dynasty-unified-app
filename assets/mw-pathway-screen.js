@@ -39,7 +39,7 @@ window.MWPathwayScreen=(()=>{
   }
   function choose(save,current){
     const d=screen();if(d.className==='wait')return;
-    d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt="MW Dynasty"><h2 id="modeTitle">Choose your training path</h2><p>Choose who owns the training plan and what this dashboard will show.</p><button data-mode="independent">MW Velocity<small>MW Dynasty builds and manages your sprint + strength plan.</small></button><button data-mode="external_coach">MW Evolve<small>Your coach creates the workouts. MW helps you log and track them.</small></button><p role="status"></p>';
+    d.innerHTML='<img src="/mw-dynasty-app-icon-512.png" alt="MW Dynasty"><h2 id="modeTitle">Choose your training path</h2><p>Choose who owns the training plan and what this dashboard will show.</p><button data-mode="independent">MW Velocity<small>MW Dynasty builds and manages your sprint + strength plan.</small></button><button data-mode="external_coach">MW Evolve<small>Follow a coach-led plan, with or without a connected coach. Log the workouts you do and track your development.</small></button><p role="status"></p>';
     const cancel=document.createElement('button');cancel.type='button';cancel.dataset.dismiss='';
     cancel.textContent=current?'Keep current dashboard':'Return to dashboard';
     cancel.hidden=!current;
