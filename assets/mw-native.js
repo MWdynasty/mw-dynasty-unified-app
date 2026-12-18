@@ -92,10 +92,10 @@
     var el=ensureResumeLoader();if(!el)return;
     clearTimeout(hideTimer);hideTimer=setTimeout(function(){el.classList.remove('mw-show')},420);
   }
-  document.addEventListener('visibilitychange',function(){
-    if(document.visibilityState==='visible'){showResumeLoader();requestAnimationFrame(function(){requestAnimationFrame(hideResumeLoader)})}
-  });
-  window.addEventListener('pageshow',function(e){if(e.persisted){showResumeLoader();hideResumeLoader()}});
+  // Do not cover the app on every WebView visibility change. On iOS this
+  // fired during ordinary tab transitions and looked like the entire screen
+  // collapsing before it reappeared. The native shell already owns resume
+  // state; the web layer must remain mounted and visible.
 })();
 
 /* Athlete Coach MW: safe, readable replies without editing the athlete document. */
