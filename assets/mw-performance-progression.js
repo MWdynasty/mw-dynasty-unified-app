@@ -174,13 +174,7 @@
       if(lastRendered===null)content.textContent='Loading your saved performances…';
       fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
-        .then(async function(data){
-          try{
-            var response=await fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_athlete_progression_records',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
-            var history=await response.json();if(!response.ok)throw Error(history.message||'Strength history unavailable');
-            return {...data,strength_max_history:Array.isArray(history?.strength_max_history)?history.strength_max_history:[],personal_records:Array.isArray(history?.personal_records)?history.personal_records:[]};
-          }catch(error){return {...data,strength_max_history:[],strength_max_history_unavailable:true}}
-        }).then(function(result){
+        .then(function(result){
           if(version!==requestVersion)return;
           var signature=JSON.stringify(result);
           if(signature!==lastRendered){render(result);lastRendered=signature}
