@@ -163,13 +163,10 @@
     for(const series of strength){
       cards.push({title:'Weightlifting Progression · '+series.exercise,subtitle:series.reps+' reps · '+series.unit+' · athlete recorded',points:series.points||[],attempts:Number(series.attempts||0),lower:false,unit:' '+series.unit});
     }
-    const placeholders=[];
-    if(!sprintKeys.has('acceleration'))placeholders.push({title:'Starts & Acceleration',subtitle:'Short sprint distances · 10m–60m',points:[],lower:true,unit:'s'});
-    for(const distance of [100,200,400]){
-      if(!sprintKeys.has(String(distance)))placeholders.push({title:distance+'m Sprint Time Progression',subtitle:'Event results stay separate',points:[],lower:true,unit:'s'});
-    }
-    if(!strength.length)placeholders.push({title:'Weightlifting Progression',subtitle:'Recorded lift, reps and weight',points:[],lower:false,unit:' lb'});
-    cards.push(...placeholders);
+    // Evolve is driven by the athlete's coach-led records. Do not manufacture
+    // empty 100m/200m/400m or strength benchmark cards when those measurements
+    // have not been logged. Empty benchmark placeholders made the screen look
+    // like Velocity and obscured the response component.
     for(const item of cards){
       const card=document.createElement('article');card.className='mw-evolve-chart mwpi-panel';
       const heading=document.createElement('h3');heading.textContent=item.title;card.append(heading);
