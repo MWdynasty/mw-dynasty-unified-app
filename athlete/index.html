@@ -4067,7 +4067,11 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':coachEvolve?'MW Velocity + MW Evolve':'MW Velocity';
     const pathwaySwitcher=document.getElementById('mwPathwaySwitcher');
     const pathwayCurrent=document.getElementById('mwPathwayCurrent');
-    pathwaySwitcher.hidden=!(canSwitch || (hasAthlete && window.mwPathwayStatusFailed));
+    // Independent Velocity athletes must always see the Evolve doorway. The
+    // server validates eligibility when they confirm the transition; the UI
+    // should not hide the choice because an enrollment probe is delayed or
+    // unavailable.
+    pathwaySwitcher.hidden=!!(companion || coachEvolve);
     pathwayCurrent.textContent=window.mwPathwayStatusFailed?'Couldn’t load pathways':companion?'MW Evolve':'MW Velocity';
     if(companion){document.querySelector('#athlete .mwProfileIdentity small').textContent='MW EVOLVE · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
     window.mwChooseTrainingMode=(current)=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),current);
