@@ -144,7 +144,7 @@
     section.appendChild(node('h2','Your Progress'));section.querySelector('h2').id='mwpi-title';
     section.appendChild(node('p','See your workouts, best times, and lifts over time.','mwpi-sub'));
     var content=node('div','Loading your saved results…');content.id='mwpi-content';section.appendChild(content);
-    var archive=node('details',null,'mwpi-archive');archive.hidden=true;archive.appendChild(node('summary','Saved practice and weekly details'));
+    var archive=node('details',null,'mwpi-archive');archive.hidden=true;
     var practiceSection=view.querySelector('#mwPracticeProgressResults')?.closest('.mwProgressSection');
     if(practiceSection){
       var practiceTitle=practiceSection.querySelector('.mwProgressTitle');if(practiceTitle)practiceTitle.remove();
@@ -443,7 +443,6 @@
   function render(data){
     var content=document.getElementById('mwpi-content');if(!content||!content.isConnected)return;
     content.replaceChildren();
-    var archive=document.querySelector('#mw-performance-progression .mwpi-archive');if(archive)archive.hidden=false;
     if(data.status==='no_profile'){content.appendChild(node('p','Finish your athlete profile to start tracking progression.','mwpi-empty'));return}
     var sprint=Array.isArray(data.speed_history)?data.speed_history:[];
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
@@ -476,7 +475,6 @@
     renderStartsAccelerationProgressions(content,sprint);
     var sessionDetails=node('details',null,'mwpi-help');sessionDetails.appendChild(node('summary','Practice and lift session trends'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);sessionDetails.appendChild(results);content.appendChild(sessionDetails);
-    var archive=document.querySelector('#progress .mwpi-archive');if(archive)content.appendChild(archive);
     renderBenchmarkEntry(overview);
   }
   function renderJourney(parent,rows,consistency){
