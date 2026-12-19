@@ -4280,8 +4280,6 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       else if(hasAthlete&&featureAccess.mw_training_system===true&&window.mwAssessmentRequired){
         openView('entry');
         setTimeout(()=>loadSeasonCalendar(),80);
-      }else if(canChoose && window.mwVelocityChosen===false){
-        window.mwChooseTrainingMode();
       }else if(hasAthlete&&featureAccess.mw_training_system===true){
         openView('home');
         setTimeout(()=>startQuickStart(false),350);
