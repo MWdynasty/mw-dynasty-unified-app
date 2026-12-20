@@ -21,7 +21,35 @@ create or replace function public.mw_training_pathway() returns text language sq
     else 'independent'
   end
   from public.athletes a where a.id=private.mw_companion_owner()
-$$;
+$;
+
+-- Evolve writes require both a valid Evolve entitlement and Evolve to be the
+-- currently selected dashboard, preventing a stale screen from writing data.
+create or replace function private.mw_require_companion_access() returns uuid language plpgsql security definer set search_path='' as $
+declare owner_id uuid:=private.mw_companion_owner();
+begin
+  perform 1 from public.athletes where id=owner_id for update;
+  if owner_id is null or not private.mw_companion_membership_eligible(public.mw_my_feature_access())
+    or exists(select from public.coach_assignments where athlete_id=owner_id and status='active')
+    or public.mw_training_pathway() is distinct from 'external_coach' then
+    raise exception 'Select MW Evolve with an eligible independent athlete account to save coach-led training.' using errcode='42501';
+  end if;
+  return owner_id;
+end $;
+
+create or replace function public.mw_enter_companion() returns text language plpgsql security definer set search_path='' as $
+declare aid uuid:=private.mw_companion_owner();
+begin
+  perform 1 from public.athletes where id=aid for update;
+  if aid is null or not private.mw_companion_membership_eligible(public.mw_my_feature_access())
+    or exists(select from public.coach_assignments where athlete_id=aid and status='active') then
+    raise exception 'MW Evolve requires an eligible independent athlete account.' using errcode='42501';
+  end if;
+  insert into private.mw_companion_enrollments(athlete_id) values(aid) on conflict do nothing;
+  insert into private.mw_training_pathway_choices(athlete_id,active_mode) values(aid,'external_coach')
+    on conflict (athlete_id) do update set active_mode=excluded.active_mode,updated_at=now();
+  return 'external_coach';
+end $;
 
 create or replace function public.mw_choose_training_mode(p_mode text,p_week integer,p_phase text)
 returns text language plpgsql security definer set search_path='' as $$
