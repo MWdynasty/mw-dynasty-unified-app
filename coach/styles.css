@@ -1984,14 +1984,14 @@ linear-gradient(180deg,#07141d 0%,#02080c 64%,#010406 100%);color:#fff;text-alig
 .coach-entering-overlay.show{opacity:1}
 .coach-entering-inner{display:grid;justify-items:center;gap:18px;transform:translateY(-2vh)}
 .coach-entering-orb{position:relative;display:grid;place-items:center;width:196px;height:196px}
-.coach-entering-orb:before,.coach-entering-orb:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(232,186,77,.28);animation:mwCoachLoginRing 1.8s ease-out infinite}
+.coach-entering-orb:before,.coach-entering-orb:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(232,186,77,.28);animation:var(--dyn-ring, mwCoachLoginRing 1.8s ease-out infinite)}
 .coach-entering-orb:before{inset:11px}.coach-entering-orb:after{inset:-8px;animation-delay:.6s;opacity:.55}
-.coach-entering-orb img{position:relative;z-index:2;width:148px;height:148px;border-radius:31px;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 0 1px rgba(232,186,77,.42),0 0 46px rgba(232,186,77,.13);animation:mwCoachLoginPulse 1.35s ease-in-out infinite}
+.coach-entering-orb img{position:relative;z-index:2;width:148px;height:148px;border-radius:31px;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 0 1px rgba(232,186,77,.42),0 0 46px rgba(232,186,77,.13);animation:var(--dyn-load, mwCoachLoginPulse 1.35s ease-in-out infinite)}
 .coach-entering-copy{display:grid;gap:7px}
 .coach-entering-copy b{color:#e8ba4d;font-size:14px;letter-spacing:.16em}
 .coach-entering-copy span{color:#7e939f;font-size:9px;font-weight:800;letter-spacing:.24em}
 .coach-entering-line{width:118px;height:2px;border-radius:99px;overflow:hidden;background:#16232b;margin-top:5px}
-.coach-entering-line i{display:block;width:42%;height:100%;background:linear-gradient(90deg,transparent,#e8ba4d,transparent);animation:mwCoachLoginSweep 1.15s ease-in-out infinite}
+.coach-entering-line i{display:block;width:42%;height:100%;background:linear-gradient(90deg,transparent,#e8ba4d,transparent);animation:var(--dyn-sweep, mwCoachLoginSweep 1.15s ease-in-out infinite)}
 @keyframes mwCoachLoginPulse{0%,100%{transform:scale(1);filter:brightness(.96)}50%{transform:scale(1.065);filter:brightness(1.12)}}
 @keyframes mwCoachLoginRing{0%{transform:scale(.86);opacity:0}35%{opacity:.65}100%{transform:scale(1.18);opacity:0}}
 @keyframes mwCoachLoginSweep{0%{transform:translateX(-140%)}100%{transform:translateX(340%)}}
@@ -2158,7 +2158,7 @@ img,svg,video,canvas{max-width:100%}
   .coach-mobile-nav .mwNavProgram{background-image:url('/assets/D002093A-6379-4BE7-A13E-215C27A83F2C.PNG')!important}
   .coach-mobile-nav .mwNavProfile{background-image:url('/assets/3D918BC5-5534-4218-A37A-B2A02A976915.PNG')!important}
   .coach-mobile-nav .mwNavCoach{
-    animation:mwCoachMobilePulse 1.55s ease-in-out infinite!important;
+    animation:var(--dyn-idle, mwCoachMobilePulse 1.55s ease-in-out infinite)!important;
   }
   @keyframes mwCoachMobilePulse{
     0%,100%{transform:translateY(-1px) scale(1);filter:brightness(1.02);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -5px 10px rgba(0,0,0,.42),0 5px 0 #51340a,0 9px 16px rgba(0,0,0,.55),0 0 10px rgba(255,194,48,.34)!important}

@@ -16,7 +16,7 @@ window.MWPathwayScreen=(()=>{
         #mwPathwayScreen button[aria-current="true"]{border-color:#d6b46b;background:#25251f}
         #mwPathwayScreen img{width:60px;border-radius:14px}#mwPathwayScreen.wait{text-align:center}
         @keyframes mwEnterPath{50%{transform:scale(1.09);filter:drop-shadow(0 0 12px #c19a48)}}
-        #mwPathwayScreen.wait img{animation:mwEnterPath .9s ease-in-out infinite}
+        #mwPathwayScreen.wait img{animation:var(--dyn-load, mwEnterPath .9s ease-in-out infinite)}
         @media(prefers-reduced-motion:reduce){#mwPathwayScreen.wait img{animation:none}}
       `;document.head.append(style);document.body.append(dialog);
       dialog.addEventListener('cancel',event=>{

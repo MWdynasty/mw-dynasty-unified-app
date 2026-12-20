@@ -20,13 +20,13 @@
     #mwSessionLaunch.is-done{opacity:0;visibility:hidden;pointer-events:none}
     .mwSessionLaunchInner{display:grid;justify-items:center;gap:15px;transform:translateY(-2vh)}
     .mwSessionLaunchOrb{position:relative;display:grid;place-items:center;width:174px;height:174px}
-    .mwSessionLaunchOrb:before,.mwSessionLaunchOrb:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(232,186,77,.30);animation:mwSessionRing 1.8s ease-out infinite}
+    .mwSessionLaunchOrb:before,.mwSessionLaunchOrb:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(232,186,77,.30);animation:var(--dyn-ring, mwSessionRing 1.8s ease-out infinite)}
     .mwSessionLaunchOrb:before{inset:10px}.mwSessionLaunchOrb:after{inset:-8px;animation-delay:.6s;opacity:.55}
-    .mwSessionLaunchOrb img{position:relative;z-index:2;width:130px;height:130px;border-radius:28px;object-fit:cover;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 0 1px rgba(232,186,77,.42),0 0 46px rgba(232,186,77,.13);animation:mwSessionPulse 1.35s ease-in-out infinite}
+    .mwSessionLaunchOrb img{position:relative;z-index:2;width:130px;height:130px;border-radius:28px;object-fit:cover;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 0 1px rgba(232,186,77,.42),0 0 46px rgba(232,186,77,.13);animation:var(--dyn-load, mwSessionPulse 1.35s ease-in-out infinite)}
     .mwSessionLaunchTitle{color:#e8ba4d;font-size:14px;font-weight:900;letter-spacing:.16em}
     .mwSessionLaunchSub{color:#8ba0ad;font-size:9px;font-weight:800;letter-spacing:.22em}
     .mwSessionLaunchLine{width:128px;height:2px;border-radius:99px;overflow:hidden;background:#16232b;margin-top:2px}
-    .mwSessionLaunchLine i{display:block;width:42%;height:100%;background:linear-gradient(90deg,transparent,#e8ba4d,transparent);animation:mwSessionSweep 1.15s ease-in-out infinite}
+    .mwSessionLaunchLine i{display:block;width:42%;height:100%;background:linear-gradient(90deg,transparent,#e8ba4d,transparent);animation:var(--dyn-sweep, mwSessionSweep 1.15s ease-in-out infinite)}
     .mwSessionLaunchRetry{display:none;border:1px solid rgba(232,186,77,.55);border-radius:10px;padding:10px 16px;background:#0a1822;color:#f2c75d;font-weight:800;font-size:12px}
     #mwSessionLaunch.is-slow .mwSessionLaunchSub{color:#f2c75d}
     #mwSessionLaunch.is-slow .mwSessionLaunchRetry{display:block}

@@ -1,11 +1,41 @@
 /* Shared surfaces. Keep live timers, maps, status colors and navigation under their own controls. */
 :root {
+  --dyn-idle:none;
+  --dyn-load:dynLight 3.2s ease-in-out infinite;
+  --dyn-ring:dynHalo 3.2s ease-in-out infinite;
+  --dyn-sweep:dynSweep 2.4s ease-in-out infinite;
+  --dyn-listen:dynListen 2.2s ease-in-out infinite;
+  --dyn-speak:dynSpeak 1.55s ease-in-out infinite;
   --dyn-gold:#ffda79;
   --dyn-aqua:#40f5d9;
   --dyn-ink:#f7f9ff;
   --dyn-edge:#354957;
   --dyn-panel:linear-gradient(145deg,#122532,#08131e 70%,#070f17);
   --dyn-art:url(/assets/mw-athlete-dashboard-v23.jpg);
+}
+@keyframes dynLight {
+  0%,100%{opacity:.92}
+  50%{opacity:1}
+}
+@keyframes dynHalo {
+  0%,100%{opacity:.08;transform:scale(.99)}
+  50%{opacity:.38;transform:scale(1.05)}
+}
+@keyframes dynSweep {
+  from{transform:translateX(-110%);opacity:0}
+  50%{opacity:.85}
+  to{transform:translateX(300%);opacity:0}
+}
+@keyframes dynListen {
+  0%,100%{box-shadow:0 0 0 1px #40f5d94d}
+  50%{box-shadow:0 0 0 2px #40f5d9aa,0 0 14px #40f5d936}
+}
+@keyframes dynSpeak {
+  0%,100%{box-shadow:0 0 0 1px #ffda7977}
+  50%{box-shadow:0 0 0 2px #ffda79cc,0 0 15px #ffda7944}
+}
+@media(prefers-reduced-motion:reduce){
+  :root{--dyn-load:none;--dyn-ring:none;--dyn-sweep:none;--dyn-listen:none;--dyn-speak:none}
 }
 html body[data-dyn]:not(.ev-progress) {
   background-color:#03070b!important;
