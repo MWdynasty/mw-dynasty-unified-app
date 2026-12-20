@@ -52,7 +52,7 @@ html body[data-dyn]:not(.ev-progress) {
   -webkit-font-smoothing:antialiased;
 }
 body[data-dyn=coach]{--dyn-art:url(/assets/mw-coach-dashboard-v24.jpg)}
-body[data-dyn=pace],body[data-dyn=distance]{--dyn-art:url(/assets/mw-v2-performance-hero.jpg)}
+body[data-dyn=pace],body[data-dyn=distance]{--dyn-art:repeating-radial-gradient(ellipse at 125% 170%,#0b1016 0 19px,#dabb6738 20px 21px,#0b1016 22px 39px)}
 body[data-dyn]:not(.ev-progress) :is(.view>.top,.mwEvolveHero,.mwPaceIntro,.shell>header.brand,.coach-profile-hero,.school-calendar-hero),
 body[data-dyn=evolve] [data-panel]:not([data-panel=progress]) h1,
 body[data-dyn=velocity] #mw-performance-progression #mwpi-title {
@@ -139,3 +139,39 @@ body[data-dyn=founder] .stats .card{border-top-color:#4ddacc!important}
   body[data-dyn] :is(.mwpi-response-status,.view>.top .logo){font-size:clamp(18px,5.5vw,26px)!important;overflow-wrap:anywhere}
   body[data-dyn] :is(.mwpi-panel,.mwpi-response,.tile,.card,.panel) :is(input,select,textarea){max-width:100%;font-size:16px}
 }
+
+/* Keep the shared card system and use text-free track lanes on both tools. */
+html body[data-dyn=pace]:not(.ev-progress) main header.mwPaceIntro,
+html body[data-dyn=distance]:not(.ev-progress) .shell header.brand {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:10px;
+  padding:16px!important;
+  border:1px solid #dbb65c55!important;
+  border-radius:16px!important;
+  margin:0 0 12px!important;
+  height:auto!important;
+  min-height:0!important;
+}
+body[data-dyn=distance] .brand .backToApp {justify-self:start;min-height:44px;border-color:#b994485e;color:var(--dyn-gold)}
+body[data-dyn=pace] main .mwPaceIntro h1,
+body[data-dyn=distance] .shell .brand h1 {
+  margin:5px 0 0!important;
+  font:900 italic clamp(21px,6vw,32px)/1.15 system-ui!important;
+  letter-spacing:-.035em!important;
+  text-transform:none!important;
+}
+body[data-dyn=pace] .mwPaceSummaryHead {flex-wrap:wrap}
+body[data-dyn=pace] .mwPaceSummaryGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-dyn=pace] main .mwPaceSummary .mwPaceSummaryItem,
+body[data-dyn=pace] main .mwPaceSummary,
+body[data-dyn=pace] main .card:has(>.targetBig) {
+  background:var(--dyn-panel)!important;border:1px solid var(--dyn-edge)!important;
+  border-radius:16px!important;
+}
+body[data-dyn=pace] main .mwPaceSummary .mwPaceSummaryItem:has(#mwPaceSummaryTarget) {border-color:#d6b35a99!important}
+body[data-dyn=pace] main .mwPaceSummary :is(strong,b) {
+  white-space:normal!important;overflow-wrap:anywhere;max-height:none!important;
+  display:block!important;overflow:visible!important;
+}
+@media(max-width:360px){body[data-dyn=pace] .mwPaceSummaryGrid{grid-template-columns:minmax(0,1fr)}}
