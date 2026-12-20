@@ -15,13 +15,27 @@ function textBytes(value: string): Uint8Array {
   return new TextEncoder().encode(value);
 }
 
+function decodeSigningKey(input: string): Uint8Array {
+  let value = input.trim();
+  for (let pass = 0; pass < 2; pass++) {
+    value = value.replace(/^APNS_PRIVATE_KEY\s*=\s*/i, "").replace(/^["'\x60]|["'\x60]$/g, "")
+      .replace(/\\+[rn]/g, "\n").trim();
+    const block = value.match(/-----BEGIN PRIVATE KEY-----([\s\S]*?)-----END PRIVATE KEY-----/);
+    const raw = (block?.[1] ?? value).replace(/\s/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    let binary;
+    try { binary = atob(raw); } catch { throw new Error("Invalid APNs key encoding"); }
+    if (binary.charCodeAt(0) === 0x30) return Uint8Array.from(binary, c => c.charCodeAt(0));
+    value = binary;
+  }
+  throw new Error("APNs requires a PKCS8 signing key");
+}
+
 async function apnsJwt(): Promise<string> {
   const keyId = Deno.env.get("APNS_KEY_ID");
   const teamId = Deno.env.get("APNS_TEAM_ID");
   const pem = Deno.env.get("APNS_PRIVATE_KEY")?.replace(/\\n/g, "\n");
   if (!keyId || !teamId || !pem) throw new Error("APNs credentials are not configured");
-  const raw = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  const der = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+  const der = decodeSigningKey(pem);
   const cryptoKey = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const header = b64url(textBytes(JSON.stringify({ alg: "ES256", kid: keyId })));
   const payload = b64url(textBytes(JSON.stringify({ iss: teamId, iat: Math.floor(Date.now() / 1000) })));
@@ -61,11 +75,30 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   try {
     const event = await req.json();
-    const table = event.table as string;
-    const record = (event.record ?? {}) as Record<string, unknown>;
+    const data = event?.data && typeof event.data === "object" ? event.data : {};
+    const table = String(event.table ?? data.table ?? event.event?.table ?? "");
+    let rawRecord = event.record ?? event.new_record ?? data.record ?? data.new_record ?? event.event?.record ?? event;
+    if (typeof rawRecord === "string") {
+      try { rawRecord = JSON.parse(rawRecord); } catch { rawRecord = {}; }
+    }
+    const record = (rawRecord && typeof rawRecord === "object" ? rawRecord : {}) as Record<string, unknown>;
     if (table !== "athlete_notifications" && table !== "coach_notifications") return Response.json({ ignored: true });
-    const userId = await audience(record, table);
-    if (!userId) return Response.json({ ignored: true, reason: "no-recipient" });
+    let userId = await audience(record, table);
+    if (!userId && table === "athlete_notifications") {
+      const notificationId = record.id ?? data.id ?? event.id;
+      if (typeof notificationId === "string") {
+        const { data: notification, error: notificationError } = await admin
+          .from("athlete_notifications").select("athlete_id").eq("id", notificationId).maybeSingle();
+        if (notificationError) throw notificationError;
+        if (typeof notification?.athlete_id === "string") {
+          userId = await audience({ athlete_id: notification.athlete_id }, table);
+        }
+      }
+    }
+    if (!userId) {
+      console.warn("Push event has no resolvable recipient", { table, eventKeys: Object.keys(event ?? {}), recordKeys: Object.keys(record) });
+      return Response.json({ ignored: true, reason: "no-recipient", table, recordKeys: Object.keys(record) });
+    }
 
     const { data: preferences, error: preferenceError } = await admin
       .from("mw_notification_preferences").select("*").eq("user_id", userId).maybeSingle();
@@ -91,6 +124,7 @@ Deno.serve(async (req) => {
 
     const notificationId = String(record.id ?? "");
     if (!notificationId) return Response.json({ sent: 0, reason: "no-notification-id" });
+    const jwt = await apnsJwt();
     const { data: claimed, error: claimError } = await admin.rpc("mw_claim_push_delivery", {
       p_user_id: userId,
       p_notification_id: notificationId,
@@ -99,18 +133,19 @@ Deno.serve(async (req) => {
     if (claimError) throw claimError;
     if (!claimed) return Response.json({ sent: 0, reason: "daily-limit-or-duplicate" });
 
-    const jwt = await apnsJwt();
     const title = String(record.title ?? "MW Dynasty");
     const body = String(record.body ?? "You have a new MW Dynasty update.");
     const results = [];
     for (const device of devices) {
       const response = await fetch(`https://api.push.apple.com/3/device/${encodeURIComponent(device.device_token)}`, {
         method: "POST",
-        headers: { authorization: `bearer ${jwt}`, "apns-topic": bundleId, "content-type": "application/json" },
+        headers: { authorization: `bearer ${jwt}`, "apns-push-type": "alert", "apns-topic": bundleId, "content-type": "application/json" },
         body: JSON.stringify({ aps: { alert: { title, body }, sound: "default", badge: 1 } }),
       });
       results.push(response.status);
-      if (response.status === 400 || response.status === 410) {
+      const failure = response.ok ? null : await response.json().catch(() => null);
+      if (!response.ok) console.warn("Apple rejected push", response.status, failure?.reason);
+      if (failure?.reason === "BadDeviceToken" || response.status === 410) {
         await admin.from("mw_push_devices").update({ disabled_at: new Date().toISOString() }).eq("id", device.id);
       }
     }
