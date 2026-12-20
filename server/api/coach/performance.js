@@ -217,7 +217,7 @@ function summarizeAthlete(athleteId,paceRows,completionRows,strengthRows,strengt
   const coachPracticeSessions=[...practiceGroups.values()].map(coachPracticeSession).filter(Boolean).sort((a,b)=>String(b.session_date||'').localeCompare(String(a.session_date||'')));
   const latest=sprintSessions[0]||null;
   const currentPhase=phaseForWeek(latest?.program_week);
-  const benchmarkRecords=(personalRecords||[]).filter(row=>classifyRecord({distance_m:Number(String(row.event||'').match(/\\d+/)?.[0]),time_seconds:row.time_seconds,intent:'competition'}).benchmark_eligible);
+  const benchmarkRecords=(personalRecords||[]).filter(row=>row.athlete_id===athleteId&&classifyRecord({distance_m:Number(String(row.event||'').match(/\\d+/)?.[0]),time_seconds:row.time_seconds,intent:'competition'}).benchmark_eligible);
   const latestSprintExecution=latest?.execution_score_pct==null?NaN:Number(latest.execution_score_pct);
   let combinedStrengthSprintSignal='insufficient_shared_data';
   if(completedStrength.length>=2&&Number.isFinite(latestSprintExecution)){
@@ -311,6 +311,10 @@ module.exports=async(req,res)=>{
       flags:[],
       coach_mus_evidence:explanation({athleteName:'This athlete',phase:athlete.phase,metric:'Observed development',status:'observing',evidence:['Training data is being collected. Coach benchmarks have not been configured yet.'],recommendation:'Configure benchmarks when you want MW Dynasty to assess phase progress. Coach has final authority.'})
     })):rawAthletes;
+    if(coachTier==='mw_sprint_performance'&&repTrackingEnabled){
+      const evaluate=require('../../lib/mw-velocity-review');
+      for(const athlete of athletes) athlete.velocityReview=evaluate(athlete,checkpointRows,completions,observationOnly);
+    }
     const latestExec=athletes.map(a=>a.sprint.latest?.execution_score_pct).filter(Number.isFinite);
     const summary={
       athletes_with_sprint_data:athletes.filter(a=>a.sprint.session_count>0).length,

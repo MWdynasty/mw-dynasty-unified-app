@@ -131,7 +131,7 @@ function simpleCoachHome(primaryPage,primaryLabel,showIntel=false){
   const coachMW=experience==='core'?'':`<button type="button" class="mwHybridCoachLink" data-page="coachmw"><img src="/assets/mw-nav-mw.webp" alt=""><span><strong>Coach Mus</strong><small>Your next move, made clear.</small></span><em aria-hidden="true">›</em></button>`;
   const attention=showIntel?athleteStatusBoardShell():'';
   shell(`<div class="mwHybridCoachHome">${topbar('Search your team...')}
-  <section class="coach-command-head"><div class="mwCoachEyebrow">MW Coach Intelligence · Executive performance view</div><span class="status-kicker">TODAY · ${escapeHtml(today.toUpperCase())}</span><h1>${greeting}, Coach.</h1><p>See team readiness, athlete development, and the next coaching decision from one command center.</p></section>
+  <section class="coach-command-head"><div class="mwCoachEyebrow">${experience==="performance"?"Coach Velocity":"MW Coach Intelligence"} · Executive performance view</div><span class="status-kicker">TODAY · ${escapeHtml(today.toUpperCase())}</span><h1>${greeting}, Coach.</h1><p>See team readiness, athlete development, and the next coaching decision from one command center.</p></section>
   <div class="mwCoachKpis"><div class="mwCoachKpi"><span>Live roster</span><strong data-coach-kpi-roster>Connected</strong></div><div class="mwCoachKpi"><span>Team readiness</span><strong>Live</strong></div><div class="mwCoachKpi"><span>Needs attention</span><strong>Review</strong></div><div class="mwCoachKpi"><span>Coach authority</span><strong>Active</strong></div></div>
   <div class="mwCoachGrid"><section class="mwCoachPanel"><h2>Today’s command view</h2><div class="mwHybridHomeGrid">
     <section class="mwHybridPracticeCard"><span class="status-kicker">YOUR NEXT PRACTICE</span><h2>Run your next practice.</h2><p>Open today’s session, time your groups, and record results.</p><div class="stats"><button type="button" class="stat" data-stat="Athletes" data-count-state="loading" aria-busy="true"><b aria-live="polite" aria-atomic="true">Loading…</b><span data-coach-count-label>Athletes connected</span></button></div><p class="mwHybridRosterStatus" data-coach-count-status role="status" hidden></p><button type="button" class="back mwHybridRosterRetry" data-coach-count-retry hidden>Retry athlete count</button><button type="button" class="action" data-page="practice">Open practice</button></section>
@@ -471,7 +471,7 @@ function dashboard(){
   hydrateCoachTrainingYearCard();
   window.setTimeout(()=>maybeStartCoachTour(),180);
 }
-function pageBase(title,subtitle,body){window.mwStopCoachVoice?.();const p=PLANS[experience],settingsAction=title==='Menu'?'<button class="icon-btn" type="button" data-page="account" aria-label="Settings" title="Settings">⚙</button>':'';app.innerHTML=`<div class="page ${p.theme}"><div class="page-wrap"><div class="page-top"><button class="back" id="back">${['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'← Performance Tools':title==='Performance Tools'?'← Dashboard':'← Back'}</button><div style="flex:1"><div class="eyebrow">${p.name}</div><h1>${title}</h1><div style="color:#adbdc8">${subtitle}</div></div>${settingsAction}<button class="icon-btn mw-notification-btn" id="notificationBell" type="button" aria-label="Notifications">🔔<span id="notificationBadge" class="mw-notification-badge" hidden>0</span></button>${accountAccess.isFounder?'<button class="switch" id="switch">Founder Preview</button>':''}<button class="back mw-page-signout" id="pageSignout" type="button">Sign Out</button></div><div class="panel">${body}</div></div></div>${mobileCoachNav(history.state?.mwCoachPage||'more')}`;document.getElementById('back').onclick=()=>openPage(['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'tools':title==='Performance Tools'?'dashboard':history.state?.mwCoachPreviousPage||'dashboard');const sw=document.getElementById('switch');if(sw)sw.onclick=founderPreviewPage;const bell=document.getElementById('notificationBell');if(bell)bell.onclick=openNotifications;const pageSignout=document.getElementById('pageSignout');if(pageSignout)pageSignout.onclick=signOut;hydrateNotificationBadge();bindPageActions();bindPageNavigation(app);}
+function pageBase(title,subtitle,body){window.mwStopCoachVoice?.();const p=PLANS[experience],settingsAction=title==='Menu'?'<button class="icon-btn" type="button" data-page="account" aria-label="Settings" title="Settings">⚙</button>':'';app.innerHTML=`<div class="page ${p.theme}"><div class="page-wrap"><div class="page-top"><button class="back" id="back">${['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'← Performance Tools':title==='Performance Tools'?'← Dashboard':'← Back'}</button><div style="flex:1"><div class="eyebrow">${experience==="performance"?"MW DYNASTY · COACH VELOCITY":p.name}</div><h1>${title}</h1><div style="color:#adbdc8">${subtitle}</div></div>${settingsAction}<button class="icon-btn mw-notification-btn" id="notificationBell" type="button" aria-label="Notifications">🔔<span id="notificationBadge" class="mw-notification-badge" hidden>0</span></button>${accountAccess.isFounder?'<button class="switch" id="switch">Founder Preview</button>':''}<button class="back mw-page-signout" id="pageSignout" type="button">Sign Out</button></div><div class="panel">${body}</div></div></div>${mobileCoachNav(history.state?.mwCoachPage||'more')}`;document.getElementById('back').onclick=()=>openPage(['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'tools':title==='Performance Tools'?'dashboard':history.state?.mwCoachPreviousPage||'dashboard');const sw=document.getElementById('switch');if(sw)sw.onclick=founderPreviewPage;const bell=document.getElementById('notificationBell');if(bell)bell.onclick=openNotifications;const pageSignout=document.getElementById('pageSignout');if(pageSignout)pageSignout.onclick=signOut;hydrateNotificationBadge();bindPageActions();bindPageNavigation(app);}
 function motionIntelligencePage(){
   pageBase('Motion Intelligence','Review movement observations shared by your assigned athletes.',`<div id="mwMotionPanel"><p class="muted" id="mwMotionOpening">Opening Motion Intelligence…</p></div>`);
   const status=document.getElementById('mwMotionOpening');
@@ -1267,7 +1267,7 @@ function bindPageNavigation(root=document){
 async function coachSearchResults(query){
   const q=String(query||'').trim().toLowerCase();if(!q)return [];
   const navItems=[['athletes','Athletes','People you coach'],['teams','Teams','Groups and squads'],['calendar','Calendar',experience==='core'?'Practices, meets and team events':'School constraints, practices and events'],['meets','Meets','Competition schedule'],['attendance','Attendance','Training attendance'],['messages','Messages','Coach communication'],['programs','Programs','Your training programs'],['activity','Activity Log','Recent coach activity'],['account','Account','Settings and training year'],['support','Help','Support and privacy']];
-  if(experience!=='core')navItems.push(['insights','Performance Intelligence','Coach intelligence'],['coachmw','Coach Mus AI','AI coaching assistant'],['taskboard','Task Board','Athlete priorities']);
+  if(experience!=='core')navItems.push(['insights','Performance Intelligence','Team performance'],['coachmw','Coach Mus AI','AI coaching assistant'],['taskboard','Task Board','Athlete priorities']);
   if(experience==='performance')navItems.push(['mwtrack','MW Training','41-week MW system'],['strength','Strength & Power','MW strength system'],['pacing','Pacing Tools','Training targets']);
   const results=navItems.filter(x=>(x[1]+' '+x[2]).toLowerCase().includes(q)).map(x=>({kind:'page',page:x[0],title:x[1],sub:x[2]}));
   try{
@@ -2193,7 +2193,7 @@ async function athletesPage(){
     </div>
     <div id="teamSummary" class="team-summary-strip"><div><b>—</b><span>Athletes</span></div><div><b>—</b><span>Need Attention</span></div><div><b>—</b><span>Sponsored</span></div></div>
     <section class="mwCoachVelocity mwCoachProgressionOverview" id="mwCoachVelocity" aria-label="Team progression overview">
-      <div class="mwCoachVelocityHead"><div><small>MW COACH INTELLIGENCE</small><h3>Team Progression Overview</h3><p>Scan each athlete, then open their individual development view.</p></div><span>LIVE ROSTER</span></div>
+      <div class="mwCoachVelocityHead"><div><small>${experience==="performance"?"COACH VELOCITY":"MW COACH INTELLIGENCE"}</small><h3>Team Progression Overview</h3><p>Scan each athlete, then open their individual development view.</p></div><span>LIVE ROSTER</span></div>
       <div id="mwCoachVelocityStats" class="mwCoachVelocityStats"><div>Loading progression…</div></div>
       <div id="mwCoachVelocityBars" class="mwCoachVelocityBars"></div>
       <p>Each event is compared separately using matching saved results. Missing data is shown as missing and is never treated as progress.</p>
@@ -2894,6 +2894,7 @@ function mwCoachInsightSummary(roster,performance,repEnabled){
     mismatch:extraRecords>0||missingRecords>0,extraRecords,missingRecords};
 }
 async function insightsPage(){
+  if(experience==='performance')return velocityOverview();
   pageBase('Performance Intelligence','Team development, training response and your next coaching priorities.',
     `<button class="back" type="button" data-page="tools" style="margin-bottom:14px">← Performance Tools</button><div id="insightLive" class="panel-grid"><div class="tile">Reviewing recorded athlete performance…</div></div><div id="athletePerformanceLive" class="list" style="margin-top:16px"></div>`);
   try{
@@ -3253,3 +3254,64 @@ function strengthPage(){pageBase('Strength & Power','The complete MW weight-room
 window.addEventListener('mw:session-refreshed',e=>{if(e?.detail?.key===SESSION_KEY&&e.detail.session)authSession=e.detail.session});
 window.addEventListener('online',()=>{if(readStoredSession()&&!document.querySelector('.app'))setTimeout(()=>initAuth(),220)});
 initAuth();
+
+async function velocityOverview(){
+ pageBase('Performance Intelligence','Team development, training response and meet readiness.','<div id="vpi" aria-live="polite">Loading team records…</div>');
+ const root=document.getElementById('vpi'),e=escapeHtml;
+ root.closest('.page').classList.add('velocity-intel');
+ root.before(document.getElementById('back'));
+ try{
+ const [roster,data,season]=await Promise.all([fetchCoachRoster(),fetchCoachPerformance(),fetchCoachSeasonIntelligence().catch(()=>null)]);
+ if(!root.isConnected||experience!=='performance')return;
+ const view=mwCoachInsightSummary(roster.athletes,data.athletes,data.rep_tracking_enabled!==false);
+ const list=view.athletes.map(({profile:a,performance:p})=>({id:a.id,name:a.name||'Assigned athlete',group:a.primary_event||a.event||'Unassigned',week:a.current_week,...(p?.velocityReview||{status:'Unknown',speed:'Unknown',strength:'Unknown',response:'Unknown',bench:'Unavailable',reason:'Performance records unavailable'})}));
+ if(!list.length){root.textContent='No assigned athletes. Connect athletes to begin team review.';return}
+ const alerts=xs=>xs.filter(x=>['Watch','Needs Attention'].includes(x.status)).sort((a,b)=>a.status.localeCompare(b.status));
+ const count=(xs,key,v)=>xs.filter(x=>x[key]===v).length;
+ const state=xs=>alerts(xs)[0]?.status||(xs.every(x=>x.status==='On Track')?'On Track':'Insufficient data');
+ const tag=s=>'<strong class="vt '+(s==='On Track'?'green':s==='Watch'?'yellow':s==='Needs Attention'?'red':'')+'">'+e(s)+'</strong>';
+ const dist=(xs,key,labels)=>labels.map(v=>[count(xs,key,v),v]).filter(([n])=>n).map(([n,v])=>n+' '+v.toLowerCase()).join(' · ')||'No comparable data';
+ const watch=alerts(list),n=list.length,good=count(list,'status','On Track'),unknown=n-good-watch.length;
+ const today=new Date(),day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+ const meet=season?.nextMeet||season?.primaryTarget,date=new Date(meet?.startsAt||''),days=(day(date)-day(today))/86400000;
+ const phases=['Foundation','Pre-Competition','Competition','Peak'];
+ const phaseSet=new Set(list.map(x=>x.week>=1&&x.week<=41?phases[x.week<=12?0:x.week<=30?1:x.week<=35?2:3]:'Unknown'));
+ const phase=phaseSet.size===1?[...phaseSet][0]:'Mixed phases';
+ const pace=list.filter(x=>Number.isFinite(x.pace)),done=list.filter(x=>x.sessions>0),missing=list.filter(x=>x.missing),races=list.filter(x=>x.race);
+ const speed=xs=>dist(xs,'speed',['Faster','Stable','Slower','Mixed','Unknown']);
+ const response=xs=>dist(xs,'response',['Stable','Review','Unknown']);
+ const readiness=days>=0?(watch.length?state(list):unknown?'Insufficient data':list.some(x=>x.ready==='Building')?'Building':'On Track'):'No meet date';
+ const first=watch[0]||list.find(x=>x.status!=='On Track');
+ const action=first?'Review '+first.name+' ('+first.group+') before the next session. '+first.reason:'Check the next planned benchmark against your season goals.';
+ const groups=[...new Set(list.map(x=>x.group))];
+ const card=x=>'<button class="vrow" data-person="'+e(x.id)+'"><b>'+e(x.name)+' ›</b> '+tag(x.status)+'<span>'+e(x.group)+' · Speed '+e(x.speed)+' · Response '+e(x.response)+'</span><span>'+e(x.sessions??'Unknown')+' workouts in 7 days · '+e(x.bench)+'</span>'+e(x.reason)+'</button>';
+ const facts=[
+ ['Speed',speed(list)+' · Last two approved marks per event and timing method'],
+ ['Strength',dist(list,'strength',['Up','Stable','Down','Mixed','Unknown'])+' · Recorded max changes'],
+ ['Pace',pace.length?pace.length+' scored in 14 days · '+Math.round(pace.reduce((s,x)=>s+x.pace,0)/pace.length)+'% average latest execution':'No recent scored reps'],
+ ['Attendance',done.length+' of '+n+' with recorded completions in 7 days. Absences unconfirmed.'],
+ ['Benchmarks',missing.length+' with missing required tests · '+list.filter(x=>!x.bench.includes('completed')&&!x.missing).length+' without required results'],
+ ['Workload',response(list)+' · Recent strength feedback alongside pace flags'],
+ ['Meets & trials',races.map(x=>x.name+' · '+x.race).join(' / ')||'No verified meet or trial tagged in 90 days']];
+ root.innerHTML=`<nav>${['Team Overview','Event Groups','Athlete Review','Trends'].map((v,i)=>'<button data-jump="'+['out','groups','review','facts'][i]+'">'+v+'</button>').join('')}</nav>
+ <section id="out" class="hero"><h2>Team Outlook</h2>${tag(state(list))}
+ <p>${e(phase)} · ${good} of ${n} on track · ${watch.length} need review · ${unknown} unassessed</p>
+ ${e(first?first.name+' · '+first.reason.split(' · ')[0].slice(0,130):'Pace and verified sprint results support current training.')}
+ ${view.mismatch?'<p>Roster and results differ. Only assigned athletes count.</p>':''}</section>
+ <div class="three">${[['Development',speed(list)],['Training response',response(list)],['Meet readiness',readiness]].map(([a,b])=>'<section><h2>'+a+'</h2>'+e(b)+'</section>').join('')}</div>
+ <section><h2>Season trajectory · ${e(phase)}</h2><div class="phases">${phases.map(v=>'<span class="'+(phase===v?'here':'')+'">'+v+'</span>').join('')}</div></section>
+ <section><h2>Next meet · ${days>=0?e(meet.title||'Competition')+' · '+date.toLocaleDateString()+' · '+days+' days':season?'No upcoming meet':'Calendar unavailable'}</h2>
+ ${tag(readiness)}<p>${days>=0?dist(list,'ready',['On Track','Building','Watch','Needs Attention'])+' · '+unknown+' unassessed':'Add a meet to assess the competition outlook.'}</p>
+ ${season?.activeContext?.primaryPeakDate?'<p>Peak target · '+e(season.activeContext.primaryPeakDate)+'</p>':''}
+ <details><summary>How MW assesses the team</summary>Highest review flag sets team priority. On Track requires recorded completion in 7 days, on-target pace in 14 days, stable strength feedback, a completed required test and stable or faster comparable sprint results within 42 days. For athletes meeting those conditions, faster marks indicate an On Track trajectory and stable marks indicate Building. This is a training signal, not a race prediction. These signals support your judgment. Phase follows the standard 41-week calendar.</details></section>
+ <div class="pair"><section id="facts"><h2>Why MW sees this</h2>${facts.map(([a,b])=>'<p><b>'+a+'</b> · '+e(b)+'</p>').join('')}</section>
+ <section id="groups"><h2>Event groups</h2>${groups.map(g=>{const xs=list.filter(x=>x.group===g);return '<details><summary>'+e(g)+' · '+xs.length+' '+tag(state(xs))+'</summary>'+speed(xs)+' · '+xs.filter(x=>x.missing).length+' missing benchmarks · Response '+response(xs)+xs.map(card).join('')+'</details>'}).join('')}</section></div>
+ <section><h2>Coach Mus · Performance Brief</h2><p>${watch.length} flagged for review. ${unknown} need more evidence. ${e(action)}</p><button data-jump="review">View athletes requiring attention →</button></section>
+ <section id="review"><h2>Athletes requiring attention (${watch.length})</h2>${watch.map(card).join('')||'No recorded alerts.'}<details><summary>View full roster (${n})</summary>${list.map(card).join('')}</details></section>`;
+ root.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>athleteDetail(b.dataset.person));
+ const tabs=root.querySelectorAll('nav button');
+ function select(id){tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.jump===id)))}
+ select('out');
+ root.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{select(b.dataset.jump);root.querySelector('#'+b.dataset.jump).scrollIntoView({block:'start'})});
+ }catch(err){root.textContent='Team records unavailable. Return to Performance Tools and retry.'}
+}

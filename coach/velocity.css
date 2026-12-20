@@ -1,0 +1,29 @@
+.velocity-intel .page-top{flex-wrap:wrap!important}
+.velocity-intel .page-top>div:first-of-type{min-width:100%;order:5}
+.velocity-intel .page-top h1{font:900 clamp(22px,5vw,36px)/1.12 system-ui!important}
+.velocity-intel .panel:has(#vpi){padding:0!important;background:none!important;border:0!important}
+#vpi{color:#fafafa;font:500 14px/1.42 system-ui;overflow-wrap:anywhere;padding-bottom:120px}
+#vpi :is(section,nav,.three,.pair){min-width:0;box-sizing:border-box}
+#vpi section{margin:8px 0;padding:14px;border-radius:16px;border:1px solid #987336;background:linear-gradient(140deg,#101e2d,#04080e 80%);box-shadow:inset 0 1px #fff2;scroll-margin-top:75px}
+#vpi .hero{background:linear-gradient(95deg,#070a10 44%,#07091066),url(/assets/mw-official-crest.png) right center/auto 96% no-repeat,radial-gradient(circle at 90% 50%,#895517,#04080c 55%);padding-right:23%}
+#vpi h2{font:850 13px/1.25 system-ui!important;color:#ffda7b!important;text-transform:uppercase;letter-spacing:.045em;margin:0 0 6px!important}
+#vpi .vt{color:#bdccda}#vpi .green{color:#76eda2}#vpi .yellow{color:#ffd05b}#vpi .red{color:#ff8787}
+#vpi .hero .vt{font:950 clamp(24px,6.7vw,46px)/1.06 system-ui;text-transform:uppercase}
+#vpi p{margin:6px 0;color:#dbe4ee;font-size:14px;line-height:1.4}
+#vpi :is(nav,.three,.phases,.pair){display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#vpi .three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#vpi .three section{margin:0;padding:10px 7px;font-size:13px}
+#vpi .three h2{font-size:11px!important;letter-spacing:0}
+#vpi .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#vpi .phases span{border-top:3px solid #405064;padding-top:6px;font-size:12px;text-align:center}
+#vpi .phases .here{border-color:#ffcf51;color:#ffdb77;font-weight:800}
+#vpi button,#vpi summary{cursor:pointer;min-height:46px;white-space:normal;color:#fff;font:700 14px/1.35 system-ui;padding:10px 4px;box-sizing:border-box}
+#vpi button{border:1px solid #a68146;border-radius:11px;background:#08111d;width:100%}
+#vpi nav button{font-size:12px}
+#vpi button[aria-pressed=true],#vpi section>button[data-jump]{background:linear-gradient(#ffe39b,#da9a23);color:#100c04}
+#vpi button.vrow{text-align:left;padding:12px;margin:5px 0;font-weight:500}
+#vpi .vrow span{display:block;color:#b5c6d8;margin:4px 0}
+#vpi details{border-top:1px solid #354250}
+@media(max-width:700px){#vpi .pair{display:block}.velocity-intel .page-top{gap:6px!important}}
+@media(max-width:370px){#vpi .three section{grid-column:1/-1}#vpi nav,#vpi .phases{grid-template-columns:1fr 1fr}}
+.velocity-intel .panel>#back{display:block!important;min-height:44px;margin-bottom:8px}
