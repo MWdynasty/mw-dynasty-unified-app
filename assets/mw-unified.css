@@ -34,6 +34,14 @@
   0%,100%{box-shadow:0 0 0 1px #ffda7977}
   50%{box-shadow:0 0 0 2px #ffda79cc,0 0 15px #ffda7944}
 }
+body[data-dyn] #coach #coachAvatar.listening::before{
+  border-color:#40f5d9!important;
+  animation:var(--dyn-listen)!important;
+}
+body[data-dyn] #coach #coachAvatar.speaking::before{
+  border-color:#ffda79!important;
+  animation:var(--dyn-speak)!important;
+}
 @media(prefers-reduced-motion:reduce){
   :root{--dyn-load:none;--dyn-ring:none;--dyn-sweep:none;--dyn-listen:none;--dyn-speak:none}
 }
