@@ -239,6 +239,10 @@
       "destination": "/api/mw?route=coach/invite"
     },
     {
+      "source": "/api/athlete/notifications",
+      "destination": "/api/mw?route=athlete/notifications"
+    },
+    {
       "source": "/api/coach/notifications",
       "destination": "/api/mw?route=coach/notifications"
     },

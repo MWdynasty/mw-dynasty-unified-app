@@ -32,6 +32,7 @@ const handlers = {
   'coach/access': require('../server/api/coach/access'),
   'coach/athlete': require('../server/api/coach/athlete'),
   'coach/invite': require('../server/api/coach/invite'),
+  'athlete/notifications': require('../server/api/athlete/notifications'),
   'coach/notifications': require('../server/api/coach/notifications'),
   'coach/custom-program': require('../server/api/coach/custom-program'),
   'coach/program-import': require('../server/api/coach/program-import'),
