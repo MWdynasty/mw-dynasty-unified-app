@@ -1,0 +1,51 @@
+body.ev-progress{background:#03080e;color:#f7f8fc}
+.ev-progress .mast{display:none}
+.ev-progress main{padding:env(safe-area-inset-top) 12px calc(120px + env(safe-area-inset-bottom))}
+#evolveProgress{--mint:#40f5d9;--amber:#ffda79;font:500 13px/1.32 system-ui;color:white}
+.evHero{padding:21px 8px 14px;font-weight:900;font-style:italic;background:linear-gradient(90deg,#03080e 25%,#03080ea6 52%,#03162833),url(mw-athlete-dashboard-v23.jpg) 77% 47%/auto 115% no-repeat}
+.evHero strong,.evHero em{display:block;font-size:29px;line-height:1.12;margin-top:14px}
+.evHero em{color:var(--amber);font-size:20px;margin:2px 0}
+.evHero b em{display:inline;font-size:12px}
+.evHero:after{content:'';display:block;background:var(--amber);width:38px;height:3px;margin-top:7px}
+.evCard,.evPlot,.evRow{border:1px solid #374954;border-radius:14px;background:linear-gradient(155deg,#152735,#050c14);padding:12px}
+.evCard{border-color:#44d5dd;box-shadow:inset 0 2px 10px #46f3ff22;display:grid;grid-template-columns:2.25fr 1fr;gap:10px;font-size:12px}
+.evCard strong{display:block;color:var(--mint);font:italic 950 clamp(17px,5.7vw,26px)/1.2 system-ui;margin-top:5px}
+#evolveProgress p{font:400 12px/1.4 system-ui;color:#cbd7df;margin:5px 0 11px}
+.evCard aside{border-left:1px solid #43515c;padding-left:11px;color:#bbcbd5;font-size:11px;align-self:center}
+.evCard aside b{display:block;color:white;font-size:12px;padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid #334352;overflow-wrap:anywhere}
+.evCard aside b:last-child{border:0;margin:0;padding:0}
+.evBar{background:#23303d;border-radius:12px;overflow:hidden;margin:6px 0 10px}
+.evBar div{height:10px;background:var(--mint);border-radius:12px}
+.evTrend{color:var(--mint);font-weight:750;display:flex;align-items:center}
+.evTrend svg{width:55%;height:34px}
+.evTrend :is(text,line),#evolveProgress .mwpi-chart-note{display:none}
+#evolveProgress .evNext{display:block;color:white;border:1px solid var(--amber);border-radius:11px;background:linear-gradient(110deg,#302717,#100f0b);padding:14px 12px;margin-top:10px;text-decoration:none}
+.evNext b{color:var(--amber)}
+#evolveProgress h3{text-transform:uppercase;font:850 16px/1.15 system-ui;letter-spacing:.035em;border-left:4px solid var(--amber);padding-left:8px;margin:16px 0 10px;color:white}
+.evRow{position:relative;display:flex;align-items:center;gap:9px;margin:6px 0 6px 22px;padding:7px 9px;border-radius:10px;font-size:12px}
+.evRow:before{content:'';position:absolute;left:-19px;width:7px;height:7px;border:2px solid var(--amber);background:var(--mint);box-shadow:0 0 7px #ffda7977;border-radius:50%}
+.evRow+.evRow:after{content:'';position:absolute;left:-14px;bottom:calc(50% + 6px);height:calc(100% - 3px);border-left:1px solid #beaa68}
+.evRow b:last-child{margin-left:auto;border-radius:14px;padding:3px 7px;background:#093933;color:#80ffea;font-size:11px}
+.evGrid{display:grid;grid-template-columns:2fr 1fr;gap:7px}
+.evPlot{padding:11px;overflow-wrap:anywhere;min-width:0}
+.evPlot:nth-child(n+3),.evPlot:nth-child(2):has(svg){grid-column:1/-1}
+.evPlot strong{display:block;color:var(--mint);font-size:18px}
+.evPlot svg{width:100%}
+.evPlot svg text{font-size:16px}
+#evolveProgress svg path{stroke:var(--mint)}
+#evolveProgress svg circle{fill:var(--mint)}
+@media(max-width:365px){.evGrid{grid-template-columns:1fr}.evCard{font-size:11px;padding:9px}}
+
+body.ev-progress main,body.ev-progress .mwEvolveCommand,body.ev-progress #progress{border:none!important;box-shadow:none!important;background:none!important;margin:0 auto!important;padding:0!important}
+body.ev-progress #evolveProgress{padding:env(safe-area-inset-top) 14px calc(105px + env(safe-area-inset-bottom))}
+.evHero{background-size:cover,auto 164%;background-position:center,33% 25%;background-repeat:no-repeat}
+.evCard aside b:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--amber);margin-right:6px;vertical-align:middle}
+.evCard aside{padding-left:7px}
+.evTrend svg{height:42px;margin-left:auto;transform:scaleX(1.12)}
+.evTrend svg path{stroke-width:6px}
+.evTrend svg circle{r:10px}
+.evPlot svg{overflow:visible}
+.evPlot svg text[x="4"]{transform:translateX(-10px);font-size:13px}
+.evPlot:first-child:has(+.evPlot svg){grid-column:1/-1}
+.evRow span{border-left:1px solid #445464;padding-left:10px}
+.evRow span:before{content:"◇";color:var(--mint);margin-right:6px}

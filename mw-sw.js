@@ -1,4 +1,4 @@
-const CACHE='mw-dynasty-shell-v30-progression-unified';
+const CACHE='mw-dynasty-shell-v31-evolve-progress';
 const CORE=[
   '/',
   '/athlete/',
@@ -19,7 +19,9 @@ const CORE=[
   '/assets/mw-performance-progression.js?v=20261218-shared-2',
   '/assets/mw-shared-progression.js?v=1',
   '/assets/mw-shared-progression.css?v=1',
-  '/assets/mw-companion.js?v=shared-flow-1',
+  '/assets/mw-companion.js?v=evolve-progress-1',
+  '/assets/evolve-progress.css',
+  '/assets/mw-performance-progression.js?v=evolve-progress-1',
   '/assets/mw-email-verification.js?v=20261128',
   '/assets/mw-email-verification.css?v=20261128',
   '/assets/mw-signin-v3.css',

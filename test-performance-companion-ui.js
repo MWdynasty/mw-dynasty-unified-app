@@ -24,15 +24,14 @@ async function run(){
     abort(){this.aborted=true;this.onend();}
   };
   w.extractWorkout=extractWorkout;
-  w.eval(fs.readFileSync('assets/mw-shared-progression.js','utf8'));
+  w.eval(fs.readFileSync('assets/mw-performance-progression.js','utf8'));
   w.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
   await new Promise(resolve=>setImmediate(resolve));
-  const progressionText=el('progressCharts').textContent;
-  assert.match(progressionText,/Starts & Acceleration/,'MW Evolve always shows the short-sprint progression panel');
-  assert.match(progressionText,/100m Sprint Time Progression/);
-  assert.match(progressionText,/200m Sprint Time Progression/);
-  assert.match(progressionText,/400m Sprint Time Progression/);
-  assert.match(progressionText,/Weightlifting Progression/,'MW Evolve keeps weightlifting visible while the athlete builds a baseline');
+  const progressionText=el('evolveProgress').textContent;
+  assert.match(progressionText,/GET STARTED/);
+  assert.match(progressionText,/starts, 100m, 200m or 400m/);
+  assert.match(progressionText,/Strength/);
+  assert.equal(el('evolveProgress').querySelector('.evNext').hash,'#log');
   el('voice').onclick();
   const cancelled=recognition;
   w.dispatchEvent(new w.Event('pagehide'));
@@ -85,6 +84,7 @@ async function run(){
       return {ok:true,json:async()=>data};
     };
     home.eval(fs.readFileSync('assets/mw-pathway-screen.js','utf8'));
+    home.eval(fs.readFileSync('assets/mw-performance-progression.js','utf8'));
     home.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
     await new Promise(resolve=>setImmediate(resolve));
     const button=home.document.getElementById('startCompanion');
@@ -95,7 +95,10 @@ async function run(){
       await button.onclick();
       assert.deepEqual(posts,[['/api/companion',{action:'choose_mode',mode:'external_coach'}]]);
     }
-    if(!eligible){
+    if(pathway==='coach_connected'){
+      assert.equal(home.document.getElementById('log').closest('section').hidden,true);
+      assert.equal(home.document.querySelector('.evNext').pathname,'/athlete/');
+    }else if(!eligible){
       assert.equal(home.document.getElementById('log').hidden,false);
       home.document.getElementById('summary').value='4 x 100m';
       home.document.getElementById('log').onsubmit({preventDefault(){}});
