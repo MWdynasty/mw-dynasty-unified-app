@@ -482,6 +482,67 @@
     control(controls,'Show by',[{label:'Week',value:'week'},{label:'Month',value:'month'}],period,function(v){period=v;redraw()});
     redraw();
   }
+  function responseState(change,consistency){
+    var trend=change===null?'Building baseline':change<0?'Declining':change>0?'Improving':'Holding steady';
+    var missed=Number(consistency?.missed_workouts||0),incomplete=Number(consistency?.incomplete_workouts||0),attendanceIssues=missed+incomplete;
+    var weeklyMissed=Number(consistency?.weekly_missed_workouts||0),weeklyIncomplete=Number(consistency?.weekly_incomplete_workouts||0);
+    var daysSinceActivity=Number(consistency?.days_since_activity||0);
+    var status=change===null?'BUILDING BASELINE':change<=-6?'NEEDS ATTENTION':change<0?'WATCH':'ON TRACK';
+    if(daysSinceActivity>=14||weeklyMissed>=5||weeklyIncomplete>=4)status='NEEDS ATTENTION';
+    else if(daysSinceActivity>=7||weeklyMissed>=2||weeklyIncomplete>=2)status='WATCH';
+    return {status,trend,attendanceIssues,missed,incomplete,weeklyMissed,weeklyIncomplete,daysSinceActivity};
+  }
+  function renderEvolveProgress(root,entries,evidence,linked,month){
+    const rows=entries.slice().sort((a,b)=>b.date.localeCompare(a.date));
+    const pace=rows.filter(w=>w.paceTotal>0&&w.paceHit!=null).reverse().map(w=>Math.round(100*w.paceHit/w.paceTotal));
+    const latest=pace.at(-1);
+    const state=responseState(pace.length>1?latest-pace.at(-2):null);
+    const title=pace.length>1?state.status:'GET STARTED';
+    const date=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    root.innerHTML=`<div class="evHero"><b>♔ MW DYNASTY　│　<em>MW EVOLVE</em></b><strong>MW EVOLVE</strong><em>Your Progress</em></div>
+      <div class="evCard"><div><b>HOW YOU ARE RESPONDING</b>
+      <strong>${title==='ON TRACK'?'✓ ':''}${title}</strong>
+      <p>${!rows.length?'Your first practice starts your baseline.':pace.length<2?'Two practices with pace targets show your trend.':'Based on your last two paced practices.'}</p>
+      Pace target hits <b style="float:right">${latest==null?'—':latest+'%'}</b>
+      <div class="evBar"><div style="width:${latest||0}%"></div></div>
+      <div class="evTrend">${state.trend}</div></div>
+      <aside>Workload<b>${rows.length} session${rows.length===1?'':'s'}</b>Recovery<b>Unreported</b>Confidence<b>${pace.length<2?'Limited':'Building'}</b></aside></div>
+      <a class="evNext" href="${linked?'/athlete/':'#log'}"><b>Next</b>　${linked?'Record coach results in Velocity':rows.length?'Log your next practice':'Log your first practice in Smart Log'} →</a>`;
+    if(state.status==='WATCH'||state.status==='NEEDS ATTENTION'){
+      const next=root.querySelector('.evNext');
+      next.href='#coach';next.textContent='Next • Review your pace trend with Coach Mus →';
+      root.querySelector('.evCard strong').style.color='var(--amber)';
+    }
+    if(pace.length>1)drawChart(root.querySelector('.evTrend'),pace.slice(-6).map((value,i)=>({value,key:String(i),date:new Date(rows.filter(w=>w.paceTotal>0&&w.paceHit!=null)[Math.min(6,pace.length)-1-i].date)})),'execution','Pace target hit rate');
+    if(rows.length)root.append(node('h3','Recent coach-led work'));
+    for(const w of rows.slice(0,3)){
+      const item=node('div',null,'evRow'),{sets,reps,category}=w.details;
+      const timed=reps.find(r=>r.time_seconds>0);
+      item.append(node('b',date(w.date)),node('span',category==='track'?'Track practice':category[0].toUpperCase()+category.slice(1)+' session'),node('b',timed?timed.distance_m+'m · '+timed.time_seconds+'s':sets.length?sets.length+' sets':'✓ Logged'));
+      root.append(item);
+    }
+    root.append(node('h3','Measured progress'));
+    const grid=node('div',null,'evGrid');root.append(grid);
+    function plot(series,lift){
+      const box=node('div',null,'evPlot');grid.append(box);
+      const label=lift?series?series.exercise+' × '+series.reps:'Strength':series?(series.intent==='acceleration'?'Starts · ':'')+series.distance_m+'m':'Sprint benchmarks';
+      box.append(node('b',label));
+      if(!series||series.points.length<2){
+        box.append(node('p',series?'One result saved. Repeat this test to see a trend.':lift?'No repeated lift test yet.':'Compare matching starts, 100m, 200m or 400m benchmarks.'));
+        return;
+      }
+      const points=series.points.map(p=>({...p,key:p.date,date:new Date(p.date+'T12:00:00'),row:{...series,weight:p.value,intent_group:series.intent}}));
+      box.append(node('strong',points.at(-1).value+(lift?' '+series.unit:'s')));
+      drawChart(box,points,lift?'strength':'speed',label);
+      box.querySelectorAll('circle title').forEach((t,i)=>t.textContent=date(points[i].key)+' · '+points[i].value+(lift?' '+series.unit:'s'));
+      box.append(node('small',(linked?'Coach saved':'Self-reported')+(lift?'':' · '+series.timing_method+' timing')));
+    }
+    const sprint=evidence.benchmarkProgression||[],lifts=evidence.liftBenchmarks||[];
+    plot(sprint[0],false);plot(lifts[0],true);
+    sprint.slice(1).forEach(s=>plot(s,false));lifts.slice(1).forEach(s=>plot(s,true));
+    root.append(node('h3','Season intelligence'),node('p',month+' · '+(linked?'Coach saved':'Self-reported')+' · '+new Set(rows.map(w=>w.date)).size+' practice days · '+(evidence.distanceMeters||0)+' m · '+(evidence.strengthSets||0)+' sets'));
+  }
+  if(document.getElementById('evolveProgress')){window.renderEvolveProgress=renderEvolveProgress;return;}
   function start(){
     var nav=document.querySelector('.nav button[data-v="progress"]');
     if(nav){nav.setAttribute('aria-label','Progression');var label=nav.querySelector('span');if(label)label.textContent='Progression';nav.addEventListener('click',function(){setTimeout(function(){window.MW_REFRESH_PERFORMANCE_PROGRESSION?.()},0)})}

@@ -33,7 +33,7 @@ function timeForRecord(workout,rep){
 }
 function companionEvidence(history){
   const days=new Set(),timed=new Map(),trackDays=new Map(),liftDays=new Map();
-  const sprintSeries=new Map(),benchmarkSeries=new Map(),strengthSeries=new Map();
+  const sprintSeries=new Map(),benchmarkSeries=new Map(),strengthSeries=new Map(),liftTests=new Map();
   let distance=0,sets=0;
   for(const workout of history){
     days.add(workout.date);
@@ -46,13 +46,18 @@ function companionEvidence(history){
       const previous=series.days.get(workout.date);
       series.days.set(workout.date,previous==null?set.weight:Math.max(previous,set.weight));
       strengthSeries.set(key,series);
+      if(graphEligible({...set,kind:'strength',source:'athlete_recorded',coach_connected:workout.training_authority!=='external_coach'})){
+        const test=liftTests.get(key)||{exercise:series.exercise,reps:set.reps,unit:set.unit,days:new Map()};
+        test.days.set(workout.date,Math.max(test.days.get(workout.date)||0,set.weight));
+        liftTests.set(key,test);
+      }
     }
     for(const rep of workout.details.reps){
       distance+=rep.distance_m;
       const key=[rep.distance_m,rep.timing_method,rep.intent].join('|');
       const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'workload',benchmark_eligible:false};
       series.attempts++;
-      const benchmark=graphEligible({...rep,time_seconds:timeForRecord(workout,rep),source:'athlete_recorded',coach_connected:false,approval_required:false});
+      const benchmark=graphEligible({...rep,time_seconds:timeForRecord(workout,rep),source:'athlete_recorded',coach_connected:workout.source==="Coach practice",approval_required:workout.source==="Coach practice"});
       if(benchmark){
         const benchmarkKey=graphKey({...rep,time_seconds:timeForRecord(workout,rep)});
         const approved=benchmarkSeries.get(benchmarkKey)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'benchmark',benchmark_eligible:true};
@@ -80,6 +85,7 @@ function companionEvidence(history){
     fastestRecorded:[...timed.values()].sort((a,b)=>a.label.localeCompare(b.label)),
     trackChanges:changes(trackDays,'s'),strengthChanges:changes(liftDays,'load'),
     sprintProgression:[...sprintSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.distance_m-b.distance_m||a.intent.localeCompare(b.intent)||a.timing_method.localeCompare(b.timing_method)),
+    liftBenchmarks:[...liftTests.values()].map(({days,...s})=>({...s,points:points(days)})),
     benchmarkProgression:[...benchmarkSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.distance_m-b.distance_m||a.intent.localeCompare(b.intent)),
     strengthProgression:[...strengthSeries.values()].map(series=>({...series,points:points(series.days)})).sort((a,b)=>a.exercise.localeCompare(b.exercise)||a.reps-b.reps||a.unit.localeCompare(b.unit)),
     source:'Athlete-confirmed external practice'};

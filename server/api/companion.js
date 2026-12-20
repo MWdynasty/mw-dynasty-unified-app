@@ -31,7 +31,7 @@ async function coachLinkedHistory(token,month){
   }
   return completions.map(row=>{
     const completed=Number(row.pace_reps_total)>0?' · '+Number(row.pace_reps_hit||0)+'/'+Number(row.pace_reps_total)+' pace reps saved':'';
-    return {id:row.workout_key,date:row.scheduled_date||String(row.completed_at||'').slice(0,10),source:'Coach practice',evidenceLabel:'Coach saved',summary:'Coach-saved practice · Week '+row.program_week+' · Session '+row.program_day+completed,details:{category:'track',sets:[],reps:repsByWorkout.get(row.workout_key)||[]}};
+    return {paceTotal:row.pace_reps_total,paceHit:row.pace_reps_hit,id:row.workout_key,date:row.scheduled_date||String(row.completed_at||'').slice(0,10),source:'Coach practice',evidenceLabel:'Coach saved',summary:'Coach-saved practice · Week '+row.program_week+' · Session '+row.program_day+completed,details:{category:'track',sets:[],reps:repsByWorkout.get(row.workout_key)||[]}};
   });
 }
 
