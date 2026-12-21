@@ -94,6 +94,23 @@ Deno.serve(async (req: Request) => {
       return Array.isArray(data) ? data[0] : null;
     };
 
+    const findExistingUserId = async (email: string) => {
+      const r = await fetch(`${url}/rest/v1/rpc/mw_internal_find_auth_user_by_email`, {
+        method: "POST",
+        headers: elevatedHeaders(secret, { "content-type": "application/json" }),
+        body: JSON.stringify({ p_email: email }),
+      });
+      const data = await jsonOrEmpty(r);
+      if (!r.ok) throw new Error(`Existing account lookup failed (${r.status})`);
+      return typeof data === "string" ? data : null;
+    };
+    const activeCoachEntitlements = async (userId: string) => {
+      const r = await fetch(`${url}/rest/v1/coach_access_entitlements?coach_user_id=eq.${encodeURIComponent(userId)}&status=eq.active&select=access_source`, { headers: baseHeaders });
+      const data = await jsonOrEmpty(r);
+      if (!r.ok) throw new Error(`Existing Coach entitlement lookup failed (${r.status})`);
+      return Array.isArray(data) ? data : [];
+    };
+
     let app = await loadApplication();
     if (!app) return J({ ok: false, error: "Application not found." }, 404);
 
@@ -170,6 +187,47 @@ Deno.serve(async (req: Request) => {
       }),
     });
     if (!journeyResp.ok) console.error("Coach onboarding journey update failed", journeyResp.status);
+
+    // Existing accounts cannot receive a second Auth invite. Link the application instead.
+    // Internal pilot entitlements remain active without billing; other existing accounts continue
+    // to the normal membership step after sign-in.
+    const existingUserId = await findExistingUserId(String(app.email || ""));
+    if (existingUserId) {
+      const entitlements = await activeCoachEntitlements(existingUserId);
+      const hasInternalPilotAccess = entitlements.some((x: Record<string, unknown>) => x.access_source === "internal_test");
+      const now = new Date().toISOString();
+      app = await patchApplication({
+        status: hasInternalPilotAccess ? "activated" : "invited",
+        coach_user_id: existingUserId,
+        invited_at: app.invited_at || now,
+        activated_at: hasInternalPilotAccess ? (app.activated_at || now) : app.activated_at || null,
+        payment_status: hasInternalPilotAccess ? "not_required" : "ready",
+      });
+      const existingJourneyResp = await fetch(`${url}/rest/v1/onboarding_journeys?coach_application_id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: elevatedHeaders(secret, { "content-type": "application/json", prefer: "return=minimal" }),
+        body: JSON.stringify({
+          user_id: existingUserId,
+          stage: hasInternalPilotAccess ? "complete" : "membership",
+          status: hasInternalPilotAccess ? "complete" : "in_progress",
+          verification_status: "approved",
+          payment_status: hasInternalPilotAccess ? "not_required" : "ready",
+          last_completed_stage: hasInternalPilotAccess ? "activation" : "verification",
+          updated_at: now,
+        }),
+      });
+      if (!existingJourneyResp.ok) console.error("Existing Coach onboarding link failed", existingJourneyResp.status);
+      return J({
+        ok: true,
+        status: hasInternalPilotAccess ? "activated" : "invited",
+        verification_status: "approved",
+        payment_status: hasInternalPilotAccess ? "not_required" : "ready",
+        application: app,
+        message: hasInternalPilotAccess
+          ? "Coach verified and linked to the existing complimentary pilot account."
+          : "Coach verified and linked to the existing account. Sign in to complete membership selection.",
+      });
+    }
 
     // Create a pending-payment Coach account and let Supabase send the secure setup link.
     // The account can authenticate for membership checkout, but Coach product access remains
