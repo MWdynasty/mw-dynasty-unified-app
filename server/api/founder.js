@@ -76,6 +76,58 @@ async function resendApprovedOutreach({id,toEmail,subject,bodyText}){
   if(!response.ok)throw Object.assign(new Error(data?.message||data?.name||'Email provider rejected this message.'),{status:502});
   return data;
 }
+function outputText(data){
+  if(typeof data?.output_text==='string'&&data.output_text.trim())return data.output_text.trim();
+  const parts=[];for(const item of data?.output||[])for(const content of item?.content||[])if((content?.type==='output_text'||content?.type==='text')&&content?.text)parts.push(content.text);
+  return parts.join('\n').trim();
+}
+function parseJsonPayload(text){
+  return JSON.parse(String(text||'').trim().replace(/^\`\`\`(?:json)?/i,'').replace(/\`\`\`$/,'').trim());
+}
+async function researchProspects({market,geo,maxResults}){
+  if(!process.env.OPENAI_API_KEY)throw Object.assign(new Error('Prospecting research is temporarily unavailable.'),{status:503});
+  const target=['coach','school','club','facility'].includes(market)?market:'coach';
+  const region=clean(geo,180)||'United States';
+  const max=Math.max(1,Math.min(10,Number(maxResults)||10));
+  const instructions=`You are the MW Dynasty Sales Development Representative conducting limited, ethical public-web prospect research.
+Find up to ${max} plausible ${target} prospects in ${region} for MW Dynasty, a track and field athlete-development platform.
+Only identify organizations and adult decision makers such as coaches, athletic directors, club directors, facility owners, or program leaders. Never include minors.
+Prefer official school, club, facility, or organization websites. You may include a public work email only when that address is clearly published on an official organization domain. Never guess an email or use a personal contact address.
+Do not contact anyone. This is an internal research result only.
+For each candidate, provide a verified source URL, concise evidence, and a specific fit reason based only on public information. If information is uncertain, omit the candidate.
+Return JSON only in this exact shape:
+{"prospects":[{"name":"string or null","organization":"string","role":"string or null","lead_type":"coach|school|club|facility","public_email":"string or null","website_url":"https url or null","source_url":"https url","region":"string or null","fit_summary":"string","qualification_score":0,"evidence":[{"url":"https url","title":"string","claim":"string"}]}]}`;
+  const response=await fetch('https://api.openai.com/v1/responses',{
+    method:'POST',
+    headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:process.env.OPENAI_PROSPECTING_MODEL||process.env.OPENAI_MODEL||'gpt-5.6-sol',
+      instructions,
+      input:`Research target: ${target}. Geography: ${region}. Find only candidates that have a public web source and could be relevant for a track and field coaching or athlete-development conversation.`,
+      tools:[{type:'web_search',search_context_size:'low'}],
+      max_tool_calls:5,
+      max_output_tokens:5000,
+      store:false
+    })
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Object.assign(new Error(data?.error?.message||'Prospecting research failed.'),{status:response.status||502});
+  const payload=parseJsonPayload(outputText(data));
+  const prospects=Array.isArray(payload?.prospects)?payload.prospects:[];
+  return prospects.slice(0,max).map(x=>({
+    name:clean(x?.name,160)||null,
+    organization:clean(x?.organization,200),
+    role:clean(x?.role,160)||null,
+    lead_type:['coach','school','club','facility'].includes(x?.lead_type)?x.lead_type:target,
+    public_email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(x?.public_email,240))?clean(x?.public_email,240):null,
+    website_url:/^https:\/\//i.test(clean(x?.website_url,1200))?clean(x?.website_url,1200):null,
+    source_url:/^https:\/\//i.test(clean(x?.source_url,1200))?clean(x?.source_url,1200):null,
+    region:clean(x?.region,180)||null,
+    fit_summary:clean(x?.fit_summary,2000),
+    qualification_score:Math.max(0,Math.min(100,Math.round(Number(x?.qualification_score)||0))),
+    evidence:Array.isArray(x?.evidence)?x.evidence.slice(0,4).map(e=>({url:/^https:\/\//i.test(clean(e?.url,1200))?clean(e?.url,1200):null,title:clean(e?.title,300)||null,claim:clean(e?.claim,800)||null})).filter(e=>e.url):[]
+  })).filter(x=>x.organization&&x.source_url&&x.fit_summary);
+}
 async function checkUrl(url){
   const started=Date.now();const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),5500);
   try{
@@ -212,12 +264,13 @@ module.exports=async function handler(req,res){
         }
         data={...data,acquisition,annual_goal_cents:growth.annualGoal()};
         if(section==='marketing_sales'){
-          const [outreachMessages,leadContacts]=await Promise.all([
+          const [outreachMessages,leadContacts,prospects]=await Promise.all([
             rest(token,'founder_outreach_messages?select=id,lead_id,channel,to_email,subject,body_text,status,assigned_agent_code,approved_by,approved_at,sent_at,provider_message_id,failure_reason,created_at,updated_at&order=updated_at.desc&limit=150'),
-            rest(token,'founder_crm_leads?select=id,contact_email&limit=250')
+            rest(token,'founder_crm_leads?select=id,contact_email&limit=250'),
+            rest(token,'founder_prospect_candidates?select=id,name,organization,role,lead_type,public_email,website_url,source_url,region,fit_summary,qualification_score,research_query,evidence,status,assigned_agent_code,approved_at,created_at,updated_at&order=created_at.desc&limit=150')
           ]);
           const emailByLead=new Map((leadContacts||[]).map(x=>[String(x.id),x.contact_email||'']));
-          data={...data,leads:(data.leads||[]).map(x=>({...x,contact_email:emailByLead.get(String(x.id))||null})),outreach_messages:Array.isArray(outreachMessages)?outreachMessages:[]};
+          data={...data,leads:(data.leads||[]).map(x=>({...x,contact_email:emailByLead.get(String(x.id))||null})),outreach_messages:Array.isArray(outreachMessages)?outreachMessages:[],prospect_candidates:Array.isArray(prospects)?prospects:[]};
           return res.status(200).json({ok:true,data});
         }
       }
@@ -498,6 +551,46 @@ module.exports=async function handler(req,res){
       const id=clean(b.id,80);if(!id)return res.status(400).json({error:'Outreach draft id required.'});
       const row=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&status=in.(draft,pending_approval,approved)`,{method:'PATCH',body:{status:'cancelled',updated_at:new Date().toISOString()}}));
       if(!row)return res.status(409).json({error:'That outreach item can no longer be cancelled.'});
+      return res.status(200).json({ok:true,item:row});
+    }
+    if(action==='research_prospects'){
+      const market=['coach','school','club','facility'].includes(clean(b.market,30))?clean(b.market,30):'coach';
+      const geography=clean(b.geography,180)||'United States';
+      const requested=Math.max(1,Math.min(10,Math.round(Number(b.maxResults)||10)));
+      const startOfDay=new Date();startOfDay.setUTCHours(0,0,0,0);
+      const existing=await rest(token,'founder_prospect_candidates?select=id&created_at=gte.'+encodeURIComponent(startOfDay.toISOString())+'&limit=11');
+      const remaining=Math.max(0,10-(Array.isArray(existing)?existing.length:0));
+      if(!remaining)return res.status(429).json({error:'The daily prospecting limit of 10 candidates has been reached. Review the research queue before running another search.'});
+      const candidates=await researchProspects({market,geo:geography,maxResults:Math.min(requested,remaining)});
+      if(!candidates.length)return res.status(200).json({ok:true,items:[],message:'No verified candidates were found for that search. Try a more specific geography or audience.'});
+      const query=market+' prospects in '+geography;
+      const rows=await rest(token,'founder_prospect_candidates',{method:'POST',body:candidates.map(x=>({...x,research_query:query,assigned_agent_code:'sdr',status:'research'}))});
+      return res.status(200).json({ok:true,items:Array.isArray(rows)?rows:[]});
+    }
+    if(action==='approve_prospect_to_crm'){
+      const id=clean(b.id,80);if(!id)return res.status(400).json({error:'Prospect candidate id required.'});
+      const candidate=one(await rest(token,'founder_prospect_candidates?select=*&id=eq.'+encodeURIComponent(id)+'&limit=1'));
+      if(!candidate)return res.status(404).json({error:'Prospect candidate not found.'});
+      if(candidate.status!=='research')return res.status(409).json({error:'This prospect has already been reviewed.'});
+      const duplicate=candidate.public_email?one(await rest(token,'founder_crm_leads?select=id&contact_email=eq.'+encodeURIComponent(candidate.public_email)+'&limit=1')):null;
+      if(duplicate)return res.status(409).json({error:'A CRM lead already exists for this public email.'});
+      const lead=one(await rest(token,'founder_crm_leads',{method:'POST',body:{
+        name:candidate.name||candidate.organization,
+        organization:candidate.organization||null,
+        contact_email:candidate.public_email||null,
+        lead_type:['coach','school','club','partner','other'].includes(candidate.lead_type)?candidate.lead_type:(candidate.lead_type==='facility'?'partner':'other'),
+        stage:'new',source:'AI public-web research',assigned_agent_code:'sdr',estimated_monthly_value_cents:0,
+        next_action:'Review prospect fit and prepare a Founder-approved outreach draft.',
+        notes:'Public research source: '+candidate.source_url+'\nFit: '+candidate.fit_summary
+      }}));
+      const auth=await founderAuth(req);
+      await rest(token,'founder_prospect_candidates?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{status:'approved_to_crm',approved_by:auth.user.id,approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}});
+      return res.status(200).json({ok:true,item:lead});
+    }
+    if(action==='reject_prospect'){
+      const id=clean(b.id,80);if(!id)return res.status(400).json({error:'Prospect candidate id required.'});
+      const row=one(await rest(token,'founder_prospect_candidates?id=eq.'+encodeURIComponent(id)+'&status=eq.research',{method:'PATCH',body:{status:'rejected',updated_at:new Date().toISOString()}}));
+      if(!row)return res.status(409).json({error:'That prospect can no longer be rejected.'});
       return res.status(200).json({ok:true,item:row});
     }
     if(action==='create_lead'){
