@@ -588,7 +588,7 @@ html.mw-native-app .mwLoginRoleBack{display:none!important}
 .simpleCoachNote{font-size:12px;color:#aebdca;line-height:1.5}.nav button{font-size:11px!important}.nav b{font-size:22px!important}
 @media(max-width:620px){.actionGrid{grid-template-columns:1fr!important}.actionCard{min-height:84px!important}.paceChoices{grid-template-columns:1fr 1fr}.repChoices{grid-template-columns:repeat(3,1fr)}}
 </style>
-<script src="/assets/mw-native.js?v=20261001-resume-loader"></script>
+<script src="/assets/mw-native.js?v=native-syntax-1220"></script>
 <script src="/assets/mw-diagnostics.js"></script>
 <script src="/assets/mw-web-analytics.js"></script>
 <style id="mw-messages-v309">
@@ -2062,7 +2062,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
     <div class="mwPracticeQuick"><button type="button" data-practice-coach>MW • ASK COACH</button><button type="button" onclick="location.href='/distance-pacer/'">◎ DISTANCE</button><button type="button" onclick="location.href='/pace-ai/'">⚡ PACE</button></div>
   </div>
 </div>
-<nav class="nav mwDepthNav mwImageNav" aria-label="Athlete navigation"><button type="button" class="active" data-v="home"><b class="mwNavArt mwNavHome" aria-hidden="true"></b><span>Home</span></button><button type="button" data-v="workouts"><b class="mwNavArt mwNavTrain" aria-hidden="true"></b><span>Train</span></button><button type="button" class="mwCoachOrb" data-v="coach"><b class="mwNavArt mwNavCoach" aria-hidden="true"></b><span>Coach Mus</span></button><button type="button" data-v="athlete"><b class="mwNavArt mwNavProfile" aria-hidden="true"></b><span>Profile</span></button></nav>
+<nav class="nav mwDepthNav mwImageNav" aria-label="Athlete navigation"><button type="button" class="active" data-v="home"><b class="mwNavArt mwNavHome" aria-hidden="true"></b><span>Home</span></button><button type="button" data-v="workouts"><b class="mwNavArt mwNavTrain" aria-hidden="true"></b><span>Train</span></button><button type="button" class="mwCoachOrb" data-v="coach"><b class="mwNavArt mwNavCoach" aria-hidden="true"></b><span>Coach Mus</span></button><button type="button" data-v="progress"><b class="mwNavArt mwNavProgram" aria-hidden="true"></b><span>Progression</span></button><button type="button" data-v="athlete"><b class="mwNavArt mwNavProfile" aria-hidden="true"></b><span>Profile</span></button></nav>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const MW_SB_URL=window.MW_SUPABASE_URL+'';
@@ -2162,7 +2162,7 @@ async function mwRenderCoachAssignedTraining(){
   }catch(e){state.innerHTML=`<h2>Training unavailable</h2><p class="muted">${mwEsc(e.message||'Please try again.')}</p>`}
 }
 async function mwRenderSponsoredProgress(){
-  const view=document.querySelector('#progress');if(!view)return;view.innerHTML=`<div class="top"><div><div class="logo"><b>MW</b> ACTIVITY</div><div class="sub">COACH-CONNECTED CHECK-INS</div></div></div><div id="mwActivityState" class="card"><h2>Loading your activity…</h2></div>`;
+  const view=document.querySelector('#progress');if(!view)return;let activity=view.querySelector("#mwSponsoredActivity");if(!activity){activity=document.createElement("div");activity.id="mwSponsoredActivity";view.append(activity)}for(const child of view.children)child.hidden=child!==activity;activity.innerHTML=`<div class="top"><div><div class="logo"><b>MW</b> ACTIVITY</div><div class="sub">COACH-CONNECTED CHECK-INS</div></div></div><div id="mwActivityState" class="card"><h2>Loading your activity…</h2></div>`;
   const state=document.querySelector('#mwActivityState');try{const r=await fetch('/api/assigned-program',{headers:{Authorization:`Bearer ${window.mwGetSessionToken?.()||''}`},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Activity could not be loaded.');const c=Array.isArray(d.checkins)?d.checkins:[];state.innerHTML=`<div class="cardHead"><span>TRAINING CHECK-INS</span><span class="smalllink">${c.length} RECORDED</span></div>${c.length?`<div class="checkList">${c.slice(0,30).map(x=>`<div class="checkItem"><b>${mwEsc(String(x.status||'completed').replaceAll('_',' ').toUpperCase())}</b><span class="muted">${mwEsc(new Date(x.completed_at).toLocaleDateString())}${x.session_rpe?` · RPE ${x.session_rpe}/10`:''}${x.pace_check_status?` · ${mwEsc(String(x.pace_check_status).replaceAll('_',' '))}`:''}${x.pace_reps_total!=null?` · ${x.pace_reps_hit==null?Number(x.pace_reps_total)+' recorded reps':Number(x.pace_reps_hit)+'/'+Number(x.pace_reps_total)+' reps'}`:''}</span>${x.athlete_note?`<small>${mwEsc(x.athlete_note)}</small>`:''}</div>`).join('')}</div>`:'<p class="muted">No check-ins yet. Open Training after your coach assigns a program.</p>'}`;}catch(e){state.innerHTML=`<h2>Activity unavailable</h2><p class="muted">${mwEsc(e.message||'Please try again.')}</p>`}}
 let mwAthleteScheduleSnapshot=null;
 function mwScheduleStatusLabel(x){return ({pending:'PENDING COACH',approved:'APPROVED',declined:'DECLINED',needs_discussion:'DISCUSS',not_required:'ATHLETE CONTROLLED'})[x]||String(x||'').replaceAll('_',' ').toUpperCase()}
@@ -3922,7 +3922,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     if(entryBtn)entryBtn.style.display=a.smart_entry===true?'':'none';
     if(toolsCard)toolsCard.style.display=a.advanced_performance_tools===true?'':'none';
     const scheduleLabel=document.querySelector('#mwScheduleHomeShortcut b');if(scheduleLabel)scheduleLabel.textContent=a.coach_assigned_training===true?'REPORT CONFLICT':'MY SCHEDULE';
-    if(progressBtn&&!full&&sponsored){progressBtn.innerHTML='<b>◫</b>ACTIVITY'}
+    if(progressBtn&&!full&&sponsored){progressBtn.querySelector('span').textContent='Activity';progressBtn.setAttribute('aria-label','Activity')}
     document.getElementById('mwHomeProgramProgress').hidden=!full&&sponsored;
     if(!full&&sponsored){
       const hero=home?.querySelector('.heroCard');
@@ -5487,7 +5487,7 @@ document.addEventListener('click',e=>{
 .mwAthleteNotificationBtn,#home .mwHomeMenuButton,.topActions .gearBtn{position:relative!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:#f5c95e!important;font-size:21px!important;padding:0!important;display:grid!important;place-items:center!important;-webkit-tap-highlight-color:transparent}
 .mwAthleteNotificationBtn:active,#home .mwHomeMenuButton:active,#home .mwHomeMenuButton[aria-expanded="true"],.topActions .gearBtn:active{transform:scale(.92)!important;border:0!important;background:transparent!important;box-shadow:none!important}
 #mwAthleteNotificationBadge{border:2px solid #050a0f!important}
-</style><link rel="stylesheet" href="/assets/mw-hybrid-design.css?v=20261209-tablet-home-2"><script src="/assets/mw-notification-settings.js?v=20261108-activation-1" defer></script><script src="/assets/mw-return-guidance.js?v=20261106-athlete-guidance-2" defer></script><script src="/assets/mw-adaptive-tools-layout.js?v=20261102-2" defer></script><script src="/assets/mw-performance-progression.js?v=20261218-shared-2" defer></script><style id="mw-tablet-home-full-width-v2">
+</style><link rel="stylesheet" href="/assets/mw-hybrid-design.css?v=20261209-tablet-home-2"><script src="/assets/mw-notification-settings.js?v=20261108-activation-1" defer></script><script src="/assets/mw-return-guidance.js?v=20261106-athlete-guidance-2" defer></script><script src="/assets/mw-adaptive-tools-layout.js?v=20261102-2" defer></script><script src="/assets/mw-performance-progression.js?v=shared-panel-1220" defer></script><style id="mw-tablet-home-full-width-v2">
 @media (min-width:600px){
 html body.mw-auth-ready main.app #home.view.active{display:flex!important;flex-direction:column!important;align-items:stretch!important;grid-template-columns:none!important;grid-template-areas:none!important;width:100%!important;max-width:none!important;}
 html body.mw-auth-ready main.app #home.view.active > .mwPerformanceCommand{display:flex!important;flex-direction:column!important;align-self:stretch!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;}

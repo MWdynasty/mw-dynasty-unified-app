@@ -146,7 +146,7 @@
     var content=node('div','Loading your saved results…');content.id='mwpi-content';section.appendChild(content);
     var legacy=[view.querySelector('.mwProgressHero'),view.querySelector('.mwProgressStats'),view.querySelector('.mwDevelopmentGuide'),view.querySelector('.mwVelocityInsights')].concat(Array.from(view.querySelectorAll('.mwProgressSection')));
     var hiddenLegacy=node('div');hiddenLegacy.className='mwpi-legacy-data';hiddenLegacy.style.display='none';hiddenLegacy.setAttribute('aria-hidden','true');
-    legacy.filter(function(item){return item&&item!==practiceSection}).forEach(function(item){hiddenLegacy.appendChild(item)});
+    legacy.filter(function(item){return item}).forEach(function(item){hiddenLegacy.appendChild(item)});
     var oldDetails=view.querySelector('.mwKidDetails');if(oldDetails)hiddenLegacy.appendChild(oldDetails);
     var duplicateWorkoutButton=view.querySelector('#mwProgressGoTrain');if(duplicateWorkoutButton)hiddenLegacy.appendChild(duplicateWorkoutButton);
     view.appendChild(hiddenLegacy);

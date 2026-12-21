@@ -192,8 +192,8 @@
     for(const line of document.querySelectorAll('[data-companion-change]'))line.remove();
     el('allDates').hidden=true;el('dateResult').textContent='';
     el('history').replaceChildren();el('calendar').replaceChildren();
-    el('practiceActivity').hidden=true;el('progressCharts').replaceChildren();el('evolveProgressOverview').textContent='Loading progression…';
-    for(const id of ['totals','season','progress','answer'])el(id).textContent='';
+    el('practiceActivity').hidden=true;
+    for(const id of ['totals','season','answer'])el(id).textContent='';
     const {history:entries,evidence}=await api('/api/companion?month='+encodeURIComponent(el('month').value));
     if(request!==requestNumber)return;
     drawCalendar(entries,el('month').value);
@@ -201,20 +201,8 @@
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
-      const sorted=[...entries].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-      // Progression is rendered exclusively by mw-performance-progression.js.
-      el('progress').textContent=evidence.fastestRecorded.map(result=>{
-        const label=result.label.split(' · ').filter(part=>!part.startsWith('unknown')).join(' · ');
-        return label+' · Best '+result.seconds+' s on '+result.date;
-      }).join(' • ')||'No timed repetitions recorded this month.';
-      for(const change of [...(evidence.trackChanges||[]),...(evidence.strengthChanges||[])]){
-        const line=document.createElement('p');
-        line.textContent=change.label+': '+change.first+' on '+change.firstDate+' → '+change.last+' on '+change.lastDate+'.';
-        el('progress').after(line);line.dataset.companionChange='true';
-      }
       el('season').textContent=evidence.practiceDays+' practice days logged this month, including '+evidence.strengthSets+' strength sets.';
     }
-    if(!evidence)el('evolveProgressOverview').textContent='Progression data is unavailable right now.';
     for(const w of entries){
       const row=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p'),numbers=document.createElement('p');
       title.textContent=w.date+' · '+w.details.category;
