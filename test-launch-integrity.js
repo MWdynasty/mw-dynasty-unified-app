@@ -64,6 +64,7 @@ includes('server/api/founder.js',"action==='research_prospects'",'Founder prospe
 includes('server/api/founder.js',"action==='approve_prospect_to_crm'",'Founder must approve a prospect before CRM creation');
 includes('server/api/founder.js',"tools:[{type:'web_search'",'Prospecting research must use controlled public web search');
 includes('founder/index.html','Prospecting Center','Founder prospect review UI missing');
+includes('founder/index.html','Sales & Leads','Founder navigation must expose Sales & Leads');
 includes('founder/index.html','Approve to CRM','Prospects must require Founder approval before CRM entry');
 includes('api/mw.js',"'founder': require('../server/api/founder')",'Founder API route missing');
 includes('api/mw.js',"'founder/ai': require('../server/api/founder-ai')",'Founder AI route missing');
