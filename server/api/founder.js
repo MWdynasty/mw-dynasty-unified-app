@@ -101,16 +101,16 @@ async function researchProspects({market,geo,maxResults}){
     properties:{
       name:nullableString,organization:{type:'string'},role:nullableString,
       lead_type:{type:'string',enum:['coach','school','club','facility']},
-      public_email:nullableString,website_url:nullableString,source_url:{type:'string'},
+      public_email:nullableString,public_phone:nullableString,contact_kind:{type:'string',enum:['direct_email','direct_phone','organization_email','organization_phone','contact_form','unverified']},website_url:nullableString,source_url:{type:'string'},
       region:nullableString,fit_summary:{type:'string'},qualification_score:{type:'number'},
       evidence:{type:'array',maxItems:2,items:{type:'object',additionalProperties:false,properties:{url:{type:'string'},title:{type:'string'},claim:{type:'string'}},required:['url','title','claim']}}
     },
-    required:['name','organization','role','lead_type','public_email','website_url','source_url','region','fit_summary','qualification_score','evidence']
+    required:['name','organization','role','lead_type','public_email','public_phone','contact_kind','website_url','source_url','region','fit_summary','qualification_score','evidence']
   };
   const instructions=`You are the MW Dynasty Sales Development Representative conducting limited, ethical public-web prospect research.
 Find up to ${max} plausible ${target} prospects in ${region} for MW Dynasty, a track and field athlete-development platform.
 Only identify organizations and adult decision makers such as coaches, athletic directors, club directors, facility owners, or program leaders. Never include minors.
-Prefer official school, club, facility, or organization websites. You may include a public work email only when that address is clearly published on an official organization domain. Never guess an email or use a personal contact address.
+Prefer official school, club, facility, or organization websites. You may include a public work email or public work/office phone only when clearly published by the organization. Never guess an email, infer an address pattern, or use personal contact details. Label contact_kind as direct_email/direct_phone only when it clearly belongs to the individual; otherwise use organization_email, organization_phone, or contact_form.
 Do not contact anyone. This is an internal research result only.
 For each candidate, provide an official or credible public source URL, concise evidence, and a specific fit reason based only on public information. Keep every field brief. If information is uncertain, omit the candidate.`;
   const response=await fetch('https://api.openai.com/v1/responses',{
@@ -140,6 +140,8 @@ For each candidate, provide an official or credible public source URL, concise e
     role:clean(x?.role,160)||null,
     lead_type:['coach','school','club','facility'].includes(x?.lead_type)?x.lead_type:target,
     public_email:/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(x?.public_email,240))?clean(x?.public_email,240):null,
+    public_phone:clean(x?.public_phone,80)||null,
+    contact_kind:['direct_email','direct_phone','organization_email','organization_phone','contact_form','unverified'].includes(x?.contact_kind)?x.contact_kind:'unverified',
     website_url:/^https:\/\//i.test(clean(x?.website_url,1200))?clean(x?.website_url,1200):null,
     source_url:/^https:\/\//i.test(clean(x?.source_url,1200))?clean(x?.source_url,1200):null,
     region:clean(x?.region,180)||null,
@@ -286,11 +288,11 @@ module.exports=async function handler(req,res){
         if(section==='marketing_sales'){
           const [outreachMessages,leadContacts,prospects]=await Promise.all([
             rest(token,'founder_outreach_messages?select=id,lead_id,channel,to_email,subject,body_text,status,assigned_agent_code,approved_by,approved_at,sent_at,provider_message_id,failure_reason,created_at,updated_at&order=updated_at.desc&limit=150'),
-            rest(token,'founder_crm_leads?select=id,contact_email&limit=250'),
-            rest(token,'founder_prospect_candidates?select=id,name,organization,role,lead_type,public_email,website_url,source_url,region,fit_summary,qualification_score,research_query,evidence,status,assigned_agent_code,approved_at,created_at,updated_at&order=created_at.desc&limit=150')
+            rest(token,'founder_crm_leads?select=id,contact_email,contact_phone,contact_kind,contact_source_url,contact_verified_at&limit=250'),
+            rest(token,'founder_prospect_candidates?select=id,name,organization,role,lead_type,public_email,public_phone,contact_kind,contact_source_url,contact_verified_at,website_url,source_url,region,fit_summary,qualification_score,research_query,evidence,status,assigned_agent_code,approved_at,created_at,updated_at&order=created_at.desc&limit=150')
           ]);
-          const emailByLead=new Map((leadContacts||[]).map(x=>[String(x.id),x.contact_email||'']));
-          data={...data,leads:(data.leads||[]).map(x=>({...x,contact_email:emailByLead.get(String(x.id))||null})),outreach_messages:Array.isArray(outreachMessages)?outreachMessages:[],prospect_candidates:Array.isArray(prospects)?prospects:[]};
+          const contactByLead=new Map((leadContacts||[]).map(x=>[String(x.id),x]));
+          data={...data,leads:(data.leads||[]).map(x=>({...x,...(contactByLead.get(String(x.id))||{})})),outreach_messages:Array.isArray(outreachMessages)?outreachMessages:[],prospect_candidates:Array.isArray(prospects)?prospects:[]};
           return res.status(200).json({ok:true,data});
         }
       }
@@ -598,6 +600,10 @@ module.exports=async function handler(req,res){
         name:candidate.name||candidate.organization,
         organization:candidate.organization||null,
         contact_email:candidate.public_email||null,
+        contact_phone:candidate.public_phone||null,
+        contact_kind:candidate.contact_kind||'unverified',
+        contact_source_url:candidate.contact_source_url||candidate.source_url||null,
+        contact_verified_at:(candidate.public_email||candidate.public_phone)?new Date().toISOString():null,
         lead_type:['coach','school','club','partner','other'].includes(candidate.lead_type)?candidate.lead_type:(candidate.lead_type==='facility'?'partner':'other'),
         stage:'new',source:'AI public-web research',assigned_agent_code:'sdr',estimated_monthly_value_cents:0,
         next_action:'Review prospect fit and prepare a Founder-approved outreach draft.',
