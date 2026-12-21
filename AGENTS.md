@@ -1,7 +1,18 @@
-# MW Dynasty interface changes
+# MW Dynasty universal release policy
 
-Apply every athlete or coach interface change to all applicable accounts by default, including new accounts. Only narrow the scope when explicitly requested. Never select a design by email, account ID, founder status or test identity.
+Every approved MW Dynasty product change is global by default. This applies to MW Velocity, MW Evolve, Coach Core, Coach Intelligence, Coach Velocity, the athlete app, the coach app, shared services, and every existing and future account in Supabase.
 
-Reuse the same components, wording, typography, navigation and responsive styles across entry routes for the same feature. Keep personal records, season data, feature availability, permissions, billing, and coach control independent of presentation. Preserve accurate pathway and tier names. Never grant a feature to make two layouts match.
+Never implement, deploy, test, style, label, or route a product change for only one email address, account ID, founder account, pilot account, roster, or test identity unless the request explicitly names that limited scope. A record may be used as a fixture for testing, but it must never be the condition that determines who receives the released product behavior.
 
-Before releasing, compare independent, coach-connected and sponsored athletes in Velocity and Evolve, and the applicable Core, Intelligence and Velocity coach tiers. Test fresh and returning sessions, empty and populated data, mobile navigation and direct links. Verify the production assets and report any untested account or device cases. Run node tests/account-ui-parity.cjs for shared UI changes.
+A global change must use shared code, shared configuration, or a data migration that reaches all eligible Supabase records. It must not require manual account-by-account updates. If a change cannot safely reach all eligible accounts, stop before release and report the specific limitation.
+
+Roles, subscription tiers, permissions, training pathways, personal records, roster membership, billing, and coach authority remain account-specific. They determine access to the appropriate feature and data. They must not create a different visual system, navigation structure, wording, quality level, or version of a shared feature.
+
+For every approved change, verify each applicable state before production:
+- Athlete account states: MW Velocity, MW Evolve independent, MW Evolve coach-connected, sponsored access, new account, returning account, empty data, and populated data.
+- Coach account states: Coach Core, Coach Intelligence, Coach Velocity, new account, returning account, empty roster, and populated roster.
+- Shared surfaces: direct links, mobile navigation, web session, and production assets.
+
+For Supabase changes, confirm the migration or query is set-based, scoped to all eligible records, idempotent where practical, and preserves unrelated data. Do not alter subscription, billing, permission, roster, training, benchmark, or personal records merely to make accounts appear alike.
+
+Before release, document the eligibility rule in the change and add or update regression coverage for the account states affected. Production verification must state what is universal, what is tier-gated, and which physical-device checks remain unverified.
