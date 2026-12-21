@@ -89,14 +89,24 @@ async function researchProspects({market,geo,maxResults}){
   const target=['coach','school','club','facility'].includes(market)?market:'coach';
   const region=clean(geo,180)||'United States';
   const max=Math.max(1,Math.min(10,Number(maxResults)||10));
+  const nullableString={anyOf:[{type:'string'},{type:'null'}]};
+  const candidateSchema={
+    type:'object',additionalProperties:false,
+    properties:{
+      name:nullableString,organization:{type:'string'},role:nullableString,
+      lead_type:{type:'string',enum:['coach','school','club','facility']},
+      public_email:nullableString,website_url:nullableString,source_url:{type:'string'},
+      region:nullableString,fit_summary:{type:'string'},qualification_score:{type:'number'},
+      evidence:{type:'array',maxItems:2,items:{type:'object',additionalProperties:false,properties:{url:{type:'string'},title:{type:'string'},claim:{type:'string'}},required:['url','title','claim']}}
+    },
+    required:['name','organization','role','lead_type','public_email','website_url','source_url','region','fit_summary','qualification_score','evidence']
+  };
   const instructions=`You are the MW Dynasty Sales Development Representative conducting limited, ethical public-web prospect research.
 Find up to ${max} plausible ${target} prospects in ${region} for MW Dynasty, a track and field athlete-development platform.
 Only identify organizations and adult decision makers such as coaches, athletic directors, club directors, facility owners, or program leaders. Never include minors.
 Prefer official school, club, facility, or organization websites. You may include a public work email only when that address is clearly published on an official organization domain. Never guess an email or use a personal contact address.
 Do not contact anyone. This is an internal research result only.
-For each candidate, provide a verified source URL, concise evidence, and a specific fit reason based only on public information. If information is uncertain, omit the candidate.
-Return JSON only in this exact shape:
-{"prospects":[{"name":"string or null","organization":"string","role":"string or null","lead_type":"coach|school|club|facility","public_email":"string or null","website_url":"https url or null","source_url":"https url","region":"string or null","fit_summary":"string","qualification_score":0,"evidence":[{"url":"https url","title":"string","claim":"string"}]}]}`;
+For each candidate, provide an official or credible public source URL, concise evidence, and a specific fit reason based only on public information. Keep every field brief. If information is uncertain, omit the candidate.`;
   const response=await fetch('https://api.openai.com/v1/responses',{
     method:'POST',
     headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},
@@ -106,13 +116,17 @@ Return JSON only in this exact shape:
       input:`Research target: ${target}. Geography: ${region}. Find only candidates that have a public web source and could be relevant for a track and field coaching or athlete-development conversation.`,
       tools:[{type:'web_search',search_context_size:'low'}],
       max_tool_calls:5,
-      max_output_tokens:5000,
+      text:{format:{type:'json_schema',name:'mw_prospect_candidates',strict:true,schema:{type:'object',additionalProperties:false,properties:{prospects:{type:'array',maxItems:max,items:candidateSchema}},required:['prospects']}}},
+      max_output_tokens:8000,
       store:false
     })
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw Object.assign(new Error(data?.error?.message||'Prospecting research failed.'),{status:response.status||502});
-  const payload=parseJsonPayload(outputText(data));
+  if(data?.status==='incomplete')throw Object.assign(new Error('Prospecting research could not finish. No prospects were saved. Please try again.'),{status:502});
+  let payload;
+  try{payload=parseJsonPayload(outputText(data));}
+  catch(_){throw Object.assign(new Error('Prospecting research returned an unreadable result. No prospects were saved. Please try again.'),{status:502});}
   const prospects=Array.isArray(payload?.prospects)?payload.prospects:[];
   return prospects.slice(0,max).map(x=>({
     name:clean(x?.name,160)||null,
@@ -125,7 +139,7 @@ Return JSON only in this exact shape:
     region:clean(x?.region,180)||null,
     fit_summary:clean(x?.fit_summary,2000),
     qualification_score:Math.max(0,Math.min(100,Math.round(Number(x?.qualification_score)||0))),
-    evidence:Array.isArray(x?.evidence)?x.evidence.slice(0,4).map(e=>({url:/^https:\/\//i.test(clean(e?.url,1200))?clean(e?.url,1200):null,title:clean(e?.title,300)||null,claim:clean(e?.claim,800)||null})).filter(e=>e.url):[]
+    evidence:Array.isArray(x?.evidence)?x.evidence.slice(0,2).map(e=>({url:/^https:\/\//i.test(clean(e?.url,1200))?clean(e?.url,1200):null,title:clean(e?.title,300)||null,claim:clean(e?.claim,800)||null})).filter(e=>e.url):[]
   })).filter(x=>x.organization&&x.source_url&&x.fit_summary);
 }
 async function checkUrl(url){
