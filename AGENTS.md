@@ -6,7 +6,9 @@ Never implement, deploy, test, style, label, or route a product change for only 
 
 A global change must use shared code, shared configuration, or a data migration that reaches all eligible Supabase records. It must not require manual account-by-account updates. If a change cannot safely reach all eligible accounts, stop before release and report the specific limitation.
 
-Roles, subscription tiers, permissions, training pathways, personal records, roster membership, billing, and coach authority remain account-specific. They determine access to the appropriate feature and data. They must not create a different visual system, navigation structure, wording, quality level, or version of a shared feature.
+Roles, subscription tiers, permissions, training pathways, personal records, roster membership, billing, and coach authority remain account-specific. They determine access to the appropriate feature and data. They must not create a different visual system, navigation structure, wording, quality level, layout architecture, or version of a shared feature.
+
+Design and architecture policy: an approved change to a visual system, layout, navigation, component, page architecture, shared wording, or interaction pattern applies to every eligible account in the named MW Dynasty platform. An approved shared coach change applies to Coach Core, Coach Intelligence, and Coach Velocity. An approved shared athlete change applies to MW Velocity and MW Evolve. Tier names and tier-only tools may differ, but every tier uses the same premium MW Dynasty design system and its corresponding shared screen architecture.
 
 For every approved change, verify each applicable state before production:
 - Athlete account states: MW Velocity, MW Evolve independent, MW Evolve coach-connected, sponsored access, new account, returning account, empty data, and populated data.
