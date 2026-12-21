@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict');
 const js=require('node:fs').readFileSync('coach/app-live-20261005-r1.js','utf8');
-const start=js.indexOf('function athleteDetail');
-const end=js.indexOf('\nfunction ',start+10);
-const detail=js.slice(start,end);
-assert(!detail.includes('const intelligenceDetail'));
+const start=js.indexOf('async function athleteDetail'),end=js.indexOf('\nfunction ',start+10),detail=js.slice(start,end);
+assert.match(js,/function renderAthleteIntelligenceDetail\(/);
 assert.match(detail,/experience==='core'\?Promise\.resolve\(\{data:\{athlete:null,rep_tracking_enabled:false\},error:null\}\)/);
-assert.match(detail,/<div id="athleteIntelligenceDetail">/);
-assert.match(detail,/if\(experience==='core'\)document\.getElementById\('athleteIntelligenceDetail'\)\?\.remove\(\)/);
-console.log('Athlete profile initializes safely and excludes Intelligence detail for Coach Core');
+assert.match(detail,/experience==='core'\?'':renderAthleteIntelligenceDetail/);
+assert.match(detail,/trackTierInput&&strengthTierInput&&assignmentSave/);
+assert.match(detail,/if\(noteSave\)noteSave\.onclick/);
+assert(!detail.includes('intelligenceDetail'));
+console.log('Coach athlete profiles initialize safely for Core and Intelligence');
