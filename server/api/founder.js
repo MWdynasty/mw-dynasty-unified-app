@@ -23,6 +23,28 @@ async function rest(token,path,{method='GET',body=null,prefer='return=representa
 }
 function clean(v,max=500){return String(v??'').trim().slice(0,max)}
 function one(rows){return Array.isArray(rows)?rows[0]||null:rows}
+async function resendApprovedOutreach({id,toEmail,subject,bodyText}){
+  const apiKey=process.env.RESEND_OUTREACH_API_KEY;
+  if(!apiKey)throw Object.assign(new Error('Secure outreach sender is not configured.'),{status:503});
+  const response=await fetch('https://api.resend.com/emails',{
+    method:'POST',
+    headers:{
+      Authorization:`Bearer ${apiKey}`,
+      'Content-Type':'application/json',
+      'Idempotency-Key':`founder-outreach-${id}`
+    },
+    body:JSON.stringify({
+      from:'MW Dynasty <outreach@mwdynasty.com>',
+      reply_to:'outreach@mwdynasty.com',
+      to:[toEmail],
+      subject,
+      text:bodyText
+    })
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Object.assign(new Error(data?.message||data?.name||'Email provider rejected this message.'),{status:502});
+  return data;
+}
 async function checkUrl(url){
   const started=Date.now();const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),5500);
   try{
@@ -425,7 +447,21 @@ module.exports=async function handler(req,res){
       if(decision==='approved'){patch.approved_by=auth.user.id;patch.approved_at=new Date().toISOString()}
       const row=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&status=eq.pending_approval`,{method:'PATCH',body:patch}));
       if(!row)return res.status(409).json({error:'Outreach item was already reviewed.'});
-      return res.status(200).json({ok:true,item:row,provider_connected:false,send_enabled:false});
+      return res.status(200).json({ok:true,item:row,provider_connected:!!process.env.RESEND_OUTREACH_API_KEY,send_enabled:!!process.env.RESEND_OUTREACH_API_KEY});
+    }
+    if(action==='send_outreach'){
+      const id=clean(b.id,80);
+      if(!id)return res.status(400).json({error:'Outreach message id required.'});
+      const current=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&select=id,to_email,subject,body_text,status,metadata&limit=1`));
+      if(!current||current.status!=='approved')return res.status(409).json({error:'Only a Founder-approved outreach email can be sent.'});
+      const result=await resendApprovedOutreach({id:current.id,toEmail:current.to_email,subject:current.subject,bodyText:current.body_text});
+      const now=new Date().toISOString();
+      const row=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&status=eq.approved`,{method:'PATCH',body:{
+        status:'sent',sent_at:now,provider_message_id:clean(result?.id,240)||null,updated_at:now,
+        metadata:{...(current.metadata||{}),sender:'outreach@mwdynasty.com',delivery_mode:'founder_approved',provider:'resend',provider_connected:true}
+      }}));
+      if(!row)return res.status(409).json({error:'Email delivery was accepted, but the outreach record changed before it could be finalized. Check delivery history before retrying.'});
+      return res.status(200).json({ok:true,item:row,provider_connected:true,send_enabled:true,provider_message_id:result?.id||null});
     }
     if(action==='cancel_outreach'){
       const id=clean(b.id,80);if(!id)return res.status(400).json({error:'Outreach draft id required.'});
