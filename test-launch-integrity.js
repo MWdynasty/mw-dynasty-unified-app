@@ -54,6 +54,10 @@ includes('server/lib/founder-auth.js','Founder / Owner access required','Central
 includes('server/lib/founder-auth.js',"profile.role!=='founder_owner'",'Founder role enforcement missing');
 includes('server/lib/founder-auth.js',"profile.account_status!=='active'",'Founder active-account enforcement missing');
 includes('server/api/founder-ai.js','Consequential actions must be prepared as approval requests','Founder AI human-approval guard missing');
+includes('server/api/founder-ai.js','SHARED MW DYNASTY SALES OPERATING SYSTEM','Shared Sales Operating System missing from live AI runtime');
+includes('server/api/founder-ai.js','salesOperatingSystem(agent.code)','Sales AI conversations must receive the shared Sales Operating System');
+includes('server/api/founder-ai.js','Coach Core is the operational foundation','Sales AI must not position Coach Core as performance intelligence');
+includes('server/api/founder-ai.js','Do not auto-send.','Sales AI must retain Founder approval before outreach');
 includes('api/mw.js',"'founder': require('../server/api/founder')",'Founder API route missing');
 includes('api/mw.js',"'founder/ai': require('../server/api/founder-ai')",'Founder AI route missing');
 includes('assets/mw-web-analytics.js','mw_record_web_event','Website analytics client missing');
