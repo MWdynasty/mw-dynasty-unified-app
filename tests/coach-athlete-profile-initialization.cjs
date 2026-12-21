@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const js=require('node:fs').readFileSync('coach/app-live-20261005-r1.js','utf8');
 const start=js.indexOf('async function athleteDetail'),end=js.indexOf('\nfunction ',start+10),detail=js.slice(start,end);
 assert.match(js,/function renderAthleteIntelligenceDetail\(/);
-assert.match(js,/function renderAthleteIntelligenceDetail\(perf,a,repTrackingEnabled,perfError\)\{const assignedCheckins=Array\.isArray\(a\?\.assigned_training_checkins\)\?a\.assigned_training_checkins:\[\];return/);
+assert.match(js,/function renderAthleteIntelligenceDetail\(perf,a,repTrackingEnabled,perfError\)\{const assignedCheckins=Array\.isArray\(a\?\.assigned_training_checkins\)\?a\.assigned_training_checkins:\[\],prs=Array\.isArray\(a\?\.prs\)\?a\.prs:\[\];return/);
 assert.match(detail,/experience==='core'\?Promise\.resolve\(\{data:\{athlete:null,rep_tracking_enabled:false\},error:null\}\)/);
 assert.match(detail,/experience==='core'\?'':renderAthleteIntelligenceDetail/);
 assert.match(detail,/trackTierInput&&strengthTierInput&&assignmentSave/);
