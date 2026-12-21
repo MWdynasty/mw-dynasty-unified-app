@@ -754,6 +754,21 @@ function activityTime(value,empty){
 function activityCells(x){
   return '<td class="accountActivityCell">'+activityTime(x.last_sign_in_at,"Never signed in")+'</td><td class="accountActivityCell">'+activityTime(x.last_active_at,"No activity recorded")+(x.last_active_at?'<br><small>'+esc(x.last_active_platform==="ios"?"iOS app":"Web app")+'</small>':"")+'</td>';
 }
+function engagementStatus(x){
+  const accountStatus=String(x.account_status||"unknown").replaceAll("_"," ");
+  if(accountStatus!=="active")return badge(accountStatus,accountStatus==="inactive"?"bad":"warn");
+  const timestamp=x.last_active_at||x.last_sign_in_at;
+  const lastActive=timestamp?Date.parse(timestamp):NaN;
+  const days=Number.isFinite(lastActive)?Math.max(0,Math.floor((Date.now()-lastActive)/86400000)):null;
+  if(days===null)return badge("Inactive · no activity","bad")+'<br><small>Access remains active · follow-up recommended</small>';
+  if(days>=45)return badge("Inactive · "+days+" days","bad")+'<br><small>Access remains active · pilot follow-up recommended</small>';
+  if(days>=30)return badge("Watch · "+days+" days","warn")+'<br><small>Access remains active · re-engagement recommended</small>';
+  return badge("Active","good");
+}
+function requiresEngagementFollowUp(x){
+  const timestamp=x.last_active_at||x.last_sign_in_at,lastActive=timestamp?Date.parse(timestamp):NaN;
+  return String(x.account_status||"").toLowerCase()==="active"&&(!Number.isFinite(lastActive)||Date.now()-lastActive>=45*86400000);
+}
 function activityNote(d){
   return 'Last sign-in and app use are tracked separately. App use updates at most once per minute while interacting or returning to the app. Times shown in your local time zone. Updated '+date(d.generated_at)+'. Use Refresh for the latest activity.';
 }
@@ -770,9 +785,9 @@ async function renderCoaches(){
   const endingSubscriptions=items.filter(x=>x.cancel_at_period_end&&(!x.period_end||Date.parse(x.period_end)>Date.now())).length;
   const internalAccess=items.filter(x=>x.access_source==="internal_test").length;
   $("content").innerHTML='<section class="hero"><div class="brand">COACH OPERATIONS</div><h2>Every Coach. One operating view.</h2><p>Membership tier, billing provider, sponsored seats, Athlete load, organization, and verification state.</p></section>'+
-    '<div class="stats">'+stat("Coach Accounts",items.length)+stat("Active Subscriptions",activeSubscriptions)+stat("Ending at Period End",endingSubscriptions)+stat("Internal / Test Access",internalAccess)+stat("Sponsored Athletes",items.reduce((n,x)=>n+(Number(x.sponsor_used)||0),0))+'</div>'+
+    '<div class="stats">'+stat("Coach Accounts",items.length)+stat("Active Subscriptions",activeSubscriptions)+stat("Inactive / Follow-up",items.filter(requiresEngagementFollowUp).length)+stat("Ending at Period End",endingSubscriptions)+stat("Internal / Test Access",internalAccess)+stat("Sponsored Athletes",items.reduce((n,x)=>n+(Number(x.sponsor_used)||0),0))+'</div>'+
     sectionHead("Coach Directory",activityNote(d))+
-    '<div class="tableWrap"><table class="table accountDirectory"><thead><tr><th>Coach</th><th class="accountActivityHeading">Last Sign-in</th><th class="accountActivityHeading">Last App Activity</th><th>Account Status</th><th>Organization</th><th>Access Tier / Source</th><th>Subscription Status</th><th>Period End</th><th>Athletes</th><th>Sponsor Seats</th><th>Verification</th></tr></thead><tbody>'+items.map(x=>'<tr><td><b>'+esc(x.name||"Coach")+'</b><br><small>'+esc(x.email||"Email unavailable")+'</small><br><small>'+esc(x.title||"")+'</small></td>'+activityCells(x)+'<td>'+esc(x.account_status||"unknown")+'</td><td>'+esc(x.organization||"—")+'</td><td>'+esc((x.tier||"—")+" · "+(x.access_source||"—"))+'</td><td>'+esc((x.plan_code||"—")+" · "+(x.provider||"—")+" · "+(x.billing_status||"no subscription record"))+(x.cancel_at_period_end?'<br><small>Cancellation scheduled</small>':"")+'</td><td>'+esc(x.period_end?date(x.period_end):"No period end recorded")+'</td><td>'+esc(x.athletes||0)+'</td><td>'+esc((x.sponsor_used||0)+"/"+(x.sponsor_total||0))+'</td><td>'+esc(x.application_status||"—")+'</td></tr>').join("")+'</tbody></table></div>';
+    '<div class="tableWrap"><table class="table accountDirectory"><thead><tr><th>Coach</th><th class="accountActivityHeading">Last Sign-in</th><th class="accountActivityHeading">Last App Activity</th><th>Access / Activity Status</th><th>Organization</th><th>Access Tier / Source</th><th>Subscription Status</th><th>Period End</th><th>Athletes</th><th>Sponsor Seats</th><th>Verification</th></tr></thead><tbody>'+items.map(x=>'<tr><td><b>'+esc(x.name||"Coach")+'</b><br><small>'+esc(x.email||"Email unavailable")+'</small><br><small>'+esc(x.title||"")+'</small></td>'+activityCells(x)+'<td>'+engagementStatus(x)+'</td><td>'+esc(x.organization||"—")+'</td><td>'+esc((x.tier||"—")+" · "+(x.access_source||"—"))+'</td><td>'+esc((x.plan_code||"—")+" · "+(x.provider||"—")+" · "+(x.billing_status||"no subscription record"))+(x.cancel_at_period_end?'<br><small>Cancellation scheduled</small>':"")+'</td><td>'+esc(x.period_end?date(x.period_end):"No period end recorded")+'</td><td>'+esc(x.athletes||0)+'</td><td>'+esc((x.sponsor_used||0)+"/"+(x.sponsor_total||0))+'</td><td>'+esc(x.application_status||"—")+'</td></tr>').join("")+'</tbody></table></div>';
   labelAccountDirectory();
 }
 async function renderAthletes(){
