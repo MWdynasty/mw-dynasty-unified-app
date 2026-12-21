@@ -461,7 +461,44 @@ async function practiceModePage(){
   window.addEventListener('focus',window.__mwCoachPracticeFocus);
   window.__mwCoachPracticePoll=setInterval(()=>{if(document.getElementById('practiceTimingRoster'))refreshPracticeRosterState(false)},10000);
 }
-function coreDashboard(){simpleCoachHome('programs','TRAINING',false)}
+function coreDashboard(){
+  rememberCoachActivePage('dashboard');
+  if(!history.state?.mwCoachPage||history.state.mwCoachPage!=='dashboard')history.replaceState({...history.state,mwCoachPage:'dashboard'},'',location.href);
+  const hour=new Date().getHours(),greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
+  const today=new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}),date=mwLocalIsoDate();
+  shell(`<div class="mwHybridCoachHome mwCoachCoreHome">${topbar('Search your team...')}
+    <section class="coach-command-head mwCoachPremiumHero"><div class="mwCoachEyebrow">MW DYNASTY · COACH CORE</div><span class="status-kicker">${escapeHtml(today.toUpperCase())}</span><h1>${greeting}, Coach.</h1><p>Run your team, record attendance, and keep every practice organized from one command center.</p><small class="mwCoachPremiumMode">Team management</small></section>
+    <section class="mwCoachCoreSnapshot" aria-label="Today’s team operations">
+      <div class="mwCoachKpi"><span>Roster</span><strong id="coreRosterCount">Loading…</strong><small>Assigned athletes</small></div>
+      <div class="mwCoachKpi"><span>Attendance</span><strong id="coreAttendanceCount">Loading…</strong><small id="coreAttendanceLabel">Today</small></div>
+      <div class="mwCoachKpi"><span>Not marked</span><strong id="coreUnmarkedCount">Loading…</strong><small>Attendance only</small></div>
+      <div class="mwCoachKpi"><span>Follow-up</span><strong id="coreFollowUpCount">Loading…</strong><small>Absences or late arrivals</small></div>
+    </section>
+    <div class="mwCoachGrid">
+      <section class="mwCoachPanel"><h2>Today’s practice</h2><div class="mwHybridPracticeCard"><span class="status-kicker">PRACTICE OPERATIONS</span><h2>Run your next practice.</h2><p>Open your session, take attendance, time groups, and record completed work.</p><div class="stats"><div class="stat"><b id="corePracticeRoster">—</b><span>athletes assigned</span></div></div><button type="button" class="action" data-page="practice">Open practice</button><button type="button" class="back" data-page="attendance">Take attendance</button></div></section>
+      <aside class="mwCoachPanel mwCoachCoreWorkflow"><h2>Team management</h2><p>Keep your roster, assignments, notes, messages, and memberships organized.</p><button type="button" class="back" data-page="athletes">Open athletes</button><button type="button" class="back" data-page="messages">Open messages</button><button type="button" class="back" data-page="programs">Open training</button></aside>
+    </div>
+    <section class="mwCoachPanel mwCoachCoreAttendanceNote"><h2>Attendance follow-up</h2><p id="coreAttendanceNote">Loading today’s authorized attendance records…</p><button type="button" class="action" data-page="attendance">Review attendance</button></section>
+    ${coachTrainingYearShell()}
+    <details class="coach-first-run"><summary>Set up your team <small>Profile → connect athletes → set the team season</small></summary><div class="coach-first-run-actions"><button data-page="account"><b>1</b><span>Complete Profile</span><em>→</em></button><button data-page="athletes"><b>2</b><span>Connect Athletes</span><em>→</em></button><button type="button" data-coach-setup-season><b>3</b><span>Set Team Season</span><em>→</em></button></div></details>
+  </div>`);
+  const setupSeason=document.querySelector('[data-coach-setup-season]');
+  if(setupSeason)setupSeason.onclick=async()=>{let cal={};try{cal=await coachSeasonCalendarRequest()}catch{}coachSeasonAssessmentOpen=false;renderCoachSeasonAssessment(cal)};
+  Promise.all([fetchCoachRoster(),fetch('/api/coach/attendance?date='+encodeURIComponent(date),{headers:{Authorization:'Bearer '+mwSessionToken()},cache:'no-store'}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Attendance unavailable');return d}).catch(()=>({records:[]}))]).then(([roster,attendance])=>{
+    if(!document.getElementById('coreRosterCount'))return;
+    const athletes=Array.isArray(roster.athletes)?roster.athletes:[],ids=new Set(athletes.map(a=>String(a.id))),records=(Array.isArray(attendance.records)?attendance.records:[]).filter(r=>ids.has(String(r.athlete_id)));
+    const present=records.filter(r=>r.status==='present').length,unmarked=Math.max(0,athletes.length-records.length),followUp=records.filter(r=>['absent','late','injured'].includes(r.status)).length;
+    document.getElementById('coreRosterCount').textContent=String(athletes.length);
+    document.getElementById('corePracticeRoster').textContent=String(athletes.length);
+    document.getElementById('coreAttendanceCount').textContent=records.length?present+'/'+records.length:'Not marked';
+    document.getElementById('coreAttendanceLabel').textContent=records.length?'present / marked':'today';
+    document.getElementById('coreUnmarkedCount').textContent=String(unmarked);
+    document.getElementById('coreFollowUpCount').textContent=String(followUp);
+    document.getElementById('coreAttendanceNote').textContent=records.length?followUp+' attendance follow-up item'+(followUp===1?'':'s')+' recorded today. '+unmarked+' athlete'+(unmarked===1?' is':'s are')+' not marked.':'No attendance has been recorded for today. Mark your roster when practice begins.';
+  }).catch(error=>{const note=document.getElementById('coreAttendanceNote');if(note)note.textContent='Attendance is available when your authorized roster loads. Open Attendance to retry.'});
+  hydrateCoachTrainingYearCard();
+  window.setTimeout(()=>maybeStartCoachTour(),180);
+}
 function intelligenceDashboard(){simpleCoachHome('programs','TRAINING',true)}
 function performanceDashboard(){simpleCoachHome('mwtrack','MW TRAINING',true)}
 function dashboard(){

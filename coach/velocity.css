@@ -48,3 +48,20 @@ body.mw-hybrid-coach.mwCoachCommand #app .mwHybridCoachHome .mwCoachKpi,body.mw-
 body.mw-hybrid-coach.mwCoachCommand #app .mwHybridCoachHome .mwHybridPracticeCard h2,body.mw-hybrid-coach.mwCoachCommand #app .mwHybridCoachHome .mwHybridAttention h2,body.mw-hybrid-coach.mwCoachCommand #app .mwHybridCoachHome .mwCoachPanel h2{font-weight:900!important;letter-spacing:-.04em!important}
 body.mw-hybrid-coach.mwCoachCommand #app .mwHybridCoachHome .action{background:linear-gradient(180deg,#ffe59a,#d89a27)!important;color:#150f04!important;border-color:#ffd66f!important;font-weight:900!important}
 @media(max-width:700px){body.mw-hybrid-coach.mwCoachCommand #app .mwHybridCoachHome .mwCoachPremiumHero{min-height:220px;background-position:58% center!important;padding:23px 18px!important}body.mw-hybrid-coach.mwCoachCommand #app .mwHybridCoachHome .mwCoachPremiumHero h1{font-size:clamp(31px,9.2vw,43px)!important}}
+
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreHome{display:grid;gap:16px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreSnapshot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreSnapshot .mwCoachKpi{margin:0;min-height:102px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreSnapshot .mwCoachKpi small{display:block;margin-top:5px;color:#aeb9c5;font-size:11px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreHome .mwHybridPracticeCard{display:grid;gap:12px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreWorkflow{display:grid;align-content:start;gap:9px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreWorkflow p{margin-top:0;color:#c3ced9;line-height:1.5}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreWorkflow .back{width:100%;text-align:left;min-height:45px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreAttendanceNote{display:flex;align-items:center;gap:16px;justify-content:space-between}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreAttendanceNote h2{margin:0 0 5px}
+body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreAttendanceNote p{margin:0;color:#c3ced9;line-height:1.45}
+@media(max-width:700px){
+ body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreSnapshot{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreAttendanceNote{display:block}
+ body.mw-hybrid-coach.mwCoachCommand #app .mwCoachCoreAttendanceNote .action{width:100%;margin-top:14px}
+}

@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const js=require('node:fs').readFileSync('coach/app-live-20261005-r1.js','utf8');
+const start=js.indexOf('function coreDashboard()');
+const end=js.indexOf('\nfunction ',start+10);
+const core=js.slice(start,end);
+assert.match(core,/MW DYNASTY · COACH CORE/);
+assert.match(core,/\/api\/coach\/attendance\?date=/);
+assert.match(core,/fetchCoachRoster\(\)/);
+assert.match(core,/Open practice/);
+assert.match(core,/Take attendance/);
+assert.match(core,/Attendance follow-up/);
+assert.doesNotMatch(core,/fetchCoachPerformance|Team readiness|Decision queue|Needs Attention|Performance Intelligence|Pace Execution|Coach Mus/);
+assert.match(js,/function attendancePage\(\)/);
+console.log('Coach Core uses roster and attendance operations without performance intelligence');
