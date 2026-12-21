@@ -23,10 +23,15 @@ async function rest(token,path,{method='GET',body=null,prefer='return=representa
 }
 function clean(v,max=500){return String(v??'').trim().slice(0,max)}
 function one(rows){return Array.isArray(rows)?rows[0]||null:rows}
+function humanOutreachCopy(value){
+  return String(value??'').replace(/[\u2013\u2014]/g,',').replace(/\s+,/g,',').replace(/,{2,}/g,',');
+}
 function escapeEmailHtml(value){
   return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 function brandedOutreachHtml({subject,bodyText}){
+  subject=humanOutreachCopy(subject);
+  bodyText=humanOutreachCopy(bodyText);
   const paragraphs=String(bodyText||'').split(/\n\s*\n/).filter(Boolean).map(block=>
     '<p style="margin:0 0 22px;color:#d7dde2;font-family:Arial,sans-serif;font-size:16px;line-height:1.65;">'+escapeEmailHtml(block).replace(/\n/g,'<br>')+'</p>'
   ).join('');
@@ -47,6 +52,8 @@ function brandedOutreachHtml({subject,bodyText}){
     '</td></tr></table></td></tr></table></body></html>';
 }
 async function resendApprovedOutreach({id,toEmail,subject,bodyText}){
+  subject=humanOutreachCopy(subject);
+  bodyText=humanOutreachCopy(bodyText);
   const apiKey=process.env.RESEND_OUTREACH_API_KEY;
   if(!apiKey)throw Object.assign(new Error('Secure outreach sender is not configured.'),{status:503});
   const response=await fetch('https://api.resend.com/emails',{
@@ -444,7 +451,7 @@ module.exports=async function handler(req,res){
       return res.status(200).json({ok:true,item:row,executed:false,queued:false,deliveryEnabled:false});
     }
     if(action==='create_outreach_draft'){
-      const toEmail=clean(b.toEmail,240),subject=clean(b.subject,2000),bodyText=clean(b.bodyText,20000);
+      const toEmail=clean(b.toEmail,240),subject=humanOutreachCopy(clean(b.subject,2000)),bodyText=humanOutreachCopy(clean(b.bodyText,20000));
       if(!toEmail||!toEmail.includes('@')||!subject||!bodyText)return res.status(400).json({error:'Recipient email, subject, and message are required.'});
       const row=one(await rest(token,'founder_outreach_messages',{method:'POST',body:{
         lead_id:clean(b.leadId,80)||null,channel:'email',to_email:toEmail,subject,body_text:bodyText,status:'draft',
