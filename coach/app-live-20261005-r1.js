@@ -55,7 +55,7 @@ function sideNav(){
 function mobileCoachNav(activePage){
   const active=String(activePage||history.state?.mwCoachPage||'dashboard');
   const trainPages=new Set(['train','practice','programs','mwtrack','strength','pacing','grouppacing']);
-  const shownActive=trainPages.has(active)?'practice':active;
+  const shownActive=active==='insights'?'tools':trainPages.has(active)?'practice':active;
   const items=experience==='core'
     ?[['dashboard','mwNavHome','DASHBOARD'],['athletes','mwNavProfile','ATHLETES'],['practice','mwNavTrain','PRACTICE MODE'],['messages','mwNavProgram','MESSAGES']]
     :[['dashboard','mwNavHome','DASHBOARD'],['athletes','mwNavProfile','ATHLETES'],['practice','mwNavTrain','PRACTICE MODE'],['tools','mwNavProgram','PERFORMANCE TOOLS'],['coachmw','mwNavCoach','COACH MUS']];
@@ -131,7 +131,7 @@ function simpleCoachHome(primaryPage,primaryLabel,showIntel=false){
   const coachMW=experience==='core'?'':`<button type="button" class="mwHybridCoachLink" data-page="coachmw"><img src="/assets/mw-nav-mw.webp" alt=""><span><strong>Coach Mus</strong><small>Your next move, made clear.</small></span><em aria-hidden="true">›</em></button>`;
   const attention=showIntel?athleteStatusBoardShell():'';
   shell(`<div class="mwHybridCoachHome">${topbar('Search your team...')}
-  <section class="coach-command-head"><div class="mwCoachEyebrow">${experience==="performance"?"Coach Velocity":"MW Coach Intelligence"} · Executive performance view</div><span class="status-kicker">TODAY · ${escapeHtml(today.toUpperCase())}</span><h1>${greeting}, Coach.</h1><p>See team readiness, athlete development, and the next coaching decision from one command center.</p></section>
+  <section class="coach-command-head"><div class="mwCoachEyebrow">${escapeHtml(PLANS[experience].name)} · Executive performance view</div><span class="status-kicker">TODAY · ${escapeHtml(today.toUpperCase())}</span><h1>${greeting}, Coach.</h1><p>See team readiness, athlete development, and the next coaching decision from one command center.</p></section>
   <div class="mwCoachKpis"><div class="mwCoachKpi"><span>Live roster</span><strong data-coach-kpi-roster>Connected</strong></div><div class="mwCoachKpi"><span>Team readiness</span><strong>Live</strong></div><div class="mwCoachKpi"><span>Needs attention</span><strong>Review</strong></div><div class="mwCoachKpi"><span>Coach authority</span><strong>Active</strong></div></div>
   <div class="mwCoachGrid"><section class="mwCoachPanel"><h2>Today’s command view</h2><div class="mwHybridHomeGrid">
     <section class="mwHybridPracticeCard"><span class="status-kicker">YOUR NEXT PRACTICE</span><h2>Run your next practice.</h2><p>Open today’s session, time your groups, and record results.</p><div class="stats"><button type="button" class="stat" data-stat="Athletes" data-count-state="loading" aria-busy="true"><b aria-live="polite" aria-atomic="true">Loading…</b><span data-coach-count-label>Athletes connected</span></button></div><p class="mwHybridRosterStatus" data-coach-count-status role="status" hidden></p><button type="button" class="back mwHybridRosterRetry" data-coach-count-retry hidden>Retry athlete count</button><button type="button" class="action" data-page="practice">Open practice</button></section>
@@ -471,7 +471,7 @@ function dashboard(){
   hydrateCoachTrainingYearCard();
   window.setTimeout(()=>maybeStartCoachTour(),180);
 }
-function pageBase(title,subtitle,body){window.mwStopCoachVoice?.();const p=PLANS[experience],settingsAction=title==='Menu'?'<button class="icon-btn" type="button" data-page="account" aria-label="Settings" title="Settings">⚙</button>':'';app.innerHTML=`<div class="page ${p.theme}"><div class="page-wrap"><div class="page-top"><button class="back" id="back">${['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'← Performance Tools':title==='Performance Tools'?'← Dashboard':'← Back'}</button><div style="flex:1"><div class="eyebrow">${experience==="performance"?"MW DYNASTY · COACH VELOCITY":p.name}</div><h1>${title}</h1><div style="color:#adbdc8">${subtitle}</div></div>${settingsAction}<button class="icon-btn mw-notification-btn" id="notificationBell" type="button" aria-label="Notifications">🔔<span id="notificationBadge" class="mw-notification-badge" hidden>0</span></button>${accountAccess.isFounder?'<button class="switch" id="switch">Founder Preview</button>':''}<button class="back mw-page-signout" id="pageSignout" type="button">Sign Out</button></div><div class="panel">${body}</div></div></div>${mobileCoachNav(history.state?.mwCoachPage||'more')}`;document.getElementById('back').onclick=()=>openPage(['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'tools':title==='Performance Tools'?'dashboard':history.state?.mwCoachPreviousPage||'dashboard');const sw=document.getElementById('switch');if(sw)sw.onclick=founderPreviewPage;const bell=document.getElementById('notificationBell');if(bell)bell.onclick=openNotifications;const pageSignout=document.getElementById('pageSignout');if(pageSignout)pageSignout.onclick=signOut;hydrateNotificationBadge();bindPageActions();bindPageNavigation(app);}
+function pageBase(title,subtitle,body){window.mwStopCoachVoice?.();const p=PLANS[experience],settingsAction=title==='Menu'?'<button class="icon-btn" type="button" data-page="account" aria-label="Settings" title="Settings">⚙</button>':'';app.innerHTML=`<div class="page ${p.theme}"><div class="page-wrap"><div class="page-top"><button class="back" id="back">${['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'← Performance Tools':title==='Performance Tools'?'← Dashboard':'← Back'}</button><div style="flex:1"><div class="eyebrow">${"MW DYNASTY · "+p.title}</div><h1>${title}</h1><div style="color:#adbdc8">${subtitle}</div></div>${settingsAction}<button class="icon-btn mw-notification-btn" id="notificationBell" type="button" aria-label="Notifications">🔔<span id="notificationBadge" class="mw-notification-badge" hidden>0</span></button>${accountAccess.isFounder?'<button class="switch" id="switch">Founder Preview</button>':''}<button class="back mw-page-signout" id="pageSignout" type="button">Sign Out</button></div><div class="panel">${body}</div></div></div>${mobileCoachNav(history.state?.mwCoachPage||'more')}`;document.getElementById('back').onclick=()=>openPage(['Pace AI','Performance Intelligence','Regular Stopwatch','Pacing Tools','Motion Intelligence'].includes(title)?'tools':title==='Performance Tools'?'dashboard':history.state?.mwCoachPreviousPage||'dashboard');const sw=document.getElementById('switch');if(sw)sw.onclick=founderPreviewPage;const bell=document.getElementById('notificationBell');if(bell)bell.onclick=openNotifications;const pageSignout=document.getElementById('pageSignout');if(pageSignout)pageSignout.onclick=signOut;hydrateNotificationBadge();bindPageActions();bindPageNavigation(app);}
 function motionIntelligencePage(){
   pageBase('Motion Intelligence','Review movement observations shared by your assigned athletes.',`<div id="mwMotionPanel"><p class="muted" id="mwMotionOpening">Opening Motion Intelligence…</p></div>`);
   const status=document.getElementById('mwMotionOpening');
@@ -479,8 +479,9 @@ function motionIntelligencePage(){
   Promise.resolve().then(()=>window.mwOpenCoachMotionIntelligence()).catch(error=>{const p=document.getElementById('mwMotionPanel');if(p)p.innerHTML=`<div class="tile"><h3>Motion Intelligence unavailable</h3><p>${escapeHtml(error?.message||'Please retry.')}</p><button class="back" data-page="tools">← Back to Performance Tools</button></div>`;bindPageNavigation(app);});
 }
 function performanceToolsPage(){
+  if(experience==='core')return dashboard();
   pageBase('Performance Tools','Performance Intelligence, distance measurement and stopwatch in one place.',`
-    <div class="panel-grid">
+    <div class="panel-grid coach-performance-tools">
       <div class="tile"><span class="status-kicker">LIVE</span><h3>Performance Intelligence</h3><p>See athlete development, training effectiveness and coaching priorities.</p><button class="action" data-page="insights">Open Performance Intelligence</button></div>
       <div class="tile"><span class="status-kicker">LIVE</span><h3>Group & Individual Pace AI</h3><p>Create pace targets for groups or individual athletes.</p><button class="action" data-page="pacing">Open Pace AI</button></div>
     </div>
@@ -2192,12 +2193,12 @@ async function athletesPage(){
       <div class="team-filter-buttons"><button class="back active" data-team-filter="all">ALL</button><button class="back" data-team-filter="attention">NEEDS ATTENTION</button><button class="back" data-team-filter="sponsored">SPONSORED</button></div>
     </div>
     <div id="teamSummary" class="team-summary-strip"><div><b>—</b><span>Athletes</span></div><div><b>—</b><span>Need Attention</span></div><div><b>—</b><span>Sponsored</span></div></div>
-    <section class="mwCoachVelocity mwCoachProgressionOverview" id="mwCoachVelocity" aria-label="Team progression overview">
-      <div class="mwCoachVelocityHead"><div><small>${experience==="performance"?"COACH VELOCITY":"MW COACH INTELLIGENCE"}</small><h3>Team Progression Overview</h3><p>Scan each athlete, then open their individual development view.</p></div><span>LIVE ROSTER</span></div>
+    ${['performance','intelligence'].includes(experience)?`<section class="mwCoachVelocity mwCoachProgressionOverview" id="mwCoachVelocity" aria-label="Team progression overview">
+      <div class="mwCoachVelocityHead"><div><small>${escapeHtml(PLANS[experience].title)}</small><h3>Team Progression Overview</h3><p>Scan each athlete, then open their individual development view.</p></div><span>LIVE ROSTER</span></div>
       <div id="mwCoachVelocityStats" class="mwCoachVelocityStats"><div>Loading progression…</div></div>
       <div id="mwCoachVelocityBars" class="mwCoachVelocityBars"></div>
       <p>Each event is compared separately using matching saved results. Missing data is shown as missing and is never treated as progress.</p>
-    </section>
+    </section>`:''}
     <div id="athleteList" class="team-athlete-grid"><div class="tile">Loading your team…</div></div>
     <div id="pendingInviteWrap" style="margin-top:18px"></div>`);
   bindPageNavigation(document);
@@ -2893,61 +2894,62 @@ function mwCoachInsightSummary(roster,performance,repEnabled){
     executionCount:execution.length,improvingExecution,strengthProgress,flags,phaseCounts,benchmarkCount,
     mismatch:extraRecords>0||missingRecords>0,extraRecords,missingRecords};
 }
+function teamReviewNav(){return `<nav>${['Team Overview','Event Groups','Athlete Review','Trends'].map((v,i)=>'<button data-jump="'+['out','groups','review','facts'][i]+'">'+v+'</button>').join('')}</nav>`}
+function bindTeamReview(root){
+ root.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>athleteDetail(b.dataset.person));
+ const tabs=root.querySelectorAll('nav button');
+ function select(id){tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.jump===id)))}
+ select('out');
+ root.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{select(b.dataset.jump);root.querySelector('#'+b.dataset.jump).scrollIntoView({block:'start'})});
+}
 async function insightsPage(){
   if(experience==='performance')return velocityOverview();
-  pageBase('Performance Intelligence','Team development, training response and your next coaching priorities.',
-    `<button class="back" type="button" data-page="tools" style="margin-bottom:14px">← Performance Tools</button><div id="insightLive" class="panel-grid"><div class="tile">Reviewing recorded athlete performance…</div></div><div id="athletePerformanceLive" class="list" style="margin-top:16px"></div>`);
+  if(experience!=='intelligence')return dashboard();
+  pageBase('Performance Intelligence','Team development, training response and coaching priorities.','<div id="vpi" aria-live="polite">Loading team records…</div>');
+  const root=document.getElementById('vpi'),e=escapeHtml;
+  root.closest('.page').classList.add('velocity-intel');
+  root.before(document.getElementById('back'));
   try{
-    const [rosterResult,performanceResult]=await Promise.all([fetchCoachRoster(),fetchCoachPerformance()]);
-    const roster=Array.isArray(rosterResult.athletes)?rosterResult.athletes:[];
-    const rep=performanceResult.rep_tracking_enabled!==false;
-    const view=mwCoachInsightSummary(roster,performanceResult.athletes,rep);
+    const [roster,data]=await Promise.all([fetchCoachRoster(),fetchCoachPerformance()]);
+    if(!root.isConnected||experience!=='intelligence')return;
+    const rep=data.rep_tracking_enabled!==false;
+    const view=mwCoachInsightSummary(roster.athletes,data.athletes,rep);
     const total=view.athletes.length;
-    const tile=(heading,lead,description)=>`<section class="tile"><h3>${heading}</h3><p><b>${lead}</b></p><small>${description}</small></section>`;
-    if(!total){
-      insightLive.innerHTML=tile('Athlete Development','No assigned athletes','Connect an athlete to begin tracking development.')
-        +tile('Training Effectiveness','Not enough data','Training response appears after athletes are assigned and start recording sessions.')
-        +tile('Coach Priorities','Awaiting athletes','No assigned athlete records can be reviewed yet.')
-        +(view.extraRecords?`<div class="tile" role="status">Performance records and the assigned roster disagree. No unrelated athlete data is being displayed. Review roster assignments.</div>`:'');
-      athletePerformanceLive.innerHTML='';
-      return;
-    }
-    const development=rep
-      ?`${view.improvingExecution} of ${total} athletes improving in recorded pace execution; ${view.strengthProgress} with higher comparable recorded strength maxima.`
-      :`${view.strengthProgress} of ${total} athletes with higher comparable recorded strength maxima.`;
-    const developmentNote='A faster sprint time is not established by pace check-ins. Compare equal-distance timed performances to confirm speed gains.';
-    const trainingLead=rep
-      ?(view.executionMean==null?'No scored pace targets yet':`${view.executionMean}% average latest target execution`)
-      :`${view.strengthCount} of ${total} athletes with strength records`;
-    const trainingDescription=rep
-      ?`${view.executionCount} of ${total} athletes have scored sprint check-ins; ${view.strengthCount} have strength records. This reflects recorded work, not proof that the program caused improvement.`
-      :'Review logged strength sessions and athlete readiness. Rep-by-rep pace analysis remains restricted to Coach Velocity.';
-    const priorityLead=view.flags.length?`${view.flags.length} recorded coaching signal${view.flags.length===1?'':'s'}`:'No review flags';
-    const priorityDescription=view.flags.length
-      ?view.flags.slice(0,3).map(f=>`${escapeHtml(f.name)}: ${escapeHtml(f.message)}`).join(' · ')
-      :'No flags currently recorded. Missing athlete data is not evidence that every athlete is doing well.';
-    const phaseDescription=Object.entries(view.phaseCounts).map(([phase,count])=>`${count} ${phase}`).join(' · ')||'Phase data not available';
-    insightLive.innerHTML=
-      tile('Athlete Development',development,developmentNote)
-      +tile('Training Effectiveness',trainingLead,trainingDescription)
-      +tile('Season Phase',`${view.benchmarkCount} benchmark result${view.benchmarkCount===1?'':'s'}`,phaseDescription)
-      +tile('Coach Priorities',priorityLead,priorityDescription)
-      +(view.mismatch?`<div class="tile" role="status"><b>Roster data needs review.</b><p>Performance records and assigned athletes do not fully match. Only athletes in your current roster are counted.</p></div>`:'');
-    athletePerformanceLive.innerHTML='<div class="tile"><h3>Athlete-by-athlete review</h3><small>Choose an assigned athlete for their recorded performance details.</small></div>'
-      +view.athletes.map(({profile,performance})=>{
-        const latest=rep?performance?.sprint?.latest:null;
-        const flag=performance?.flags?.[0];
-        const secondary=rep&&latest
-          ?`Latest pace execution: ${latest.execution_score_pct==null?'not scored':latest.execution_score_pct+'%'}`
-          :performance?.strength?.session_count
-            ?`${performance.strength.session_count} strength sessions recorded`
-            :'Not enough recorded performance data';
-        return `<button class="row" data-athlete-id="${escapeHtml(profile.id)}" style="width:100%;text-align:left"><span><b>${escapeHtml(profile.name||'Assigned athlete')}</b><br><small>${escapeHtml(secondary)}</small><br><small>${escapeHtml(flag?.message||'No recorded review flag')}</small></span><span class="status">${escapeHtml(flag?.level==='attention'?'REVIEW':flag?.level==='watch'?'WATCH':'DETAILS')}</span></button>`;
-      }).join('');
-    athletePerformanceLive.querySelectorAll('[data-athlete-id]').forEach(btn=>btn.onclick=()=>athleteDetail(btn.dataset.athleteId));
-  }catch(error){
-    insightLive.innerHTML=`<div class="tile"><h3>Performance Intelligence unavailable</h3><p>${escapeHtml(error.message||'Try again.')}</p></div>`;
-  }
+    if(!total){root.textContent='No assigned athletes. Connect an athlete to begin team review.';return}
+    const rows=view.athletes.map(({profile:a,performance:p})=>{
+      const flag=view.flags.find(f=>f.athleteId===a.id);
+      const score=rep?p?.sprint?.latest?.execution_score_pct:null;
+      const pace=Number.isFinite(score)?score+'% latest pace execution':'No scored pace check-in';
+      const strength=p?.strength?.session_count?p.strength.session_count+' strength sessions':'No strength sessions';
+      return {id:a.id,name:a.name||'Assigned athlete',group:a.primary_event||a.event||'Unassigned',flag,
+        detail:p?(rep?pace+' · ':'')+strength:'No matching performance record'};
+    });
+    const priority=rows.filter(x=>x.flag).sort((a,b)=>Number(b.flag.level==='attention')-Number(a.flag.level==='attention'));
+    const state=items=>items.some(x=>x.flag?.level==='attention')?'Needs Attention':items.some(x=>x.flag)?'Watch':'No active flags';
+    const tag=items=>'<strong class="vt '+(state(items)==='Needs Attention'?'red':state(items)==='Watch'?'yellow':'')+'">'+state(items)+'</strong>';
+    const card=x=>'<button class="vrow" data-person="'+e(x.id)+'"><b>'+e(x.name)+' ›</b> '+tag([x])+'<span>'+e(x.group)+' · '+e(x.detail)+'</span>'+e(x.flag?.message||'')+'</button>';
+    const phases=Object.entries(view.phaseCounts).map(([phase,n])=>n+' · '+e(phase)).join(' / ');
+    const groups=[...new Set(rows.map(x=>x.group))];
+    const first=priority[0],lead=first?e(first.name)+' · '+e(first.flag.message):'No priority signals recorded. Check data coverage before assessing progress.';
+    const average=view.executionMean==null?'No scores':view.executionMean+'%';
+    root.innerHTML=`${teamReviewNav()}
+    <section id="out" class="hero"><h2>Team Outlook</h2>${tag(rows)}
+    <p>${priority.length} of ${total} athletes flagged for review</p>${lead}</section>
+    <div class="three">
+    <section><h2>${rep?'Pace execution':'Strength records'}</h2>${rep?average:view.strengthCount+' of '+total}</section>
+    <section><h2>Strength gains</h2>${view.strengthProgress} of ${total}</section>
+    <section><h2>Benchmarks</h2>${view.benchmarkCount} recorded</section></div>
+    <section><h2>Season Phase</h2>${phases}</section>
+    ${view.mismatch?'<details><summary>Roster data needs review</summary>'+view.missingRecords+' missing records · '+view.extraRecords+' unmatched records excluded.</details>':''}
+    <div class="pair"><section id="facts"><h2>Why MW sees this</h2>
+    <p><b>Athlete Development</b> · ${view.strengthProgress} athletes with a higher comparable strength maximum.</p>
+    <p><b>Training Effectiveness</b> · ${view.strengthCount} of ${total} have strength records.</p>
+    ${rep?'<p>'+view.executionCount+' athletes with scored pace check-ins · '+view.improvingExecution+' improving in pace execution. Compare timed marks to assess speed.</p>':''}
+    </section><section id="groups"><h2>Event Groups</h2>${groups.map(g=>{const xs=rows.filter(x=>x.group===g);return '<details><summary>'+e(g)+' · '+xs.length+' '+tag(xs)+'</summary>'+xs.map(card).join('')+'</details>'}).join('')}</section></div>
+    <section><h2>Coach Priorities</h2>${priority.map(x=>'<p>'+e(x.name)+' · '+e(x.flag.message)+'</p>').join('')||'No active review flags.'}<button data-jump="review">Review athletes →</button></section>
+    <section id="review"><h2>Athlete-by-athlete review</h2>${priority.map(card).join('')}<details><summary>View full roster (${total})</summary>${rows.map(card).join('')}</details></section>`;
+    bindTeamReview(root);
+  }catch(error){root.textContent='Team records unavailable. Return to Performance Tools and retry.'}
 }
 
 function mwCoachPaceTarget(event,timeSeconds,repDistance,intensityPct){return window.MWPace?.calculate([{event,time_seconds:timeSeconds}],repDistance,Number(intensityPct)/100)?.target||null}
@@ -3293,7 +3295,7 @@ async function velocityOverview(){
  ['Benchmarks',missing.length+' with missing required tests · '+list.filter(x=>!x.bench.includes('completed')&&!x.missing).length+' without required results'],
  ['Workload',response(list)+' · Recent strength feedback alongside pace flags'],
  ['Meets & trials',races.map(x=>x.name+' · '+x.race).join(' / ')||'No verified meet or trial tagged in 90 days']];
- root.innerHTML=`<nav>${['Team Overview','Event Groups','Athlete Review','Trends'].map((v,i)=>'<button data-jump="'+['out','groups','review','facts'][i]+'">'+v+'</button>').join('')}</nav>
+ root.innerHTML=`${teamReviewNav()}
  <section id="out" class="hero"><h2>Team Outlook</h2>${tag(state(list))}
  <p>${e(phase)} · ${good} of ${n} on track · ${watch.length} need review · ${unknown} unassessed</p>
  ${e(first?first.name+' · '+first.reason.split(' · ')[0].slice(0,130):'Pace and verified sprint results support current training.')}
@@ -3308,10 +3310,6 @@ async function velocityOverview(){
  <section id="groups"><h2>Event groups</h2>${groups.map(g=>{const xs=list.filter(x=>x.group===g);return '<details><summary>'+e(g)+' · '+xs.length+' '+tag(state(xs))+'</summary>'+speed(xs)+' · '+xs.filter(x=>x.missing).length+' missing benchmarks · Response '+response(xs)+xs.map(card).join('')+'</details>'}).join('')}</section></div>
  <section><h2>Coach Mus · Performance Brief</h2><p>${watch.length} flagged for review. ${unknown} need more evidence. ${e(action)}</p><button data-jump="review">View athletes requiring attention →</button></section>
  <section id="review"><h2>Athletes requiring attention (${watch.length})</h2>${watch.map(card).join('')||'No recorded alerts.'}<details><summary>View full roster (${n})</summary>${list.map(card).join('')}</details></section>`;
- root.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>athleteDetail(b.dataset.person));
- const tabs=root.querySelectorAll('nav button');
- function select(id){tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.jump===id)))}
- select('out');
- root.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{select(b.dataset.jump);root.querySelector('#'+b.dataset.jump).scrollIntoView({block:'start'})});
+ bindTeamReview(root);
  }catch(err){root.textContent='Team records unavailable. Return to Performance Tools and retry.'}
 }

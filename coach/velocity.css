@@ -27,3 +27,14 @@
 @media(max-width:700px){#vpi .pair{display:block}.velocity-intel .page-top{gap:6px!important}}
 @media(max-width:370px){#vpi .three section{grid-column:1/-1}#vpi nav,#vpi .phases{grid-template-columns:1fr 1fr}}
 .velocity-intel .panel>#back{display:block!important;min-height:44px;margin-bottom:8px}
+
+body.mw-hybrid-coach .velocity-intel #vpi nav{position:static!important;inset:auto!important;width:100%!important;background:none!important;padding:0!important}
+body.mw-hybrid-coach .velocity-intel #vpi .hero{min-height:0!important;display:block!important;text-align:left!important}
+body.mw-hybrid-coach .velocity-intel #vpi .hero .vt{display:block;font-size:clamp(21px,6vw,40px);letter-spacing:-.04em}
+body.mw-hybrid-coach .velocity-intel #vpi .three section{display:flex;flex-direction:column;justify-content:space-between}
+body.mw-hybrid-coach .velocity-intel #vpi .vrow{min-height:54px}
+
+body.mw-hybrid-coach.mwCoachCommand #app .page:is(.velocity-intel,:has(.coach-performance-tools)) .page-top h1{font-size:clamp(25px,7.2vw,37px)!important;line-height:1.03!important;letter-spacing:-.04em!important}
+body.mw-hybrid-coach.mwCoachCommand #app .page.velocity-intel .page-top>div[style*="flex:1"]>div:last-child{font-size:14px!important;line-height:1.4!important}
+body.mw-hybrid-coach #app .coach-performance-tools .tile{background:linear-gradient(135deg,#102030,#05090f)!important;border:1px solid #94703a!important;border-radius:16px!important}
+body.mw-hybrid-coach #app .coach-performance-tools .action{background:linear-gradient(#ffe59c,#d69a28)!important;color:#140d02!important;min-height:46px}
