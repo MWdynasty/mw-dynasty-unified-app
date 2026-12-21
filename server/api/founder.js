@@ -87,11 +87,13 @@ module.exports=async function handler(req,res){
       }
       else if(section==='customer_health') data=await rpc(token,'mw_founder_customer_health',{});
       else if(section==='marketing_sales'){
-        const [snapshot,outreachMessages]=await Promise.all([
+        const [snapshot,outreachMessages,leadContacts]=await Promise.all([
           rpc(token,'mw_founder_os_snapshot',{p_section:'marketing_sales'}),
-          rest(token,'founder_outreach_messages?select=id,lead_id,channel,to_email,subject,body_text,status,assigned_agent_code,approved_by,approved_at,sent_at,provider_message_id,failure_reason,created_at,updated_at&order=updated_at.desc&limit=150')
+          rest(token,'founder_outreach_messages?select=id,lead_id,channel,to_email,subject,body_text,status,assigned_agent_code,approved_by,approved_at,sent_at,provider_message_id,failure_reason,created_at,updated_at&order=updated_at.desc&limit=150'),
+          rest(token,'founder_crm_leads?select=id,contact_email&limit=250')
         ]);
-        data={...snapshot,outreach_messages:Array.isArray(outreachMessages)?outreachMessages:[]};
+        const emailByLead=new Map((leadContacts||[]).map(x=>[String(x.id),x.contact_email||'']));
+        data={...snapshot,leads:(snapshot.leads||[]).map(x=>({...x,contact_email:emailByLead.get(String(x.id))||null})),outreach_messages:Array.isArray(outreachMessages)?outreachMessages:[]};
       }
       else if(section==='support_triage') data=await rpc(token,'mw_founder_support_triage_snapshot',{});
       else if(section==='notifications') data=await rpc(token,'mw_founder_notifications_snapshot',{});
