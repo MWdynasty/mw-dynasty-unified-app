@@ -158,7 +158,15 @@ module.exports=async function handler(req,res){
           acquisition.campaigns=acquisition.campaigns.map(c=>({...c,cta_clicks:counts.get(String(c.channel)+'|'+String(c.code))?.cta_clicks||0,checkout_starts:counts.get(String(c.channel)+'|'+String(c.code))?.checkout_starts||0}));
         }
         data={...data,acquisition,annual_goal_cents:growth.annualGoal()};
-        if(section==='marketing_sales')return res.status(200).json({ok:true,data});
+        if(section==='marketing_sales'){
+          const [outreachMessages,leadContacts]=await Promise.all([
+            rest(token,'founder_outreach_messages?select=id,lead_id,channel,to_email,subject,body_text,status,assigned_agent_code,approved_by,approved_at,sent_at,provider_message_id,failure_reason,created_at,updated_at&order=updated_at.desc&limit=150'),
+            rest(token,'founder_crm_leads?select=id,contact_email&limit=250')
+          ]);
+          const emailByLead=new Map((leadContacts||[]).map(x=>[String(x.id),x.contact_email||'']));
+          data={...data,leads:(data.leads||[]).map(x=>({...x,contact_email:emailByLead.get(String(x.id))||null})),outreach_messages:Array.isArray(outreachMessages)?outreachMessages:[]};
+          return res.status(200).json({ok:true,data});
+        }
       }
       if(section==='website'){
         const [site,app,projects,membershipMix]=await Promise.all([
@@ -388,6 +396,42 @@ module.exports=async function handler(req,res){
         requested_action:{kind:'draft_review_only',lead_id:lead.id,recipient,source,subject,draft,delivery_enabled:false}
       }}));
       return res.status(200).json({ok:true,item:row,executed:false,queued:false,deliveryEnabled:false});
+    }
+    if(action==='create_outreach_draft'){
+      const toEmail=clean(b.toEmail,240),subject=clean(b.subject,2000),bodyText=clean(b.bodyText,20000);
+      if(!toEmail||!toEmail.includes('@')||!subject||!bodyText)return res.status(400).json({error:'Recipient email, subject, and message are required.'});
+      const row=one(await rest(token,'founder_outreach_messages',{method:'POST',body:{
+        lead_id:clean(b.leadId,80)||null,channel:'email',to_email:toEmail,subject,body_text:bodyText,status:'draft',
+        assigned_agent_code:clean(b.assignedAgentCode,80)||'sales_rep',
+        metadata:{sender:'outreach@mwdynasty.com',delivery_mode:'approval_required',provider_connected:false}
+      }}));
+      return res.status(200).json({ok:true,item:row});
+    }
+    if(action==='submit_outreach_for_approval'){
+      const id=clean(b.id,80);if(!id)return res.status(400).json({error:'Outreach draft id required.'});
+      const current=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&select=id,status&limit=1`));
+      if(!current||current.status!=='draft')return res.status(409).json({error:'Only a draft can be submitted for Founder approval.'});
+      const row=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&status=eq.draft`,{method:'PATCH',body:{status:'pending_approval',updated_at:new Date().toISOString()}}));
+      if(!row)return res.status(409).json({error:'Outreach draft was already updated.'});
+      return res.status(200).json({ok:true,item:row});
+    }
+    if(action==='review_outreach'){
+      const id=clean(b.id,80),decision=clean(b.decision,20);
+      if(!id||!['approved','rejected'].includes(decision))return res.status(400).json({error:'Valid outreach decision required.'});
+      const auth=await founderAuth(req);
+      const current=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&select=id,status&limit=1`));
+      if(!current||current.status!=='pending_approval')return res.status(409).json({error:'Only outreach awaiting approval can be reviewed.'});
+      const patch={status:decision,updated_at:new Date().toISOString()};
+      if(decision==='approved'){patch.approved_by=auth.user.id;patch.approved_at=new Date().toISOString()}
+      const row=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&status=eq.pending_approval`,{method:'PATCH',body:patch}));
+      if(!row)return res.status(409).json({error:'Outreach item was already reviewed.'});
+      return res.status(200).json({ok:true,item:row,provider_connected:false,send_enabled:false});
+    }
+    if(action==='cancel_outreach'){
+      const id=clean(b.id,80);if(!id)return res.status(400).json({error:'Outreach draft id required.'});
+      const row=one(await rest(token,`founder_outreach_messages?id=eq.${encodeURIComponent(id)}&status=in.(draft,pending_approval,approved)`,{method:'PATCH',body:{status:'cancelled',updated_at:new Date().toISOString()}}));
+      if(!row)return res.status(409).json({error:'That outreach item can no longer be cancelled.'});
+      return res.status(200).json({ok:true,item:row});
     }
     if(action==='create_lead'){
       const row=one(await rest(token,'founder_crm_leads',{method:'POST',body:{
