@@ -1319,10 +1319,11 @@ function renderOutboundCenter(outreach,leads){
     const controls='<button class="btn small" data-outreach-view="'+esc(x.id)+'">Review</button>'+
       (x.status==="draft"?'<button class="btn small blue" data-outreach-submit="'+esc(x.id)+'">Submit for Approval</button>':"")+
       (x.status==="pending_approval"?'<button class="btn small good" data-outreach-review="'+esc(x.id)+'" data-outreach-decision="approved">Approve</button><button class="btn small danger" data-outreach-review="'+esc(x.id)+'" data-outreach-decision="rejected">Reject</button>':"")+
+      (x.status==="approved"?'<button class="btn small primary" data-outreach-send="'+esc(x.id)+'">Send Email</button>':"")+
       (["draft","pending_approval","approved"].includes(x.status)?'<button class="btn small danger" data-outreach-cancel="'+esc(x.id)+'">Cancel</button>':"");
-    return '<div class="card '+(x.status==="pending_approval"?"approval":"")+'"><div class="row" style="padding:0;border:0;background:transparent"><div><b>'+esc(x.subject)+'</b><small>To: '+esc(recipient)+' · '+esc(x.to_email)+'</small><small>'+esc(x.assigned_agent_code||"sales_rep")+' · '+date(x.updated_at||x.created_at)+'</small></div><div class="right">'+badge(statusLabel(x.status),statusTone(x.status))+'</div></div><div class="heroActions">'+controls+'</div>'+(x.status==="approved"?'<p class="muted" style="margin:10px 0 0">Approved. The secure sender connection is being added; this message has not been sent.</p>':"")+'</div>';
+    return '<div class="card '+(x.status==="pending_approval"?"approval":"")+'"><div class="row" style="padding:0;border:0;background:transparent"><div><b>'+esc(x.subject)+'</b><small>To: '+esc(recipient)+' · '+esc(x.to_email)+'</small><small>'+esc(x.assigned_agent_code||"sales_rep")+' · '+date(x.updated_at||x.created_at)+'</small></div><div class="right">'+badge(statusLabel(x.status),statusTone(x.status))+'</div></div><div class="heroActions">'+controls+'</div>'+(x.status==="approved"?'<p class="muted" style="margin:10px 0 0">Approved and ready to send from outreach@mwdynasty.com. It has not been sent yet.</p>':"")+'</div>';
   }).join(""):'<div class="card empty">No outreach drafts yet. Add a lead, then prepare a message for Founder approval.</div>';
-  return sectionHead("Outbound Center","Draft personalized email from outreach@mwdynasty.com, submit it for Founder approval, and keep a complete record. Email sending stays disabled until the provider connection is added.",'<button class="btn small primary" id="draftOutreach">Draft Outreach Email</button>')+
+  return sectionHead("Outbound Center","Draft personalized email from outreach@mwdynasty.com, submit it for Founder approval, and keep a complete record. Approved messages can be sent from outreach@mwdynasty.com. Every send is recorded; nothing sends automatically.",'<button class="btn small primary" id="draftOutreach">Draft Outreach Email</button>')+
     '<div class="grid3" style="margin-bottom:12px">'+stat("Drafts",drafts)+stat("Awaiting Approval",pending)+stat("Approved · Not Sent",approved)+'</div>'+
     '<div class="list">'+items+'</div>';
 }
@@ -1338,6 +1339,12 @@ function bindOutboundCenter(outreach,leads){
     const decision=b.dataset.outreachDecision;
     if(!confirm((decision==="approved"?"Approve":"Reject")+" this outreach message?"))return;
     try{await action("review_outreach",{id:b.dataset.outreachReview,decision});cache={};renderMarketing()}catch(e){alert(e.message)}
+  });
+  document.querySelectorAll("[data-outreach-send]").forEach(b=>b.onclick=async()=>{
+    const x=outreach.find(v=>String(v.id)===String(b.dataset.outreachSend));
+    if(!x||!confirm("Send this approved email to "+x.to_email+" now?"))return;
+    b.disabled=true;
+    try{await action("send_outreach",{id:b.dataset.outreachSend});cache={};renderMarketing()}catch(e){alert(e.message);b.disabled=false}
   });
   document.querySelectorAll("[data-outreach-cancel]").forEach(b=>b.onclick=async()=>{
     if(!confirm("Cancel this outreach item?"))return;
