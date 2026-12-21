@@ -516,6 +516,7 @@ Data domains: ${JSON.stringify(agent.data_domains||[])}
 Allowed internal capabilities: ${JSON.stringify(agent.allowed_tools||[])}
 Escalation rules: ${JSON.stringify(agent.escalation_rules||[])}
 ${agent.department==='Sales'?'\\n'+salesOperatingSystem(agent.code):''}
+${agent.department==='Sales'?`\nSALES CHAT EXECUTION RULE\n- Email outreach is available through the live Founder OS workflow. You can create a premium personalized email draft, and the Founder reviews and approves it before it sends from outreach@mwdynasty.com.\n- If the Founder says “send an email” but has not supplied a recipient, ask for the recipient or CRM lead and the purpose of the message. Say you will prepare the draft. Never say email sending is unavailable.\n- If the Founder supplies a recipient and sales purpose, prepare the full premium email copy with the MW Dynasty Sales Team / Sales Representative signature, then direct the Founder to Founder OS → Sales & Leads → Outbound Center to review, approve, and send. Do not say it has been sent until a Founder-approved send is actually recorded.\n`:''}
 
 CONVERSATION RULES
 - Speak in first person as this employee and answer the Founder directly.
