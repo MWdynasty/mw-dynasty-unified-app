@@ -1045,51 +1045,77 @@ function openSkoolPostModal(existing){
 }
 
 async function renderMarketing(){
-  const d=await api("marketing_sales"),leads=d.leads||[],campaigns=d.campaigns||[];
+  const d=await api("marketing_sales"),leads=d.leads||[],campaigns=d.campaigns||[],outreach=d.outreach_messages||[];
   const openLeads=leads.filter(x=>!["won","lost"].includes(x.stage));
   const won=leads.filter(x=>x.stage==="won");
   const activeCampaigns=campaigns.filter(x=>x.status==="active");
   const spend=campaigns.reduce((n,x)=>n+(Number(x.spend_cents)||0),0);
   const campaignLeads=campaigns.reduce((n,x)=>n+(Number(x.leads)||0),0);
   const campaignConversions=campaigns.reduce((n,x)=>n+(Number(x.conversions)||0),0);
-  $("content").innerHTML='<section class="hero"><div class="brand">MARKETING & SALES</div><h2>Build demand, manage pipeline, close partnerships.</h2><p>Campaign performance and a Founder-owned CRM give the virtual sales and marketing teams one shared operating system.</p></section>'+
+  const pendingOutreach=outreach.filter(x=>x.status==="pending_approval");
+  const approvedOutreach=outreach.filter(x=>x.status==="approved");
+  const draftOutreach=outreach.filter(x=>x.status==="draft");
+  const statusTone=s=>s==="approved"||s==="sent"?"good":s==="rejected"||s==="failed"||s==="cancelled"?"bad":s==="pending_approval"?"warn":"blue";
+  const statusLabel=s=>String(s||"draft").replaceAll("_"," ").toUpperCase();
+  const leadById=new Map(leads.map(x=>[String(x.id),x]));
+  $("content").innerHTML='<section class="hero"><div class="brand">MARKETING & SALES</div><h2>Build demand, manage pipeline, and run controlled outreach.</h2><p>Campaigns, sales leads, and founder-approved email drafts operate from one workspace. No prospect message is sent without your approval.</p></section>'+
     '<div class="stats">'+
       stat("Open Pipeline",money(d.pipeline_value_cents))+
       stat("Won MRR",money(d.won_value_cents))+
       stat("Open Leads",openLeads.length)+
       stat("Won Leads",won.length)+
+      stat("Awaiting Email Approval",pendingOutreach.length)+
+      stat("Approved / Ready",approvedOutreach.length,"Sender connection pending")+
       stat("Active Campaigns",activeCampaigns.length)+
       stat("Campaign Spend",money(spend))+
-      stat("Campaign Leads",campaignLeads)+
-      stat("Conversions",campaignConversions)+
     '</div>'+
     '<div class="grid2">'+
       '<div>'+sectionHead("Sales Pipeline","Move opportunities through a real operating pipeline.",'<button class="btn small primary" id="addLead">Add Lead</button>')+
         '<div class="list">'+(leads.length?leads.map(x=>{
           const next={new:"qualified",qualified:"contacted",contacted:"meeting",meeting:"proposal",proposal:"negotiation",negotiation:"won"}[x.stage];
-          return '<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.organization||x.name||"Lead")+'</b><small>'+esc((x.lead_type||"lead")+" · "+(x.source||"direct"))+'</small><small>Next: '+esc(x.next_action||"No next action set")+'</small></div><div class="right">'+badge(x.stage,x.stage==="won"?"good":x.stage==="lost"?"bad":"blue")+'<small>'+money(x.estimated_monthly_value_cents)+'/mo</small></div></div>'+(next?'<div class="heroActions"><button class="btn small blue" data-lead-stage="'+esc(x.id)+'" data-next-stage="'+esc(next)+'">Advance to '+esc(next)+'</button><button class="btn small danger" data-lead-lost="'+esc(x.id)+'">Mark Lost</button></div>':"")+'</div>';
+          return '<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.organization||x.name||"Lead")+'</b><small>'+esc((x.lead_type||"lead")+" · "+(x.source||"direct"))+'</small><small>'+esc(x.contact_email||"No email saved")+" · Next: "+esc(x.next_action||"No next action set")+'</small></div><div class="right">'+badge(x.stage,x.stage==="won"?"good":x.stage==="lost"?"bad":"blue")+'<small>'+money(x.estimated_monthly_value_cents)+"/mo</small></div></div>'+(next?'<div class="heroActions"><button class="btn small blue" data-lead-stage="'+esc(x.id)+'" data-next-stage="'+esc(next)+'">Advance to '+esc(next)+'</button><button class="btn small danger" data-lead-lost="'+esc(x.id)+'">Mark Lost</button></div>':"")+'</div>';
         }).join(""):'<div class="card empty">No sales leads yet.</div>')+'</div></div>'+
       '<div>'+sectionHead("Marketing Campaigns","Track spend, leads, conversions, and campaign status.",'<button class="btn small primary" id="addCampaign">Add Campaign</button>')+
-        '<div class="list">'+(campaigns.length?campaigns.map(x=>'<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>').join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>';
-  $("addLead").onclick=openLeadModal;$("addCampaign").onclick=openCampaignModal;
+        '<div class="list">'+(campaigns.length?campaigns.map(x=>'<div class="card"><div class="row" style="border:0;background:transparent;padding:0"><div><b>'+esc(x.name)+'</b><small>'+esc((x.channel||"channel")+" · "+(x.audience||"audience"))+'</small></div><div class="right">'+badge(x.status,x.status==="active"?"good":x.status==="cancelled"?"bad":"")+'</div></div><div class="grid3" style="margin-top:10px">'+stat("Spend",money(x.spend_cents||0))+stat("Leads",x.leads||0)+stat("Conversions",x.conversions||0)+'</div><div class="heroActions"><button class="btn small" data-campaign-edit="'+esc(x.id)+'">Update Performance</button></div></div>').join(""):'<div class="card empty">No campaigns yet.</div>')+'</div></div></div>'+
+    sectionHead("Outbound Center","Draft personalized email from outreach@mwdynasty.com, submit it for Founder approval, and keep a complete record. Email sending stays disabled until the provider connection is added.",'<button class="btn small primary" id="draftOutreach">Draft Outreach Email</button>')+
+    '<div class="grid3" style="margin-bottom:12px">'+stat("Drafts",draftOutreach.length)+stat("Awaiting Approval",pendingOutreach.length)+stat("Approved · Not Sent",approvedOutreach.length)+'</div>'+
+    '<div class="list">'+(outreach.length?outreach.map(x=>{
+      const lead=leadById.get(String(x.lead_id)),recipient=lead?.organization||lead?.name||x.to_email;
+      const actions='<button class="btn small" data-outreach-view="'+esc(x.id)+'">Review</button>'+
+        (x.status==="draft"?'<button class="btn small blue" data-outreach-submit="'+esc(x.id)+'">Submit for Approval</button>':"")+
+        (x.status==="pending_approval"?'<button class="btn small good" data-outreach-review="'+esc(x.id)+'" data-outreach-decision="approved">Approve</button><button class="btn small danger" data-outreach-review="'+esc(x.id)+'" data-outreach-decision="rejected">Reject</button>':"")+
+        (["draft","pending_approval","approved"].includes(x.status)?'<button class="btn small danger" data-outreach-cancel="'+esc(x.id)+'">Cancel</button>':"");
+      return '<div class="card '+(x.status==="pending_approval"?"approval":"")+'"><div class="row" style="padding:0;border:0;background:transparent"><div><b>'+esc(x.subject)+'</b><small>To: '+esc(recipient)+" · "+esc(x.to_email)+'</small><small>'+esc(x.assigned_agent_code||"sales_rep")+" · "+date(x.updated_at||x.created_at)+'</small></div><div class="right">'+badge(statusLabel(x.status),statusTone(x.status))+'</div></div><div class="heroActions">'+actions+'</div>'+(x.status==="approved"?'<p class="muted" style="margin:10px 0 0">Approved. The secure sender connection is being added; this message has not been sent.</p>':"")+'</div>';
+    }).join(""):'<div class="card empty">No outreach drafts yet. Add a lead, then prepare a message for Founder approval.</div>')+'</div>';
+  $("addLead").onclick=openLeadModal;$("addCampaign").onclick=openCampaignModal;$("draftOutreach").onclick=()=>openOutreachModal(leads);
   document.querySelectorAll("[data-lead-stage]").forEach(b=>b.onclick=async()=>{try{await action("update_lead",{id:b.dataset.leadStage,stage:b.dataset.nextStage});cache={};renderMarketing()}catch(e){alert(e.message)}});
   document.querySelectorAll("[data-lead-lost]").forEach(b=>b.onclick=async()=>{if(!confirm("Mark this opportunity as lost?"))return;try{await action("update_lead",{id:b.dataset.leadLost,stage:"lost"});cache={};renderMarketing()}catch(e){alert(e.message)}});
-  document.querySelectorAll("[data-campaign-edit]").forEach(b=>{b.onclick=()=>{const x=campaigns.find(c=>String(c.id)===String(b.dataset.campaignEdit));if(x)openCampaignPerformanceModal(x)}}); 
+  document.querySelectorAll("[data-campaign-edit]").forEach(b=>{b.onclick=()=>{const x=campaigns.find(c=>String(c.id)===String(b.dataset.campaignEdit));if(x)openCampaignPerformanceModal(x)}});
+  document.querySelectorAll("[data-outreach-view]").forEach(b=>b.onclick=()=>{const x=outreach.find(v=>String(v.id)===String(b.dataset.outreachView));if(x)modal("Outreach Email Review",'<div class="card"><div class="brand">'+esc(statusLabel(x.status))+'</div><p><b>To:</b> '+esc(x.to_email)+'</p><p><b>Subject:</b> '+esc(x.subject)+'</p><div class="bubble ai" style="white-space:pre-wrap">'+esc(x.body_text)+'</div><p class="muted">This workspace never sends a prospect email automatically.</p></div>')}));
+  document.querySelectorAll("[data-outreach-submit]").forEach(b=>b.onclick=async()=>{try{await action("submit_outreach_for_approval",{id:b.dataset.outreachSubmit});cache={};renderMarketing()}catch(e){alert(e.message)}});
+  document.querySelectorAll("[data-outreach-review]").forEach(b=>b.onclick=async()=>{const decision=b.dataset.outreachDecision;if(!confirm((decision==="approved"?"Approve":"Reject")+" this outreach message?"))return;try{await action("review_outreach",{id:b.dataset.outreachReview,decision});cache={};renderMarketing()}catch(e){alert(e.message)}});
+  document.querySelectorAll("[data-outreach-cancel]").forEach(b=>b.onclick=async()=>{if(!confirm("Cancel this outreach item?"))return;try{await action("cancel_outreach",{id:b.dataset.outreachCancel});cache={};renderMarketing()}catch(e){alert(e.message)}});
 }
 function openCampaignPerformanceModal(x){
   modal("Update Campaign Performance",'<div class="formGrid"><label class="field">STATUS<select id="editCampaignStatus"><option>draft</option><option>scheduled</option><option>active</option><option>paused</option><option>completed</option><option>cancelled</option></select></label><label class="field">SPEND ($)<input id="editCampaignSpend" type="number" min="0" step=".01" value="'+esc((Number(x.spend_cents||0)/100).toFixed(2))+'"></label><label class="field">LEADS<input id="editCampaignLeads" type="number" min="0" value="'+esc(x.leads||0)+'"></label><label class="field">CONVERSIONS<input id="editCampaignConversions" type="number" min="0" value="'+esc(x.conversions||0)+'"></label></div><button class="btn primary" id="saveCampaignPerformance">Save Performance</button>');
   $("editCampaignStatus").value=x.status||"draft";
   $("saveCampaignPerformance").onclick=async()=>{try{await action("update_campaign",{id:x.id,status:$("editCampaignStatus").value,spendCents:Math.round(Number($("editCampaignSpend").value||0)*100),leads:Number($("editCampaignLeads").value||0),conversions:Number($("editCampaignConversions").value||0)});closeModal();cache={};renderMarketing()}catch(e){alert(e.message)}};
 }
-
 function openLeadModal(){
-  modal("Add Sales Lead",'<div class="formGrid"><label class="field">NAME<input id="leadName"></label><label class="field">ORGANIZATION<input id="leadOrg"></label><label class="field">TYPE<select id="leadType"><option>coach</option><option>school</option><option>club</option><option>partner</option><option>other</option></select></label><label class="field">EST. MONTHLY VALUE ($)<input id="leadValue" type="number" min="0"></label></div><label class="field">NEXT ACTION<input id="leadNext"></label><button class="btn primary" id="saveLead">Save Lead</button>');
-  $("saveLead").onclick=async()=>{try{await action("create_lead",{name:$("leadName").value,organization:$("leadOrg").value,leadType:$("leadType").value,estimatedMonthlyValueCents:Number($("leadValue").value||0)*100,nextAction:$("leadNext").value,assignedAgentCode:"sales_rep"});closeModal();renderMarketing()}catch(e){alert(e.message)}};
+  modal("Add Sales Lead",'<div class="formGrid"><label class="field">NAME<input id="leadName"></label><label class="field">ORGANIZATION<input id="leadOrg"></label><label class="field">EMAIL<input id="leadEmail" type="email"></label><label class="field">TYPE<select id="leadType"><option>coach</option><option>school</option><option>club</option><option>partner</option><option>other</option></select></label><label class="field">EST. MONTHLY VALUE ($)<input id="leadValue" type="number" min="0"></label></div><label class="field">NEXT ACTION<input id="leadNext"></label><button class="btn primary" id="saveLead">Save Lead</button>');
+  $("saveLead").onclick=async()=>{try{await action("create_lead",{name:$("leadName").value,organization:$("leadOrg").value,contactEmail:$("leadEmail").value,leadType:$("leadType").value,estimatedMonthlyValueCents:Number($("leadValue").value||0)*100,nextAction:$("leadNext").value,assignedAgentCode:"sales_rep"});closeModal();cache={};renderMarketing()}catch(e){alert(e.message)}};
+}
+function openOutreachModal(leads){
+  const options='<option value="">No linked lead</option>'+leads.map(x=>'<option value="'+esc(x.id)+'" data-email="'+esc(x.contact_email||"")+'">'+esc(x.organization||x.name||"Lead")+(x.contact_email?" · "+esc(x.contact_email):"")+'</option>').join("");
+  modal("Draft Outreach Email",'<p class="muted">This creates a draft from outreach@mwdynasty.com. It will not send until you approve it and the sender connection is enabled.</p><div class="formGrid"><label class="field">LINKED LEAD<select id="outreachLead">'+options+'</select></label><label class="field">TO EMAIL<input id="outreachTo" type="email" placeholder="coach@school.edu"></label></div><label class="field">SUBJECT<input id="outreachSubject" maxlength="2000" placeholder="A quick question about your program"></label><label class="field">MESSAGE<textarea id="outreachBody" rows="10" maxlength="20000" placeholder="Coach, ..."></textarea></label><button class="btn primary" id="saveOutreachDraft">Save Draft</button>');
+  $("outreachLead").onchange=()=>{const o=$("outreachLead").selectedOptions[0];if(o?.dataset?.email)$("outreachTo").value=o.dataset.email};
+  $("saveOutreachDraft").onclick=async()=>{try{await action("create_outreach_draft",{leadId:$("outreachLead").value,toEmail:$("outreachTo").value,subject:$("outreachSubject").value,bodyText:$("outreachBody").value,assignedAgentCode:"sales_rep"});closeModal();cache={};renderMarketing()}catch(e){alert(e.message)}};
 }
 function openCampaignModal(){
   modal("Add Marketing Campaign",'<div class="formGrid"><label class="field">CAMPAIGN NAME<input id="campName"></label><label class="field">CHANNEL<input id="campChannel" placeholder="Social, email, paid, SEO…"></label><label class="field">AUDIENCE<input id="campAudience"></label><label class="field">BUDGET ($)<input id="campBudget" type="number" min="0"></label></div><label class="field">OBJECTIVE<textarea id="campObjective" rows="3"></textarea></label><button class="btn primary" id="saveCampaign">Save Campaign</button>');
   $("saveCampaign").onclick=async()=>{try{await action("create_campaign",{name:$("campName").value,channel:$("campChannel").value,audience:$("campAudience").value,budgetCents:Number($("campBudget").value||0)*100,objective:$("campObjective").value});closeModal();renderMarketing()}catch(e){alert(e.message)}};
 }
+
 async function renderObjectives(){
   const d=await api("objectives",true),items=d.objectives||[],summary=d.summary||{};
   const active=items.filter(x=>x.status==="active"),completed=items.filter(x=>x.status==="completed");
