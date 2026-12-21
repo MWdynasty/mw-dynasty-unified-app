@@ -1,9 +1,11 @@
 'use strict';
 (() => {
   const el=id=>document.getElementById(id);
+  let sharedProfile=false;
   function showPanel(){
+    if(sharedProfile && location.hash==='#profile'){location.replace('/athlete/?companionView=athlete');return;}
     const tabs=document.querySelectorAll('nav a');
-    const active=Array.from(tabs).find(tab=>tab.hash===location.hash)?.hash || '#home';
+    const active=Array.from(tabs).find(tab=>tab.hash && tab.hash===location.hash)?.hash || '#home';
     for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==active.slice(1);
     for(const tab of tabs){
       if(tab.hash===active)tab.setAttribute('aria-current','page');
@@ -324,7 +326,13 @@
     const evolveActive=pathway==='external_coach'||coachConnected;
     el('practiceFocus').hidden=!evolveActive;
     el('evolvePathwayBar').hidden=!(available===true && evolveActive);
-    el('evolveSwitch').textContent=coachConnected?'Back to MW Velocity →':'Switch to Velocity →';
+    el('evolveSwitch').textContent='MW Velocity →';
+    if(evolveActive){
+      sharedProfile=true;
+      const profile=document.querySelector('nav a[href="#profile"]');
+      profile.href='/athlete/?companionView=athlete';
+      if(location.hash==='#profile'){showPanel();return;}
+    }
     el('evolveSwitch').onclick=coachConnected?()=>location.assign('/athlete/'):()=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),'external_coach');
     for(const note of document.querySelectorAll('.locked'))note.hidden=evolveActive;
     if(coachConnected){

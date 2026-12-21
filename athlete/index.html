@@ -1561,7 +1561,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
   #todayTrackDetails .workoutBulletList li { padding-left: 2px; font-size: 15px; line-height: 1.5; }
   #todayTrackDetails .workoutBulletList li::marker { color: #f2c45e; }
 </style>
-<style id="athlete-training-simplify">.trainAccordion>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}.trainAccordion>summary::-webkit-details-marker,.missedTrainingDetails>summary::-webkit-details-marker{display:none}.trainAccordion>summary:after{content:'+';color:#f2c45e;font-size:1.35em;line-height:1}.trainAccordion[open]>summary:after{content:'−'}.workoutExtraDetails,.trackStatusAccordion{margin-top:12px}.workoutExtraDetails>summary,.trackStatusAccordion>summary,.missedTrainingDetails>summary{cursor:pointer;color:#f2c45e;font-weight:800;font-size:.9em;letter-spacing:.06em}.missedTrainingDetails{margin-top:8px}.mwMissedTrainingNotice p{margin:8px 0 0}</style></head>
+<style id="athlete-training-simplify">.trainAccordion>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}.trainAccordion>summary::-webkit-details-marker,.missedTrainingDetails>summary::-webkit-details-marker{display:none}.trainAccordion>summary:after{content:'+';color:#f2c45e;font-size:1.35em;line-height:1}.trainAccordion[open]>summary:after{content:'−'}.workoutExtraDetails,.trackStatusAccordion{margin-top:12px}.workoutExtraDetails>summary,.trackStatusAccordion>summary,.missedTrainingDetails>summary{cursor:pointer;color:#f2c45e;font-weight:800;font-size:.9em;letter-spacing:.06em}.missedTrainingDetails{margin-top:8px}.mwMissedTrainingNotice p{margin:8px 0 0}</style><link rel="stylesheet" href="/assets/mw-athlete-frame.css?v=1"></head>
 <body class="mw-auth-pending mw-hybrid-athlete"><script src="/assets/mw-session-launch-live-20261004-r1.js?v=20261208-session-recovery-2" data-mw-launch-role="athlete"></script>
 <script>
 (()=>{try{const q=new URLSearchParams(location.search),hasSession=!!(window.MWAccountStorage.local.getItem('mwSupabaseSession')||window.MWAccountStorage.session.getItem('mwSupabaseSession'));if(q.get('toolReturn')==='1'&&hasSession)document.body.classList.add('mw-tool-return')}catch{}})();
@@ -1575,10 +1575,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 <div class="top"><div><img class="mwHybridHeaderCrest" src="/assets/mw-nav-mw.webp" alt=""><div class="logo"><b>MW</b> DYNASTY</div><div class="sub">MW VELOCITY</div></div><div class="topActions"><button class="mwAthleteNotificationBtn" id="mwAthleteNotificationBell" type="button" aria-label="Notifications">🔔<em id="mwAthleteNotificationBadge" hidden>0</em></button><div class="mwHomeMenuWrap"><button id="mwHomeMenuButton" class="mwHomeMenuButton" type="button" aria-label="Open athlete menu" aria-expanded="false" aria-controls="mwHomeMenu">☰</button><div id="mwHomeMenu" class="mwHomeMenu" role="menu" hidden><button type="button" data-open="coach" role="menuitem"><span class="mwHomeMenuIcon mwCoachCrestMark" aria-hidden="true">MW</span><span class="mwHomeMenuCopy"><b>COACH MUS</b><small>Ask about training, technique, recovery and race strategy.</small></span></button><button type="button" data-open="messages" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">💬</span><span class="mwHomeMenuCopy"><b>MESSAGES</b><small>Open your coach conversations.</small></span><em id="mwMessageHomeBadge" class="mwMessageBadge" hidden>0</em></button><button type="button" data-open="schedule" id="mwScheduleHomeShortcut" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">📅</span><span class="mwHomeMenuCopy"><b>MY SCHEDULE</b><small>View availability, meets and training conflicts.</small></span></button><button type="button" data-open="pacer" role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">⚡</span><span class="mwHomeMenuCopy"><b>TOOLS</b><small>Open Pace AI and Distance Pacer.</small></span></button><button type="button" class="mwHomeMenuSettings" data-open-settings role="menuitem"><span class="mwHomeMenuIcon" aria-hidden="true">⚙</span><span class="mwHomeMenuCopy"><b>SETTINGS</b><small>Account, privacy and app preferences.</small></span></button></div></div></div></div>
 
 <div class="mwPerformanceCommand">
-  <section class="mwPathwayBar" id="mwPathwaySwitcher" hidden aria-label="Training pathway">
-    <div><small>Training pathway</small><strong id="mwPathwayCurrent">MW Velocity</strong></div>
-    <button type="button" id="mwSwitchPathway">Switch to Evolve <span aria-hidden="true">→</span></button>
-  </section>
+  
   <div class="mwPerformanceHero">
     <div class="mwPerformanceHeroCopy">
       <small class="mwHybridEyebrow">Training week <b id="homeWeek">—</b></small>
@@ -1599,6 +1596,10 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
       </div>
       <div class="mwProgramTrack" aria-hidden="true"><i id="homeProgressBar"></i></div>
     </section>
+    <section class="mwPathwayBar" id="mwPathwaySwitcher" hidden aria-label="Training pathway">
+    <div><small>Training pathway</small><strong id="mwPathwayCurrent">MW Velocity</strong></div>
+    <button type="button" id="mwSwitchPathway">MW Evolve <span aria-hidden="true">→</span></button>
+  </section>
     <section class="mwTodayPanel">
       <div class="mwPanelHead"><div><h2>Today’s focus</h2></div></div>
       <div class="mwTodayStatus"><strong>TODAY’S PLAN IS READY</strong><span>Open your session to see your track and strength work, then save what you complete.</span></div>
@@ -2237,7 +2238,7 @@ function openView(id,pushHistory=false){
   // Selecting the already visible Progression tab must leave its DOM and scroll position intact.
   if(id==='progress'&&document.getElementById('progress')?.classList.contains('active'))return;
   if(window.mwSharedAthleteView){
-    const destination={home:'home',workouts:'log',progress:'progress'}[id];
+    const destination={home:'home',workouts:'log',progress:'progress',coach:'coach'}[id];
     if(destination){location.assign('/athlete/companion#'+destination);return;}
   }
   if(id!=='coach')window.mwStopAthleteVoice?.();
@@ -3971,17 +3972,18 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     const canChoose=hasAthlete && window.mwCompanionAvailable && window.mwCompanionCanEnroll===true;
     const canSwitch=canChoose || (hasAthlete && companion && window.mwCompanionAvailable) || coachEvolve;
     document.getElementById('profileTrainingMode').hidden=!canSwitch;
-    document.getElementById('currentTrainingMode').textContent=companion?'MW Evolve':coachEvolve?'MW Velocity + MW Evolve':'MW Velocity';
+    document.getElementById('currentTrainingMode').textContent=companion || window.mwSharedAthleteView?'MW Evolve':'MW Velocity';
     const pathwaySwitcher=document.getElementById('mwPathwaySwitcher');
     const pathwayCurrent=document.getElementById('mwPathwayCurrent');
     pathwaySwitcher.hidden=!(canSwitch || (hasAthlete && window.mwPathwayStatusFailed));
     pathwayCurrent.textContent=window.mwPathwayStatusFailed?'Couldn’t load pathways':companion?'MW Evolve':'MW Velocity';
-    if(companion){document.querySelector('#athlete .mwProfileIdentity small').textContent='MW EVOLVE · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
+    if(companion || window.mwSharedAthleteView){document.querySelector('#athlete .mwProfileIdentity small').textContent='MW EVOLVE · ATHLETE';document.querySelector('.nav [data-v="workouts"] span').textContent='Smart Log';}
     window.mwChooseTrainingMode=(current)=>window.MWPathwayScreen.choose(mode=>window.MWPathwayScreen.saveChoice(api,mode),current);
     const changePathway=()=>coachEvolve?location.assign('/athlete/companion'):!companion && window.mwAssessmentRequired?openView('entry'):window.mwChooseTrainingMode(companion?'external_coach':'independent');
-    modeButton.onclick=changePathway;
+    modeButton.textContent=window.mwSharedAthleteView||companion?'MW Velocity →':'MW Evolve →';
+    modeButton.onclick=window.mwSharedAthleteView && coachEvolve?()=>location.assign('/athlete/'):changePathway;
     const pathwayButton=document.getElementById('mwSwitchPathway');
-    pathwayButton.textContent=window.mwPathwayStatusFailed?'Retry':coachEvolve?'Open MW Evolve →':companion?'Switch to Velocity →':'Switch to Evolve →';
+    pathwayButton.textContent=window.mwPathwayStatusFailed?'Retry':companion?'MW Velocity →':'MW Evolve →';
     pathwayButton.onclick=window.mwPathwayStatusFailed?()=>location.reload():changePathway;
     document.getElementById('companionHistory').hidden=!window.mwCompanionAvailable;
     window.MWDiag?.snapshot({audience:'athlete',role,access_mode:String(featureAccess.access_mode||''),has_access:featureAccess.has_access===true,current_week:Number(officialWeek),program_status:String(ps.program_status||''),evaluation_complete:Boolean(ps.onboarding_assessment_completed_at)});
@@ -4176,7 +4178,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     }
 
     // First paid entry: identity is already created. Evaluation comes before the tutorial.
-    if(companion && window.mwSharedAthleteView){openView(window.mwSharedAthleteView);return;}
+    if(window.mwSharedAthleteView){openView(window.mwSharedAthleteView);return;}
     if(!restoredToolView){
       if(hasAthlete&&window.mwDobRequired)setTimeout(()=>mwPromptDobVerification(),350);
       else if(hasAthlete&&featureAccess.mw_training_system===true&&window.mwAssessmentRequired){
@@ -4344,7 +4346,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
     window.mwCompanionCanEnroll=current.canEnroll===true;
     window.mwCompanionPathway=current.pathway;
     const companion=d.trainingPathway==='external_coach'||window.mwCompanionPathway==='external_coach';
-    window.mwSharedAthleteView=null;
+    window.mwSharedAthleteView=current.pathway==='coach_connected' && current.available===true && new URLSearchParams(location.search).get('companionView')==='athlete'?'athlete':null;
     if(companion){
       const requested=new URLSearchParams(location.search).get('companionView');
       if(!['coach','athlete'].includes(requested)){location.replace('/athlete/companion');return;}
@@ -4358,8 +4360,9 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
       window.MWDiag?.event('athlete_post_auth_hydration_error',{severity:'error',code:'post_auth_hydration',context:{message:String(e?.message||e).slice(0,180)}});
       window.mwAthleteBootWarning='Some Athlete features are still loading.';
     }
-    if(companion){
+    if(window.mwSharedAthleteView){
       openView(window.mwSharedAthleteView);
+      if(window.mwSharedAthleteView==='athlete')await loadAthleteSettings().catch(e=>console.warn('MW settings sync unavailable',e));
       document.querySelector('#coach .mwPlacementLine')?.setAttribute('hidden','');
       document.querySelector('#coach .mwSmartEntryOneBox')?.setAttribute('hidden','');
       return d;

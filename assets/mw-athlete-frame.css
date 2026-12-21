@@ -1,0 +1,16 @@
+html body #home.view>.top,html body header.mast {
+  background:linear-gradient(90deg,#040912ef 0%,#05091370 53%,#02071159),url("/assets/mw-stadium-athlete-coach-v22.jpg") center 45% / cover no-repeat,#070c15!important;
+  border-bottom:1px solid #477575!important;
+}
+html body #athlete #profileTrainingMode{padding:16px!important;background:linear-gradient(125deg,#101925,#060b12);border:1px solid #796035;border-radius:16px}
+html body #athlete #profileTrainingMode h3{margin:0!important}
+html body #athlete #profileTrainingMode button{min-height:46px;width:100%}
+html body #athlete .profilegrid>*{min-width:0}
+html body #athlete .profilegrid :is(input,select,textarea){min-width:0;max-width:100%;box-sizing:border-box}
+html body #home #mwPathwaySwitcher[hidden]{display:none!important}
+html body #home #mwPathwaySwitcher{grid-column:1/-1}
+html body #home #mwPathwaySwitcher button{min-height:44px;white-space:nowrap}
+@media(max-width:480px){
+html body.mw-auth-ready #home.view.active .mwPerformanceHero{min-height:clamp(322px,93vw,414px)!important}
+html body #home #mwPathwaySwitcher{flex-wrap:wrap}
+}
