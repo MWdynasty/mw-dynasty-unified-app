@@ -23,6 +23,29 @@ async function rest(token,path,{method='GET',body=null,prefer='return=representa
 }
 function clean(v,max=500){return String(v??'').trim().slice(0,max)}
 function one(rows){return Array.isArray(rows)?rows[0]||null:rows}
+function escapeEmailHtml(value){
+  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function brandedOutreachHtml({subject,bodyText}){
+  const paragraphs=String(bodyText||'').split(/\n\s*\n/).filter(Boolean).map(block=>
+    '<p style="margin:0 0 22px;color:#d7dde2;font-family:Arial,sans-serif;font-size:16px;line-height:1.65;">'+escapeEmailHtml(block).replace(/\n/g,'<br>')+'</p>'
+  ).join('');
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>'+escapeEmailHtml(subject)+'</title></head>'+
+    '<body style="margin:0;padding:0;background:#05070a;"><span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;overflow:hidden;">MW Dynasty · structured athlete development for coaches.</span>'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:0;padding:0;background:#05070a;"><tr><td align="center" style="padding:28px 12px;">'+
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:620px;background:#0a1017;border:1px solid #6c5725;border-radius:18px;overflow:hidden;">'+
+    '<tr><td style="padding:26px 30px 22px;background:linear-gradient(135deg,#111b26,#05080c);border-bottom:2px solid #d4a73d;">'+
+    '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="vertical-align:middle;padding-right:14px;"><img src="https://app.mwdynasty.com/mw-dynasty-app-icon-512.png" width="54" height="54" alt="MW Dynasty crest" style="display:block;width:54px;height:54px;border:0;border-radius:12px;"></td><td style="vertical-align:middle;"><div style="color:#f4cf6c;font-family:Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;">MW DYNASTY</div><div style="margin-top:5px;color:#f7f8fa;font-family:Arial,sans-serif;font-size:18px;font-weight:700;">Performance Intelligence</div></td></tr></table>'+
+    '</td></tr><tr><td style="padding:34px 30px 18px;">'+
+    '<div style="margin:0 0 22px;color:#f6f8fa;font-family:Arial,sans-serif;font-size:27px;line-height:1.18;font-weight:700;">'+escapeEmailHtml(subject)+'</div>'+
+    '<div style="width:54px;height:3px;background:#e2b64c;margin:0 0 25px;"></div>'+paragraphs+
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 30px;"><tr><td style="border-radius:8px;background:#e5b94f;"><a href="https://mwdynasty.com" style="display:inline-block;padding:13px 20px;color:#0a0d10;font-family:Arial,sans-serif;font-size:14px;font-weight:700;text-decoration:none;">Explore MW Dynasty →</a></td></tr></table>'+
+    '</td></tr><tr><td style="padding:21px 30px 25px;border-top:1px solid #28333d;background:#080d12;">'+
+    '<p style="margin:0 0 7px;color:#f1c55d;font-family:Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:1.3px;">BUILT FOR COACHES. BUILT FOR ATHLETES.</p>'+
+    '<p style="margin:0;color:#8f9ba6;font-family:Arial,sans-serif;font-size:12px;line-height:1.55;">MW Dynasty helps coaches bring structure, visibility, and measurable athlete development into one system.</p>'+
+    '<p style="margin:14px 0 0;color:#8f9ba6;font-family:Arial,sans-serif;font-size:11px;line-height:1.55;">Questions or preferences? Reply directly to this email or contact <a href="mailto:outreach@mwdynasty.com" style="color:#dcb34d;text-decoration:none;">outreach@mwdynasty.com</a>.</p>'+
+    '</td></tr></table></td></tr></table></body></html>';
+}
 async function resendApprovedOutreach({id,toEmail,subject,bodyText}){
   const apiKey=process.env.RESEND_OUTREACH_API_KEY;
   if(!apiKey)throw Object.assign(new Error('Secure outreach sender is not configured.'),{status:503});
@@ -38,7 +61,8 @@ async function resendApprovedOutreach({id,toEmail,subject,bodyText}){
       reply_to:'outreach@mwdynasty.com',
       to:[toEmail],
       subject,
-      text:bodyText
+      text:bodyText,
+      html:brandedOutreachHtml({subject,bodyText})
     })
   });
   const data=await response.json().catch(()=>({}));
