@@ -24,6 +24,7 @@ async function run() {
     await db.exec(read('supabase/migrations/20261202000004_companion_rollout.sql'));
     await db.exec(read('supabase/migrations/20261202000005_companion_pilot_eligibility.sql'));
     await db.exec(read('supabase/migrations/20261202000006_saved_pathway_choice.sql'));
+    await db.exec(read('supabase/migrations/20261220000000_reversible_training_pathways.sql'));
     const access = { has_access:true, smart_entry:true, mw_training_system:true, access_mode:'individual_full' };
     const users = [];
     for (let i=0;i<2;i++) {
@@ -95,6 +96,10 @@ async function run() {
     assert.equal(await scalar('select public.mw_has_velocity_choice()'),true);
     assert.equal(await history(),1);
     await assert.rejects(save(),{code:'42501'});
+    // A dashboard switch is reversible: it preserves Evolve access and history.
+    assert.equal(await choose('external_coach'),'external_coach');
+    assert.equal(await scalar('select public.mw_training_pathway()'),'external_coach');
+    assert.equal(await history(),1);
     await login(users[1]);
     assert.equal(await history(),0);
     await assert.rejects(db.exec('select * from private.mw_external_workouts'),{code:'42501'});
