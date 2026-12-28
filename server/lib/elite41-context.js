@@ -41,7 +41,7 @@ async function contextFor(c,authority,week,plan,readiness,timeZone){
     for(const date of dates.filter(Boolean)){
       const day=1+(Date.parse(String(date).slice(0,10))-monday)/86400000;
       if(day>=1&&day<=7&&!context.meetDays.includes(day))context.meetDays.push(day);
-      if(day===8||day===9)context.nextMeet=day;
+      if(day===8||day===9)context.nextMeet=Math.min(context.nextMeet||Infinity,day);
       if(day===0||day===-1)context.postMeet=true;
     }
   }

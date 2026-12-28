@@ -86,6 +86,7 @@ function programWeek(week,trackTier,strengthTier,eventGroup,context={}){
       if(tt==='foundation'&&/(?:350|360|400|450|500|600)m/.test(work))work='2x150m @65%. Rest: 2 min between reps.';
       if(tt==='foundation'||yellow||w>=38)work=work.split('Plyometric contrast')[0].split('Hurdle mobility')[0].split('4x60m relaxed')[0];
     }
+    if(!late&&!meets.length&&d===3)work=work.replace(/8x100m/,Math.max(1,Math.round(8*factor))+'x100m');
     if((late||meets.length)&&d===3){
       work='Recovery: 15 min easy walk and mobility.';
       core='Breathing + dead bug 2x6/side. Rest 45 sec.';
@@ -95,8 +96,8 @@ function programWeek(week,trackTier,strengthTier,eventGroup,context={}){
       slot=null;
       core='No loading. Breathing only.';
       work=red?'Hold training and competition pending review.':meets.includes(d)?'Competition rounds. Re-warm, refuel and recover between rounds.':
-        d===first-1&&d!==3?'Primer: 2x20m relaxed starts. Rest: 3 min.':
-        d>last?'Post-meet rest.':'Rest and mobility only.';
+        d===first-1&&d!==3&&!yellow&&!(context.postMeet&&d<=2)?'Primer: 2x20m relaxed starts. Rest: 3 min.':
+        context.postMeet&&d<=2||d>last?'Post-meet rest.':'Rest and mobility only.';
     }
     if(slot){
       const base=days[slot-1][3];

@@ -72,18 +72,18 @@ module.exports=async function handler(req,res){
     const elite=require('../lib/elite41-context');
     const context=await elite.contextFor(c,authority,week,plan,performanceIntelligence.status,req.headers["x-mw-time-zone"]);
     let {track,strength}=await elite.run(c,()=>programWeek(sourceWeek,trackTier,strengthTier,eventGroup,context));
-    let adaptiveAdjustment=null,adaptiveAdjustmentStatus='none';
+    let adaptiveAdjustmentError=null,adaptiveAdjustment=null,adaptiveAdjustmentStatus='none';
     if(c.athlete&&c.token&&Number.isInteger(Number(authority.day))){
       try{
         const query=new URLSearchParams({select:'id,program_week,program_day,session_kind,approved_prescription,review_status,reviewed_at',athlete_id:`eq.${c.user.id}`,program_week:`eq.${week}`,program_day:`eq.${Number(authority.day)}`,review_status:'in.(approved,modified)',order:'reviewed_at.desc',limit:'5'});
         const response=await fetch(`${SUPABASE_URL}/rest/v1/mw_adaptive_workout_reviews?${query}`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${c.token}`,'Content-Type':'application/json'}});
         if(!response.ok)throw new Error(`Adaptive review lookup failed (${response.status})`);
         const reviews=await response.json();
-        for(const review of (Array.isArray(reviews)?reviews:[]).filter(r=>r.approved_prescription?.programVersion===PROGRAM_VERSION&&!context.meetDays.length&&context.readiness==="ready")){
+        for(const review of (Array.isArray(reviews)?reviews:[]).filter(r=>r.approved_prescription?.programVersion===PROGRAM_VERSION&&!context.meetDays.length&&!context.postMeet&&!context.nextMeet&&context.readiness==="ready")){
           const result=applyAdaptivePrescription(track,strength,review);
           if(result.applied){track=result.track;strength=result.strength;adaptiveAdjustment=result.applied;adaptiveAdjustmentStatus='applied';break}
         }
-      }catch(e){adaptiveAdjustmentStatus='unavailable';adaptiveAdjustmentError=e.message}
+      }catch(e){adaptiveAdjustmentStatus='unavailable';adaptiveAdjustmentError='Review unavailable'}
     }
     const developmentalLoad=developmentalLoadProfile({
       dateOfBirth:c.athlete?.date_of_birth,
