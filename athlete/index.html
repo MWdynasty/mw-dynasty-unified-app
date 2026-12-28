@@ -5311,6 +5311,14 @@ async function persistRepResults(){
  const p=parsePrescription(); if(!p.timed||!results.length)return;
  for(const row of results)await persistOneRep(row);
 }
+async function syncFinalizedRepCount(){
+ const p=parsePrescription(),aid=completionAthleteId();
+ if(!aid||!p.timed||!results.length)return;
+ const hit=results.filter(r=>r.pace_status==='on_pace').length;
+ const payload={athlete_id:aid,program_week:Number(practiceWeek),program_day:Number(practiceDay),workout_key:workoutKey(practiceWeek,practiceDay),completion_status:'completed',pace_check_status:hit===results.length?'all':hit===0?'none':'some',pace_reps_total:results.length,pace_reps_hit:hit,performance_checked_at:new Date().toISOString(),completed_at:new Date().toISOString(),season_plan_id:activeSeasonPlanId(),workout_cycle_id:activeWorkoutCycleId(),source_program_week:sourceWeekForSeasonWeek(practiceWeek)};
+ const r=await fetch(MW_SB_URL+'/rest/v1/workout_completions?on_conflict=athlete_id,workout_key',{method:'POST',headers:completionHeaders({'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(payload)});
+ if(!r.ok)throw new Error('Finalized rep count could not be synchronized.');
+}
 async function saveWorkout(){
  const btn=$p('mwPracticeSave'),p=parsePrescription(); if(!btn||savingRep||retryRep!==null||running||starting||workoutSaved)return;
  savingRep=true;updateRepResetButtons();btn.disabled=true;btn.textContent='SAVING…';
@@ -5334,6 +5342,7 @@ async function openPracticeFor(w,d){
  if(!session){alert('This MW track session is not available yet.');return}
  restTimer.setDuration(assignedRestSeconds(session));
  try{results=await loadExistingReps(practiceWeek,practiceDay)}catch{results=[]}
+ try{await syncFinalizedRepCount()}catch{}
  const p=parsePrescription();
  if(p.target&&results.length){
    let repaired=false;const target=Number(p.target);
