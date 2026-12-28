@@ -161,7 +161,9 @@
         content.textContent='Your saved progression will appear here when your athlete session is ready. Reopen Progression to try again.';return
       }
       if(lastRendered===null)content.textContent='Loading your saved performances…';
-      fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
+      var apiHeaders={apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'};
+      fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_repair_practice_rep_counts',{method:'POST',headers:apiHeaders,body:'{}',cache:'no-store'}).catch(function(){return null})
+        .then(function(){return fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:apiHeaders,body:'{}',cache:'no-store'})})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
         .then(function(result){
           if(version!==requestVersion)return;

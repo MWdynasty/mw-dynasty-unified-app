@@ -40,17 +40,16 @@ async function isCommittedRetry(rows,sessionId,coachId,token){
   const persistedColumns=Object.keys(rows[0]).filter(key=>!['source_program_week','distance_m'].includes(key));
   const saved=await rest(`coach_practice_timing_results?select=${persistedColumns.join(',')}&session_id=eq.${encodeURIComponent(sessionId)}&coach_user_id=eq.${encodeURIComponent(coachId)}&limit=201`,token);
   if(saved.length!==rows.length)return false;
-  const byRep=new Map(saved.map(row=>[row.athlete_id+':'+row.rep_number,row]));
-  if(byRep.size!==rows.length)return false;
   const same=(a,b)=>a==null?b==null:typeof a==='number'?b!=null&&Number(b)===a:a===b;
-  if(!rows.every(row=>{
-    const prior=byRep.get(row.athlete_id+':'+row.rep_number);
-    return prior&&persistedColumns.every(key=>same(row[key],prior[key]));
-  }))return false;
+  // Compare every row; a Map keyed by athlete+rep silently dropped valid rows.
+  const sortRows=(list)=>[...list].sort((a,b)=>String(a.athlete_id).localeCompare(String(b.athlete_id))||Number(a.rep_number)-Number(b.rep_number));
+  const expected=sortRows(rows),actual=sortRows(saved);
+  if(actual.length!==expected.length)return false;
+  if(!expected.every((row,index)=>persistedColumns.every(key=>same(row[key],actual[index][key]))))return false;
   const reps=await rest(`athlete_practice_rep_results?select=athlete_id,workout_key,rep_number,source_program_week,distance_m&coach_session_id=eq.${encodeURIComponent(sessionId)}&coach_user_id=eq.${encodeURIComponent(coachId)}&limit=201`,token);
-  const mirrored=new Map(reps.map(row=>[row.athlete_id+':'+row.rep_number,row]));
-  return mirrored.size===rows.length&&rows.every(row=>{
-    const prior=mirrored.get(row.athlete_id+':'+row.rep_number);
+  const mirrorActual=sortRows(reps);
+  return mirrorActual.length===expected.length&&expected.every((row,index)=>{
+    const prior=mirrorActual[index];
     return prior&&prior.workout_key===row.workout_key&&same(row.source_program_week,prior.source_program_week)&&same(row.distance_m,prior.distance_m);
   });
 }
@@ -174,6 +173,10 @@ module.exports=async(req,res)=>{
         p_session_id:sessionId,
         p_results:rows
       })});
+      const canonical=await rest(`athlete_practice_rep_results?select=athlete_id,rep_number,workout_key&coach_session_id=eq.${encodeURIComponent(sessionId)}&coach_user_id=eq.${encodeURIComponent(c.user.id)}&limit=201`,c.token);
+      const expectedByAthlete=[...athleteMeta.keys()].map(athleteId=>({athleteId,expected:rows.filter(row=>row.athlete_id===athleteId).length,actual:canonical.filter(row=>row.athlete_id===athleteId).length}));
+      const incomplete=expectedByAthlete.filter(x=>x.actual!==x.expected);
+      if(incomplete.length)return res.status(500).json({error:'Practice save did not finalize every rep in the shared athlete record.',code:'canonical_rep_count_mismatch',sessionId,athletes:incomplete});
       // Intelligence is enrichment, not part of the durability boundary. A failure here
       // must never make the coach think the already-committed practice failed to save.
       const intelligenceWarnings=[];
