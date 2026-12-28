@@ -2548,7 +2548,8 @@ async function loadPracticeProgress(){
   box.innerHTML='<div class="muted">Loading Practice Mode results…</div>';
   const r=await fetch(MW_SB_URL+'/rest/v1/athlete_practice_rep_results?athlete_id=eq.'+encodeURIComponent(aid)+'&select=athlete_id,workout_key,program_week,program_day,rep_number,distance_m,time_seconds,target_seconds,pace_status,mw_intent,mw_interpretation,recorded_at,season_plan_id,workout_cycle_id,source_program_week,entry_source,timing_source,result_status,coach_session_id&order=recorded_at.desc&limit=200',{headers:completionHeaders({'Accept':'application/json'}),cache:'no-store'});
   const rows=await r.json().catch(()=>[]);if(!r.ok)throw new Error(rows?.message||'Could not load Practice Mode results.');
-  const list=Array.isArray(rows)?rows:[],current=list.filter(row=>MWWorkoutIdentity.matches(row,workoutIdentity(Number(row.program_week),Number(row.program_day))));
+  const list=Array.isArray(rows)?rows:[],receiptCache=typeof mwWorkoutStatusCache==='undefined'?{}:mwWorkoutStatusCache,hasReceipts=Object.keys(receiptCache||{}).length>0;
+  const current=list.filter(row=>MWWorkoutIdentity.matches(row,workoutIdentity(Number(row.program_week),Number(row.program_day)))&&(!hasReceipts||receiptCache[String(Number(row.program_week))]?.['s'+Number(row.program_day)]?.completion_status==='completed'));
   mwPracticeHistoryCache=list.filter(row=>!current.includes(row));
   mwPracticeProgressCache=await mwPracticeNormalizeProgressTargets(current);
   renderPracticeProgress();
@@ -2644,11 +2645,14 @@ function renderPracticeProgress(){
 }
 function rowsToCompletion(rows){
   const out={};mwPaceCheckCache={};mwWorkoutStatusCache={};
-  for(const r of (Array.isArray(rows)?rows:[])){
+ const ordered=[...(Array.isArray(rows)?rows:[])].sort((a,b)=>String(a.completed_at||a.last_activity_at||a.scheduled_date||'').localeCompare(String(b.completed_at||b.last_activity_at||b.scheduled_date||'')));
+ for(const r of ordered){
     const w=String(Number(r.program_week||0)),d=Number(r.program_day||0);
     if(Number(w)<1||Number(w)>41||d<1||d>7||!MWWorkoutIdentity.matches(r,workoutIdentity(Number(w),d)))continue;
     const prior=mwWorkoutStatusCache[w]?.['s'+d];
-    if(prior&&(prior.completion_status==='completed'&&r.completion_status!=='completed'||prior.completion_status===r.completion_status&&prior.workout_key===workoutKey(Number(w),d)))continue;
+    // Keep the newest authoritative receipt. Do not drop a valid rep/session
+    // merely because an older row shares the same workout key.
+    if(prior&&String(prior.completed_at||prior.last_activity_at||'')>String(r.completed_at||r.last_activity_at||''))continue;
     mwWorkoutStatusCache[w]=mwWorkoutStatusCache[w]||{};
     mwWorkoutStatusCache[w]['s'+d]={...r};
     if(r.completion_status!=='completed')continue;
@@ -2663,7 +2667,7 @@ async function loadWorkoutCompletions(){
   // Read the athlete's own saved completions across coach and personal plan contexts.
   // The identity filter below still protects the active program; this extra count keeps
   // the home "sessions this week" display aligned with a coach-saved practice.
-  const r=await fetch(MW_SB_URL+'/rest/v1/workout_completions?athlete_id=eq.'+encodeURIComponent(aid)+'&select=athlete_id,program_week,program_day,workout_key,completion_status,session_rpe,pace_check_status,pace_reps_total,pace_reps_hit,performance_checked_at,completed_at,scheduled_date,started_at,last_activity_at,completed_late,season_plan_id,workout_cycle_id,source_program_week',{headers:completionHeaders({'Accept':'application/json'}),cache:'no-store'});
+  const r=await fetch(MW_SB_URL+'/rest/v1/workout_completions?athlete_id=eq.'+encodeURIComponent(aid)+'&select=athlete_id,program_week,program_day,workout_key,completion_status,session_rpe,pace_check_status,pace_reps_total,pace_reps_hit,rep_total,reps_on_target,performance_checked_at,completed_at,scheduled_date,started_at,last_activity_at,completed_late,season_plan_id,workout_cycle_id,source_program_week',{headers:completionHeaders({'Accept':'application/json'}),cache:'no-store'});
   const rows=await r.json().catch(()=>[]);if(!r.ok)throw new Error(rows?.message||'Could not load workout completion history.');
   mwSharedCurrentWeekCompleted=sharedCurrentCalendarWeekCount(rows);
   mwCompletionCache=rowsToCompletion(rows);mwCompletionLoaded=true;
@@ -2790,7 +2794,8 @@ async function renderCompletion(){
     details.innerHTML=`<div class="strengthPhase">${session.title||('TRACK SESSION '+sessionNumber)}</div><h2 style="margin:6px 0 12px">${session.focus||'Today’s track session'}</h2><div class="coachNoteBox"><div class="workoutDetailRow"><b>WORK</b>${workoutBullets(prescribed)}</div><details class="trainAccordion workoutExtraDetails"><summary>WARM-UP, WICKETS &amp; RECOVERY</summary><div class="workoutDetailRow"><b>WARM-UP</b>${workoutBullets(session.warmup||'Competition Warm-Up')}</div><div class="workoutDetailRow"><b>WICKETS</b>${workoutBullets(wicketLine||'Daily MW wicket progression','dots')}</div><div class="workoutDetailRow"><b>RECOVERY</b>${workoutBullets(session.recovery||'Full quality recovery')}</div></details></div>${details.dataset.mwMissedNotice||''}`;
   }
   const pc=pace['s'+sessionNumber],state=workoutStatus(w,sessionNumber),status=String(state?.completion_status||'scheduled'),isDone=!!wc['s'+sessionNumber]||status==='completed',row=document.createElement('div');row.className='checkRow'+(isDone?' done':'');
-  const paceNote=pc?.total?` · ${pc.hit}/${pc.total} on pace`:'';
+  const canonicalTotal=Number(state?.rep_total||state?.pace_reps_total||pc?.total||0),canonicalHit=Number(state?.reps_on_target??state?.pace_reps_hit??pc?.hit??0);
+  const paceNote=canonicalTotal?` · ${canonicalHit}/${canonicalTotal} on pace`:'';
   const statusLabel=isDone?(state?.completed_late?'COMPLETED · LATE ENTRY':'COMPLETED'):status==='in_progress'?'IN PROGRESS':status==='incomplete'?'INCOMPLETE · REPS SAVED':status==='absent'?'ABSENT':'SCHEDULED';
   const actionLabel=isDone?'✓ DONE':status==='in_progress'?'CONTINUE':status==='incomplete'?'FINISH LOGGING':'DONE';
   row.innerHTML=`<span><b>${session.title||('Track Session '+sessionNumber)}</b><br><small class="muted">${statusLabel}${paceNote}</small></span><span class="completionActions"><button data-session="${sessionNumber}">${actionLabel}</button></span>`;
@@ -5109,9 +5114,17 @@ function renderLog(){
 async function loadExistingReps(w,d){
  const aid=completionAthleteId();if(!aid)return[];
  const identity=workoutIdentity(w,d),keys=MWWorkoutIdentity.readKeys(identity);
- const r=await fetch(MW_SB_URL+'/rest/v1/athlete_practice_rep_results?athlete_id=eq.'+encodeURIComponent(aid)+'&workout_key=in.'+encodeURIComponent('('+keys.join(',')+')')+'&select=athlete_id,workout_key,season_plan_id,workout_cycle_id,program_week,program_day,rep_number,distance_m,time_seconds,target_seconds,pace_status,mw_intent,mw_interpretation,recorded_at&order=rep_number.asc',{headers:completionHeaders({'Accept':'application/json'}),cache:'no-store'});
- const rows=await r.json().catch(()=>[]);if(!r.ok)throw new Error(rows?.message||'Saved rep data could not be loaded.');
- return MWWorkoutIdentity.preferRows(Array.isArray(rows)?rows:[],identity).map(x=>({...x,rep_number:Number(x.rep_number),time_seconds:Number(x.time_seconds),target_seconds:x.target_seconds==null?null:Number(x.target_seconds)}));
+ // Read the canonical key first. Only fall back to legacy keys when no
+ // canonical rows exist; do not de-duplicate by rep_number, because that can
+ // discard a valid rep from a finalized session.
+ const select='athlete_id,workout_key,season_plan_id,workout_cycle_id,program_week,program_day,rep_number,distance_m,time_seconds,target_seconds,pace_status,mw_intent,mw_interpretation,recorded_at,result_status';
+ let rows=[];
+ for(const key of keys){
+   const r=await fetch(MW_SB_URL+'/rest/v1/athlete_practice_rep_results?athlete_id=eq.'+encodeURIComponent(aid)+'&workout_key=eq.'+encodeURIComponent(key)+'&select='+select+'&order=rep_number.asc,recorded_at.asc',{headers:completionHeaders({'Accept':'application/json'}),cache:'no-store'});
+   const out=await r.json().catch(()=>[]);if(!r.ok)throw new Error(out?.message||'Saved rep data could not be loaded.');
+   if(Array.isArray(out)&&out.length){rows=out;break}
+ }
+ return rows.map(x=>({...x,rep_number:Number(x.rep_number),time_seconds:Number(x.time_seconds),target_seconds:x.target_seconds==null?null:Number(x.target_seconds)}));
 }
 async function persistOneRep(row){
  const p=parsePrescription(),aid=completionAthleteId();if(!aid)throw new Error('Athlete profile not found.');
@@ -5205,18 +5218,37 @@ async function persistRepResults(){
  const p=parsePrescription(); if(!p.timed||!results.length)return;
  for(const row of results)await persistOneRep(row);
 }
+async function finalizeSharedPracticeSession(finalize=true){
+ const aid=completionAthleteId(),p=parsePrescription();if(!aid||!p.timed)return null;
+ const payload={p_athlete_id:aid,p_workout_key:workoutKey(practiceWeek,practiceDay),p_program_week:Number(practiceWeek),p_program_day:Number(practiceDay),p_season_plan_id:activeSeasonPlanId(),p_workout_cycle_id:activeWorkoutCycleId(),p_source_program_week:sourceWeekForSeasonWeek(practiceWeek),p_expected_total:Number(p.reps)||null,p_finalize:Boolean(finalize),p_reps:results.map(row=>({rep_number:Number(row.rep_number),distance_m:p.dist==null?null:Number(p.dist),time_seconds:Number(row.time_seconds),target_seconds:row.target_seconds==null?null:Number(row.target_seconds),pace_status:row.pace_status,mw_intent:row.mw_intent||null,mw_interpretation:row.mw_interpretation||null,recorded_at:row.recorded_at||new Date().toISOString(),result_status:row.result_status||'finished'}))};
+ const r=await fetch(MW_SB_URL+'/rest/v1/rpc/mw_finalize_athlete_practice_session',{method:'POST',headers:completionHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload),cache:'no-store'});
+ const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out?.message||out?.hint||'Practice session could not be finalized.');
+ return Array.isArray(out)?out[0]:out;
+}
 async function saveWorkout(){
  const btn=$p('mwPracticeSave'),p=parsePrescription(); if(!btn||savingRep||retryRep!==null||running||starting||workoutSaved)return;
  savingRep=true;updateRepResetButtons();btn.disabled=true;btn.textContent='SAVING…';
  try{
    if(!practiceStarted){await ensureStarted()}
-   await persistRepResults();
-   const hit=p.target?results.filter(r=>r.pace_status==='on_pace').length:null;
-   await markWorkoutComplete(practiceWeek,practiceDay,btn,p.target?{status:hit===p.reps?'all':hit===0?'none':'some',hit,total:p.reps}:{status:'not_applicable',hit:null,total:null});
+   const finalized=await finalizeSharedPracticeSession(true);
+   const hit=p.target?Number(finalized?.reps_on_target??results.filter(r=>r.pace_status==='on_pace').length):null;
+   const total=Number(finalized?.rep_total??results.length);
+   // The RPC writes reps and the finalized completion in one transaction. Keep
+   // the local status/cache aligned with that same receipt for every screen.
+   if(typeof mwWorkoutStatusCache!=='undefined'){
+     mwWorkoutStatusCache[String(practiceWeek)]=mwWorkoutStatusCache[String(practiceWeek)]||{};
+     mwWorkoutStatusCache[String(practiceWeek)]['s'+practiceDay]={...(mwWorkoutStatusCache[String(practiceWeek)]['s'+practiceDay]||{}),completion_status:finalized?.status||'completed',rep_total:total,reps_on_target:hit,pace_reps_total:total,pace_reps_hit:hit,workout_key:workoutKey(practiceWeek,practiceDay)};
+   }
+   if(typeof mwCompletionCache!=='undefined'){mwCompletionCache[String(practiceWeek)]=mwCompletionCache[String(practiceWeek)]||{};mwCompletionCache[String(practiceWeek)]['s'+practiceDay]=true;}
+   const finalizedRows=results.map(r=>({...r,workout_key:workoutKey(practiceWeek,practiceDay),program_week:practiceWeek,program_day:practiceDay,recorded_at:r.recorded_at||new Date().toISOString()}));
+   if(Array.isArray(mwPracticeProgressCache)){mwPracticeProgressCache.length=0;finalizedRows.forEach(r=>mwPracticeProgressCache.push(r));}else mwPracticeProgressCache=finalizedRows;
+   if(typeof window!=='undefined')window.mwPracticeProgressCache=mwPracticeProgressCache;
    workoutSaved=true;restTimer.setDisabled(true,'WORKOUT COMPLETE');
-   const box=$p('mwPracticeSummary');box.hidden=false;box.innerHTML='<b>✓ WORKOUT LOGGED</b><br>'+(p.timed?(results.length+' rep time'+(results.length===1?'':'s')+' saved'+(p.target?' · '+hit+'/'+p.reps+' on pace':'')):'Completion saved. No pace data was created for this session.');
+   const box=$p('mwPracticeSummary');box.hidden=false;box.innerHTML='<b>✓ WORKOUT LOGGED</b><br>'+(p.timed?(total+' rep time'+(total===1?'':'s')+' saved'+(p.target?' · '+hit+'/'+total+' on pace':'')):'Completion saved. No pace data was created for this session.');
    btn.textContent='✓ WORKOUT LOGGED';
-   mwPracticeProgressCache=results.map(r=>({...r,workout_key:workoutKey(practiceWeek,practiceDay),program_week:practiceWeek,program_day:practiceDay,recorded_at:new Date().toISOString()})).concat((mwPracticeProgressCache||[]).filter(r=>r.workout_key!==workoutKey(practiceWeek,practiceDay)));
+   const savedRows=results.map(r=>({...r,workout_key:workoutKey(practiceWeek,practiceDay),program_week:practiceWeek,program_day:practiceDay,recorded_at:new Date().toISOString()}));
+   if(Array.isArray(mwPracticeProgressCache)){mwPracticeProgressCache.length=0;savedRows.forEach(r=>mwPracticeProgressCache.push(r));}else mwPracticeProgressCache=savedRows;
+   if(typeof window!=='undefined')window.mwPracticeProgressCache=mwPracticeProgressCache;
    say('Workout logged');window.mwReloadAthleteNotifications?.();renderProgressUI();
  }catch(e){btn.disabled=false;btn.textContent='RETRY SAVE';$p('mwPracticeSummary').hidden=false;$p('mwPracticeSummary').textContent='Could not save: '+(e.message||'Please try again.')}finally{savingRep=false;updateRepResetButtons()}
 }
@@ -5229,6 +5261,9 @@ async function openPracticeFor(w,d){
  restTimer.setDuration(assignedRestSeconds(session));
  try{results=await loadExistingReps(practiceWeek,practiceDay)}catch{results=[]}
  const p=parsePrescription();
+ // Re-opened sessions repair stale completion totals from the canonical reps
+ // before the UI decides whether the workout is complete.
+ if(results.length){try{const repaired=await finalizeSharedPracticeSession(workoutSaved||results.length>=p.reps);if(repaired){const status=workoutStatus(practiceWeek,practiceDay)||{};mwWorkoutStatusCache[String(practiceWeek)]=mwWorkoutStatusCache[String(practiceWeek)]||{};mwWorkoutStatusCache[String(practiceWeek)]['s'+practiceDay]={...status,...repaired,completion_status:repaired.status||status.completion_status};workoutSaved=repaired.status==='completed'}}catch{}}
  if(p.target&&results.length){
    let repaired=false;const target=Number(p.target);
    const intentText=[session?.title,session?.focus,session?.prescribedWork,session?.work,session?.structure,session?.intensity,...(Array.isArray(session?.cues)?session.cues:[])].filter(Boolean).join(' ').toLowerCase();
