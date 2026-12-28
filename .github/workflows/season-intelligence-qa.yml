@@ -59,7 +59,7 @@ jobs:
           node --check server/lib/mw-developmental-load.js
           node --check server/lib/mw-authoritative-state.js
           node --check server/lib/mw-performance-intelligence.js
-          node --check server/lib/mw-sprint-system-v3.js
+          node --check server/lib/elite41.js
           node --check server/lib/mw-program-service.js
           node --check server/lib/mw-auth.js
           node --check server/api/season-plan.js

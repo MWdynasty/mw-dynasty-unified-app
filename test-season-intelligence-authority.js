@@ -87,7 +87,7 @@ assert(athleteHtml.includes("COACH REVIEW RECOMMENDED"),'Athlete Home must surfa
 const smartEntry=fs.readFileSync('server/api/smart-entry.js','utf8');
 assert(smartEntry.includes("rpc/mw_submit_smart_entry_v3"),'Smart Entry must use the season-authoritative v3 RPC');
 assert(!smartEntry.includes("seasonAware=calendar.mode==='season_plan'"),'Smart Entry must not reserve season-aware behavior only for season plans');
-assert(smartEntry.includes("'strength_speed'"),'Standard 41-week Strength & Speed phase must be represented in season-aware Smart Entry');
+assert(smartEntry.includes("['foundation','pre_competition','competition','peak']"),'Smart Entry must use the four Elite phases');
 
 const migration=fs.readFileSync('supabase/migrations/20260925_season_intelligence_authority_v2.sql','utf8');
 assert(migration.includes("p_season_phase not in ('foundation','strength_speed','pre_competition','competition','peak')"));

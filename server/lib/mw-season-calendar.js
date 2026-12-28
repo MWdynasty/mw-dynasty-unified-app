@@ -24,7 +24,7 @@ function standardStartForYear(year){
   const laborDay=addDays(sep1,offset);
   return addDays(laborDay,1);
 }
-function phaseFromWeek(w){w=Number(w)||1;if(w<=8)return 1;if(w<=16)return 2;if(w<=24)return 3;if(w<=33)return 4;return 5}
+function phaseFromWeek(w){return w<=10?1:w<=20?2:w<=32?3:4}
 function calendarPosition({mode='standard',customStart=null,now=new Date()}){
   const today=dateOnlyUTC(now);
   let start,status='active',nextStart=null;
@@ -84,7 +84,7 @@ async function effectiveCalendar(token,{now=new Date(),timeZone=null}={}){
       competitionLevel:seasonPlan.competition_level,
       competitionState:seasonPlan.competition_state||null,
       competitionPath:seasonPlan.competition_path,
-      mappingVersion:seasonPlan.mapping_version||'mw-season-map-v1'
+      mappingVersion:seasonPlan.mapping_version||'mw-elite41-map-r1'
     };
   }
 

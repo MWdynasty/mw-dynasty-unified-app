@@ -41,7 +41,7 @@ window.MW_SUPABASE_KEY=window.MW_SUPABASE_KEY||'sb_publishable_JWCLQzrdWA_ZmvbpV
 
 .entryHero{margin-top:14px;border:1px solid rgba(245,185,46,.45);border-radius:16px;padding:15px;background:linear-gradient(145deg,#091420,#05090e)}
 .entryHero h2{margin:0 0 6px;font-size:22px}.entryHero strong{color:var(--gold)}.entryHero p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-.phaseStrip{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:12px}.phasePill{padding:8px 4px;border:1px solid #2d3a46;border-radius:8px;text-align:center;font-size:9px;color:#8795a2;background:#050b11}.phasePill.active{border-color:var(--gold);color:var(--gold);background:#171107}.phasePill span{display:block;font-size:15px;font-weight:900;margin-bottom:2px}
+.phaseStrip{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:12px}.phasePill{padding:8px 4px;border:1px solid #2d3a46;border-radius:8px;text-align:center;font-size:9px;color:#8795a2;background:#050b11}.phasePill.active{border-color:var(--gold);color:var(--gold);background:#171107}.phasePill span{display:block;font-size:15px;font-weight:900;margin-bottom:2px}
 .assessment{margin-top:12px}.question{border:1px solid #283642;border-radius:13px;padding:12px;margin:9px 0;background:#06101a}.question label{display:block;font-weight:800;font-size:12px;margin-bottom:7px}.question select,.question input,.question textarea{width:100%;background:#02070c;border:1px solid #34424f;color:#fff;border-radius:9px;padding:11px;font-size:16px;box-sizing:border-box}.question textarea{resize:vertical;line-height:1.4}.seasonCalendarSummary{border:1px solid rgba(230,185,74,.28);background:linear-gradient(135deg,rgba(230,185,74,.08),rgba(20,43,68,.34));border-radius:11px;padding:12px;color:#dce9f3;font-size:13px;line-height:1.45}.seasonCalendarSummary b{display:block;color:#f0c86a;font-size:14px;margin-bottom:4px}.seasonCalendarSummary small{display:block;color:#93a7b7;margin-top:4px}
 .entryAction{width:100%;margin-top:10px;border:0;border-radius:11px;padding:13px;background:linear-gradient(#ffd65d,#d89412);color:#111;font-weight:950;font-size:13px}#assess{position:relative;z-index:12050;pointer-events:auto!important;touch-action:manipulation;-webkit-tap-highlight-color:rgba(255,214,93,.18);min-height:56px}.entryGhost{width:100%;margin-top:8px;border:1px solid #34424f;border-radius:11px;padding:11px;background:#06101a;color:#dbe5ee;font-weight:750}
 .result{display:none;margin-top:13px;border:1px solid var(--blue);border-radius:15px;background:linear-gradient(145deg,#071827,#040b12);padding:14px}.result.show{display:block}.resultTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.badge{display:inline-block;padding:5px 8px;border-radius:999px;background:#0a2a40;color:var(--blue2);font-size:9px;font-weight:850}.result h3{margin:8px 0 5px;font-size:20px}.result h3 em{font-style:normal;color:var(--gold)}.decisionGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0}.decisionBox{border:1px solid #2d3a46;border-radius:10px;padding:9px;background:#050c12}.decisionBox small{display:block;color:var(--muted);font-size:8px;letter-spacing:.08em}.decisionBox b{display:block;margin-top:3px;font-size:12px}.reason{font-size:11px;line-height:1.5;color:#ccd6df;border-top:1px solid #263641;padding-top:10px}.warning{margin-top:9px;border-left:3px solid var(--gold);padding:8px 10px;background:#151108;color:#e6d6aa;font-size:10px;line-height:1.45}
@@ -1662,7 +1662,7 @@ body.mw-auth-ready #mwEnteringLoader{display:none!important}
 
 <section class="view" id="entry">
 <div class="top"><div><div class="logo"><b>MW</b> ATHLETE EVALUATION</div><div class="sub">SEASON INTELLIGENCE • PERFORMANCE PLACEMENT</div></div><div class="online"><span class="dot">●</span> MW SYSTEM</div></div>
-<div class="entryHero"><h2>Train for the season you <strong>actually have</strong>.</h2><p>MW Season Intelligence uses your level, state, Indoor/Outdoor calendar, championship date, and Smart Entry readiness to build a condensed MW season from the 41-week master system. Track and strength stay synchronized to the same peak.</p><div class="phaseStrip" id="phaseStrip"><div class="phasePill" data-phase="1"><span>1</span>W1–8</div><div class="phasePill" data-phase="2"><span>2</span>W9–16</div><div class="phasePill" data-phase="3"><span>3</span>W17–24</div><div class="phasePill" data-phase="4"><span>4</span>W25–33</div><div class="phasePill" data-phase="5"><span>5</span>W34–41</div></div></div>
+<div class="entryHero"><h2>Train for the season you <strong>actually have</strong>.</h2><p>MW Season Intelligence uses your level, state, Indoor/Outdoor calendar, championship date, and Smart Entry readiness to build a condensed MW season from the 41-week master system. Track and strength stay synchronized to the same peak.</p><div class="phaseStrip" id="phaseStrip"><div class="phasePill" data-phase="1"><span>1</span>W1–10</div><div class="phasePill" data-phase="2"><span>2</span>W11–20</div><div class="phasePill" data-phase="3"><span>3</span>W21–32</div><div class="phasePill" data-phase="4"><span>4</span>W33–41</div></div></div>
 <div class="question" style="margin:16px 0;padding:16px;border:1px solid #a88945;border-radius:14px">
 <label for="mwPersonalStartDate" style="font-weight:800">PERSONAL PERFORMANCE · FULL 41 WEEKS</label>
 <p class="lockNote">Train for speed and strength without a required indoor or outdoor championship peak. Sprint and lifting follow one continuous 41-week progression.</p>
@@ -2999,7 +2999,7 @@ const MW={
 };
 const MW_STRENGTH={};
 const MW_PROGRAM_CACHE={};
-async function loadMWProgramWeek(w,forceRefresh=false){w=Math.max(1,Math.min(41,Number(w)||1));const cached=MW_PROGRAM_CACHE[w];if(cached&&!forceRefresh&&Date.now()-cached.__mwFetchedAt<60000)return cached;const tok=window.mwGetSessionToken?.()||'';if(!tok)return null;const r=await fetch('/api/program?week='+w,{headers:{Authorization:'Bearer '+tok,'X-MW-Time-Zone':(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{return'UTC'}})()},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'MW program is unavailable');d.__mwFetchedAt=Date.now();MW_PROGRAM_CACHE[w]=d;if(d.strength)MW_STRENGTH[w]=d.strength;return d}
+async function loadMWProgramWeek(w,forceRefresh=false){w=Math.max(1,Math.min(41,Number(w)||1));const tok=window.mwGetSessionToken?.()||'';if(!tok)return null;const r=await fetch('/api/program?week='+w,{headers:{Authorization:'Bearer '+tok,'X-MW-Time-Zone':(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{return'UTC'}})()},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'MW program is unavailable');d.__mwFetchedAt=Date.now();MW_PROGRAM_CACHE[w]=d;if(d.strength)MW_STRENGTH[w]=d.strength;return d}
 window.MW_REFRESH_PROGRAM_WEEK=async function(w){return loadMWProgramWeek(w,true)};
 const MW_WORDS=[
   {ref:'Galatians 6:9',theme:'Stay faithful in the work. Growth can be happening before you can see it.'},
@@ -3157,7 +3157,7 @@ function response(q){
  if(strengthQuestion(x) && !/(fatigue|tired|heavy legs|cooked|dead legs|pain|tight|sore)/i.test(x)) return strengthAnswer(q);
  switch(intentOf(x)){
  case 'entry':
-   { const ep=getProfile().entryAssessment; if(ep && /what phase|what week|where am i/i.test(x)){return `Your MW Smart Entry assignment is Phase ${ep.assignedPhase} — ${PHASES[ep.assignedPhase].name}, Week ${ep.assignedWeek}. Your track and strength programs are synchronized at that same MW week. The overall season is currently Phase ${ep.seasonPhase}, Week ${ep.seasonWeek}.`; } setTimeout(()=>openView('entry'),300); return "Absolutely. I’m opening MW Smart Entry. We’re not playing training roulette 😂. I’ll compare where the MW season is now with your actual readiness and place track + strength together."; }
+   { const ep=getProfile().entryAssessment; if(ep && /what phase|what week|where am i/i.test(x)){return `Your MW Smart Entry assignment is Phase ${ep.assignedPhase} — ${PHASES[ep.assignedPhase]?.name||"Reassess"}, Week ${ep.assignedWeek}. Your track and strength programs are synchronized at that same MW week. The overall season is currently Phase ${ep.seasonPhase}, Week ${ep.seasonWeek}.`; } setTimeout(()=>openView('entry'),300); return "Absolutely. I’m opening MW Smart Entry. We’re not playing training roulette 😂. I’ll compare where the MW season is now with your actual readiness and place track + strength together."; }
  case 'faith': {
    const w=wordForToday();
    if(/discouraged|hopeless|down|give up|not good enough|failure|failed/.test(x)) return `I hear you. A bad day, a slow race, or a rough stretch does not get to define your identity. Your worth is bigger than a stopwatch. Today I want you to sit with ${w.ref}: ${w.theme} We can also look at the training objectively, because feeling stuck and actually being stuck are not always the same thing. ✝️`;
@@ -3312,13 +3312,13 @@ $('#go').onclick=()=>send();$('#q').onkeydown=e=>{if(e.key==='Enter')send()};$$(
 renderWord(); initStrength(); if($('#encourageMe'))$('#encourageMe').onclick=()=>send('Coach, encourage me today. I need some faith-based encouragement.'); if($('#faithTalk'))$('#faithTalk').onclick=()=>{ $('#q').focus(); $('#q').placeholder='Ask Coach Mus about faith, Scripture, prayer, purpose…'; };
 
 const PHASES={
-  1:{name:'Foundation',start:1,end:8},
-  2:{name:'Strength & Speed Development',start:9,end:16},
-  3:{name:'Power / Pre-Competition',start:17,end:24},
-  4:{name:'Competition',start:25,end:33},
-  5:{name:'Peak / Championship',start:34,end:41}
+  1:{name:'Foundation + Capacity',start:1,end:10},
+  2:{name:'Specific Speed + Endurance',start:11,end:20},
+  3:{name:'Competition Development',start:21,end:32},
+  4:{name:'Peak + Championship',start:33,end:41}
+
 };
-function phaseFromWeek(w){w=Math.max(1,Math.min(41,Number(w)||1));if(w<=8)return 1;if(w<=16)return 2;if(w<=24)return 3;if(w<=33)return 4;return 5}
+function phaseFromWeek(w){return w<=10?1:w<=20?2:w<=32?3:4}
 const MW_US_STATES=[['AL','Alabama'],['AK','Alaska'],['AZ','Arizona'],['AR','Arkansas'],['CA','California'],['CO','Colorado'],['CT','Connecticut'],['DE','Delaware'],['DC','District of Columbia'],['FL','Florida'],['GA','Georgia'],['HI','Hawaii'],['ID','Idaho'],['IL','Illinois'],['IN','Indiana'],['IA','Iowa'],['KS','Kansas'],['KY','Kentucky'],['LA','Louisiana'],['ME','Maine'],['MD','Maryland'],['MA','Massachusetts'],['MI','Michigan'],['MN','Minnesota'],['MS','Mississippi'],['MO','Missouri'],['MT','Montana'],['NE','Nebraska'],['NV','Nevada'],['NH','New Hampshire'],['NJ','New Jersey'],['NM','New Mexico'],['NY','New York'],['NC','North Carolina'],['ND','North Dakota'],['OH','Ohio'],['OK','Oklahoma'],['OR','Oregon'],['PA','Pennsylvania'],['RI','Rhode Island'],['SC','South Carolina'],['SD','South Dakota'],['TN','Tennessee'],['TX','Texas'],['UT','Utah'],['VT','Vermont'],['VA','Virginia'],['WA','Washington'],['WV','West Virginia'],['WI','Wisconsin'],['WY','Wyoming']];
 window.mwManualSeasonDates=false;
 let mwSeasonPreviewTimer=null;
@@ -3509,7 +3509,7 @@ async function saveSeasonDatesOnly(){
 function renderSeasonPhaseStrip(c){
   const strip=$('#phaseStrip');if(!strip)return;
   if(c?.mode==='season_plan'){
-    strip.innerHTML='<div class="phasePill" data-phase="1"><span>1</span>FOUNDATION</div><div class="phasePill" data-phase="3"><span>2</span>PRE-COMP</div><div class="phasePill" data-phase="4"><span>3</span>COMPETE</div><div class="phasePill" data-phase="5"><span>4</span>PEAK</div>';
+    strip.innerHTML='<div class="phasePill" data-phase="1"><span>1</span>FOUNDATION</div><div class="phasePill" data-phase="2"><span>2</span>PRE-COMP</div><div class="phasePill" data-phase="3"><span>3</span>COMPETE</div><div class="phasePill" data-phase="4"><span>4</span>PEAK</div>';
   }
 }
 function mwCalendarDate(iso){if(!iso)return '—';try{return new Date(iso+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}catch{return iso}}
@@ -3590,9 +3590,9 @@ function readinessPhase(){
   if(trainingAge===0) return {phase:1,confidence:'HIGH',why:'A newer sprinter needs the MW Foundation gate before later-season speed, power, or competition demands.'};
   if(continuity===0 || speed===0) return {phase:1,confidence:'HIGH',why:'Recent sprint continuity or true high-speed exposure is too low for a direct late-season jump.'};
   if(continuity<=1) return {phase:1,confidence:'HIGH',why:'Training has been inconsistent, so MW rebuilds the foundation before higher sprint demands.'};
-  if(continuity===2 && speed===2) return {phase:2,confidence:'HIGH',why:'You have consistent training and recent speed exposure, supporting Strength & Speed Development, but not enough evidence yet for race-specific loading.'};
-  if(continuity>=2 && speed>=3 && lift>=1 && race===0) return {phase:3,confidence:'MODERATE',why:'Consistent training, repeated recent high-speed exposure and current lifting support Power / Pre-Competition readiness.'};
-  if(continuity>=3 && speed>=3 && race===1 && lift>=1 && trainingAge>=1) return {phase:4,confidence:'HIGH',why:'Consistent training, repeated high-speed exposure, current lifting and recent competition support Competition-phase readiness.'};
+  if(continuity===2 && speed===2) return {phase:2,confidence:'HIGH',why:'You have consistent training and recent speed exposure, supporting Specific Speed & Endurance, but not enough evidence yet for race-specific loading.'};
+  if(continuity>=2 && speed>=3 && lift>=1 && race===0) return {phase:2,confidence:'MODERATE',why:'Consistent training, repeated recent high-speed exposure and current lifting support Power / Pre-Competition readiness.'};
+  if(continuity>=3 && speed>=3 && race===1 && lift>=1 && trainingAge>=1) return {phase:3,confidence:'HIGH',why:'Consistent training, repeated high-speed exposure, current lifting and recent competition support Competition-phase readiness.'};
   return {phase:2,confidence:'MODERATE',why:'Your recent work supports development, but there is not enough evidence to place you directly into race-specific competition work.'};
 }
 function entryPlacement(seasonWeek, readyPhase){
@@ -3600,8 +3600,8 @@ function entryPlacement(seasonWeek, readyPhase){
   if(readyPhase>=seasonPhase && seasonPhase<=4){
     return {assignedPhase:seasonPhase,assignedWeek:seasonWeek,status:'DIRECT CURRENT-PHASE ENTRY',detail:`You meet the readiness gate for the current MW phase. Track + strength begin together at Week ${seasonWeek}.`,nextCheck:PHASES[seasonPhase].end};
   }
-  if(seasonPhase===5 && readyPhase>=4){
-    return {assignedPhase:4,assignedWeek:25,status:'CHAMPIONSHIP ENTRY — COACH REVIEW',detail:'A new athlete is not auto-dropped into Peak / Championship. Enter through the Competition gate and require Coach Mus verification before Phase 5.',nextCheck:33,review:true};
+  if(seasonPhase===4 && readyPhase>=3){
+    return {assignedPhase:3,assignedWeek:21,status:'CHAMPIONSHIP ENTRY — COACH REVIEW',detail:'A new athlete is not auto-dropped into Peak / Championship. Enter through the Competition gate and require Coach Mus verification before Phase 4.',nextCheck:32,review:true};
   }
   const assignedPhase=Math.min(readyPhase,seasonPhase);
   return {assignedPhase,assignedWeek:PHASES[assignedPhase].start,status:'PHASE GATE ENTRY',detail:`The season is ahead of your verified readiness. Start at the official Phase ${assignedPhase} gateway instead of skipping into a later MW week.`,nextCheck:PHASES[assignedPhase].end};
@@ -3610,7 +3610,7 @@ function renderEntryStatus(){
   const p=getProfile(), ep=p.entryAssessment, box=$('#entryStatus'); if(!box)return;
   if(!ep){box.classList.remove('show'); box.innerHTML=''; return;}
   box.classList.add('show');
-  box.innerHTML=`<small>⚡ MW SMART ENTRY ACTIVE</small><b>Phase ${ep.assignedPhase} • Week ${ep.assignedWeek} — ${PHASES[ep.assignedPhase].name}</b><span class="syncTag">TRACK + STRENGTH SYNCHRONIZED</span><span>Season calendar: Phase ${ep.seasonPhase} • Week ${ep.seasonWeek}. Next MW gate/checkpoint: after Week ${ep.nextCheckpoint}.</span>`;
+  box.innerHTML=`<small>⚡ MW SMART ENTRY ACTIVE</small><b>Phase ${ep.assignedPhase} • Week ${ep.assignedWeek} — ${PHASES[ep.assignedPhase]?.name||"Reassess"}</b><span class="syncTag">TRACK + STRENGTH SYNCHRONIZED</span><span>Season calendar: Phase ${ep.seasonPhase} • Week ${ep.seasonWeek}. Next MW gate/checkpoint: after Week ${ep.nextCheckpoint}.</span>`;
 }
 function mwEntryDobValue(){
   const dateEl=$('#entryDob'),monthEl=$('#entryDobMonth'),dayEl=$('#entryDobDay'),yearEl=$('#entryDobYear');

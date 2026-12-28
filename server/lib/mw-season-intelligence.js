@@ -1,10 +1,10 @@
 const {SUPABASE_URL,SUPABASE_KEY}=require('./mw-auth');
 
 const MASTER_PHASE_SPANS={
-  foundation:{start:1,end:12,label:'Foundation'},
-  pre_competition:{start:13,end:30,label:'Pre-Competition'},
-  competition:{start:31,end:35,label:'Competition'},
-  peak:{start:36,end:41,label:'Peak / Championship'}
+  foundation:{start:1,end:10,label:'Foundation + Capacity'},
+  pre_competition:{start:11,end:20,label:'Specific Speed + Endurance'},
+  competition:{start:21,end:32,label:'Competition Development'},
+  peak:{start:33,end:41,label:'Peak + Championship'}
 };
 
 const FALLBACK_TEMPLATES={
@@ -94,7 +94,7 @@ function estimatePlanningDates({group,seasonType,seasonYear,targetWeeks}={}){
 }
 function exactNormalAllocation(total){
   const m={
-    4:[1,1,1,1],5:[1,1,2,1],6:[1,2,2,1],7:[2,2,2,1],8:[2,2,3,1],
+    41:[10,10,12,9],4:[1,1,1,1],5:[1,1,2,1],6:[1,2,2,1],7:[2,2,2,1],8:[2,2,3,1],
     9:[2,2,4,1],10:[3,2,4,1],11:[3,3,4,1],12:[3,3,4,2],
     13:[3,3,5,2],14:[4,3,5,2],15:[4,4,5,2],16:[4,4,6,2],
     18:[4,5,7,2],20:[5,5,8,2],24:[6,6,9,3]
@@ -114,7 +114,7 @@ function ratioAllocation(total,ratios){
 function phaseAllocation(totalWeeks,{continuation=false}={}){
   const total=clamp(Math.trunc(totalWeeks),4,41);
   let counts;
-  if(!continuation)counts=exactNormalAllocation(total)||ratioAllocation(total,[.25,.25,.35,.15]);
+  if(total===41||!continuation)counts=exactNormalAllocation(total)||ratioAllocation(total,[.25,.25,.35,.15]);
   else counts=ratioAllocation(total,[.10,.30,.40,.20]);
   const keys=['foundation','pre_competition','competition','peak'];
   let cursor=1;const out={};
@@ -134,7 +134,7 @@ function sourceWeekMap(phasePlan,{continuation=false}={}){
   const out={};
   for(const key of ['foundation','pre_competition','competition','peak']){
     const p=phasePlan[key];if(!p)continue;
-    const src=sourceWeeksForPhase(key,p.count,{continuation});
+    const src=sourceWeeksForPhase(key,p.count,{continuation:continuation&&phasePlan.peak.end!==41});
     for(let i=0;i<p.count;i++){
       const seasonWeek=p.start+i;
       out[String(seasonWeek)]={sourceWeek:src[i],phase:key,phaseLabel:p.label};
@@ -149,7 +149,7 @@ function phaseAtWeek(phasePlan,week){
   }
   return 'foundation';
 }
-function uiPhaseForCode(code){return code==='foundation'?1:code==='pre_competition'?3:code==='competition'?4:5}
+function uiPhaseForCode(code){return ['foundation','pre_competition','competition','peak'].indexOf(code)+1||1}
 function positionForPlan(plan,now=new Date()){
   if(!plan)return null;
   const start=dateOnly(plan.season_start_date),peak=dateOnly(plan.primary_peak_date),today=dateOnly(now);
@@ -210,7 +210,7 @@ function derivePlan({seasonType,competitionLevel,competitionState,competitionPat
     needsDates:false,seasonYear:Number(seasonYear||peak.getUTCFullYear()),seasonType,competitionLevel:level,levelGroup:group,
     competitionState:state||null,competitionPath:path,calendarSource,seasonStartDate:iso(start),firstMeetDate:iso(firstMeet),
     primaryPeakDate:iso(peak),secondaryPeakDate:iso(userSecondary),seasonLengthWeeks:length,phasePlan,sourceWeekMap:weekMap,
-    mappingVersion:'mw-season-map-v1',continuation,registry:registry||null
+    mappingVersion:'mw-elite41-map-r1',continuation,registry:registry||null
   };
 }
 
@@ -220,10 +220,10 @@ function buildPersonalPerformancePlan({startDate}={}){
   const start=dateOnly(startDate);
   if(!start||iso(start)!==String(startDate||'').slice(0,10))throw Object.assign(new Error('A valid training start date is required.'),{status:400});
   const spans=[
-    ['foundation',1,12,'Foundation'],
-    ['pre_competition',13,24,'Development'],
-    ['competition',25,37,'Performance'],
-    ['peak',38,41,'Performance Consolidation']
+    ['foundation',1,10,'Foundation + Capacity'],
+    ['pre_competition',11,20,'Specific Speed + Endurance'],
+    ['competition',21,32,'Competition Development'],
+    ['peak',33,41,'Peak + Championship']
   ];
   const phasePlan={};
   const weekMap={};

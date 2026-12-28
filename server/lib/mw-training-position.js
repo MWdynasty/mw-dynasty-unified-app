@@ -13,7 +13,7 @@ function isoDay(date){
 }
 function phaseFromWeek(week){
   const w=Math.max(1,Math.min(41,Number(week)||1));
-  return w<=8?1:w<=16?2:w<=24?3:w<=33?4:5;
+  return w<=10?1:w<=20?2:w<=32?3:4;
 }
 function programPosition(state={},plan=null,localDate=new Date()){
   const today=dateOnly(localDate)||dateOnly(new Date());

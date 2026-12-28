@@ -1,11 +1,10 @@
 const {requireConsent}=require('../lib/mw-ai-consent');
 const {getAthleteContext,SUPABASE_URL,SUPABASE_KEY,rpc}=require('../lib/mw-auth');
-const {PROGRAM,compactTrack,compactStrength,normalizeTier,normalizeEventGroup,PROGRAM_VERSION}=require('../lib/mw-program-service');
+const {programWeek,normalizeTier,normalizeEventGroup,PROGRAM_VERSION}=require('../lib/mw-program-service');
 const SUPPORTING_KNOWLEDGE=require('../knowledge/coach-mw-book-knowledge.json');
 const {resolveAuthoritativeState}=require('../lib/mw-authoritative-state');
 const {loadPerformanceContext,evaluatePerformance}=require('../lib/mw-performance-intelligence');
 const {replyInstructions,incompleteResponse}=require('../lib/mw-coach-reply-policy');
-const STRENGTH=PROGRAM.STRENGTH;
 const APPROVED_WARMUPS={
   competition:{
     title:'Competition Warm-Up',
@@ -41,10 +40,6 @@ function prText(prs){return (prs||[]).map(x=>`${x.event}: ${x.time_seconds}s${x.
 function clampWeek(n){const x=Number(n);return Number.isFinite(x)?Math.max(1,Math.min(41,Math.trunc(x))):null}
 function clampDay(n){const x=Number(n);return Number.isFinite(x)?Math.max(1,Math.min(7,Math.trunc(x))):null}
 function requestedState(messages,officialWeek,officialDay){const lastUser=[...messages].reverse().find(m=>m?.role!=='assistant');const text=String(lastUser?.content||'');const wm=text.match(/\bweek\s*#?\s*(\d{1,2})\b/i);const dm=text.match(/\bday\s*#?\s*([1-7])\b/i);return {text,week:clampWeek(wm?.[1])||officialWeek,day:clampDay(dm?.[1])||officialDay,explicitlyRequestedWeek:!!wm,explicitlyRequestedDay:!!dm}}
-function getStrengthWeek(week){return STRENGTH?.[String(week)]||null}
-function compactTrackWeek(week,tier,eventGroup){return compactTrack(week,tier,eventGroup)}
-function getTrackSession(week,day,tier,eventGroup){const w=compactTrackWeek(week,tier,eventGroup);return w?.sessions?.find(s=>Number(s.day)===Number(day))||null}
-function compactStrengthWeek(week,tier){return compactStrength(week,tier)}
 
 async function restRows(path,token){
   const r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${token}`,'Content-Type':'application/json'}});
@@ -106,18 +101,22 @@ ${sharedSafety()}`;
       const authority=await resolveAuthoritativeState(c,{timeZone:clientTimeZone});
       const officialWeek=clampWeek(authority.week)||1,officialDay=clampDay(authority.day)||1,officialSourceWeek=clampWeek(authority.sourceWeek)||officialWeek;
       const trackTier=normalizeTier(ps.track_tier||c.athlete?.experience_level),strengthTier=normalizeTier(ps.strength_tier||c.athlete?.experience_level);
-      const athleteEvents=[...(Array.isArray(c.athlete?.selected_events)?c.athlete.selected_events:[]),c.athlete?.primary_event,c.athlete?.secondary_event].filter(Boolean);
-      const eventGroup=normalizeEventGroup(athleteEvents),eventLabel=eventGroup==='400'?'400m':'100m / 200m';
+      const athleteEvents=[c.athlete?.primary_event,...(Array.isArray(c.athlete?.selected_events)?c.athlete.selected_events:[]),c.athlete?.primary_event,c.athlete?.secondary_event].filter(Boolean);
+      const eventGroup=normalizeEventGroup(athleteEvents),eventLabel=eventGroup==='100_200'?'100m / 200m':eventGroup+'m';
       const asked=requestedState(messages,officialWeek,officialDay);
-      const officialTrackWeek=compactTrackWeek(officialSourceWeek,trackTier,eventGroup),officialSession=getTrackSession(officialSourceWeek,officialDay,trackTier,eventGroup),officialStrengthWeek=compactStrengthWeek(officialSourceWeek,strengthTier);
-      const futureLocked=asked.week>officialWeek,browseWeek=futureLocked?officialWeek:asked.week;
-      const requestedSourceWeek=browseWeek===officialWeek?officialSourceWeek:browseWeek;
-      const requestedTrackWeek=browseWeek!==officialWeek?compactTrackWeek(requestedSourceWeek,trackTier,eventGroup):null;
-      const requestedSession=(browseWeek!==officialWeek||asked.day!==officialDay)?getTrackSession(requestedSourceWeek,asked.day,trackTier,eventGroup):null;
-      const requestedStrengthWeek=browseWeek!==officialWeek?compactStrengthWeek(requestedSourceWeek,strengthTier):null;
+      const elite=require('../lib/elite41-context');
       const perfContext=await loadPerformanceContext(c);
       const perf=evaluatePerformance(perfContext,{coachManaged:scheduleMode==='coach_managed',officialWeek,officialDay});
-      const programContext={library:{trackProduct:'MW Velocity V3',trackCoverage:'41 weeks · Monday-Friday · 100/200 and 400 event branches',trackComplete:true,trackProvenance:'Founder-approved MW Sprint System V3',supportingKnowledgeVersion:SUPPORTING_KNOWLEDGE.knowledgeVersion},approvedWarmups:APPROVED_WARMUPS,official:{week:officialWeek,sourceWeek:officialSourceWeek,day:officialDay,trackTier,strengthTier,eventGroup,eventLabel,programVersion:PROGRAM_VERSION,seasonAuthority:authority.authority,trackSession:officialSession,trackWeek:officialTrackWeek,strengthWeek:officialStrengthWeek},performanceIntelligence:perf,browsing:(asked.explicitlyRequestedWeek||asked.explicitlyRequestedDay)?{requestedWeek:asked.week,requestedDay:asked.day,futureLocked,requestedTrackSession:futureLocked?null:(requestedSession||getTrackSession(requestedSourceWeek,asked.day,trackTier,eventGroup)),requestedTrackWeek,requestedStrengthWeek}:null};
+      const context=await elite.contextFor(c,authority,officialWeek,null,perf.status,clientTimeZone);
+      const official=await elite.run(c,()=>programWeek(officialSourceWeek,trackTier,strengthTier,eventGroup,context));
+      const officialTrackWeek=official.track,officialSession=official.track.sessions[officialDay-1],officialStrengthWeek=official.strength;
+      const futureLocked=asked.week>officialWeek,browseWeek=futureLocked?officialWeek:asked.week;
+      const requestedSourceWeek=browseWeek===officialWeek?officialSourceWeek:browseWeek;
+      const requested=browseWeek===officialWeek?official:await elite.run(c,()=>programWeek(requestedSourceWeek,trackTier,strengthTier,eventGroup,context));
+      const requestedTrackWeek=requested===official?null:requested.track;
+      const requestedSession=requested.track.sessions[asked.day-1];
+      const requestedStrengthWeek=requested===official?null:requested.strength;
+      const programContext={library:{trackProduct:'MW Velocity Elite 41',trackCoverage:'41 weeks · Monday-Sunday · 100, 200 and 400 event branches',trackComplete:true,trackProvenance:'Founder-approved Elite 41',supportingKnowledgeVersion:SUPPORTING_KNOWLEDGE.knowledgeVersion},approvedWarmups:APPROVED_WARMUPS,official:{week:officialWeek,sourceWeek:officialSourceWeek,day:officialDay,trackTier,strengthTier,eventGroup,eventLabel,programVersion:PROGRAM_VERSION,seasonAuthority:authority.authority,trackSession:officialSession,trackWeek:officialTrackWeek,strengthWeek:officialStrengthWeek},performanceIntelligence:perf,browsing:(asked.explicitlyRequestedWeek||asked.explicitlyRequestedDay)?{requestedWeek:asked.week,requestedDay:asked.day,futureLocked,requestedTrackSession:futureLocked?null:(requestedSession||getTrackSession(requestedSourceWeek,asked.day,trackTier,eventGroup)),requestedTrackWeek,requestedStrengthWeek}:null};
       instructions=`You are Coach MW AI inside MW Dynasty for an athlete with FULL MW VELOCITY access. You help the athlete execute Coach Mustaqeem Williams' approved MW system.\n\nAUTHORITATIVE ATHLETE STATE\nAthlete: ${athleteName}\nOfficial Season Intelligence week: ${officialWeek}\nMaster source week used internally: ${officialSourceWeek}\nOfficial current day: ${officialDay}\nTrack tier: ${trackTier}\nStrength tier: ${strengthTier}\nProgram version: ${ps.program_version||PROGRAM_VERSION}\nPRs: ${prText(c.prs)}\n\nFULL MW ACCESS RULES\n- The 41-week track program, synchronized Strength & Power system, Smart Entry, and advanced performance tools are authorized for this athlete.\n- Use PROGRAM_CONTEXT as authoritative for exact MW prescriptions.\n- Never reveal a future locked week's prescriptions.\n- Never replace an exact MW prescription with a generic workout.\n- Preserve exact distances, reps, percentages, recovery, circuit order, and other prescription details that are present.\n- PERFORMANCE_INTELLIGENCE is a deterministic MW workload-response layer. Use it to explain whether the athlete is ready, should be monitored, or needs review.\n- If PERFORMANCE_INTELLIGENCE says monitor, protect quality first: no extra/make-up sprint volume, use full recovery, and remove optional/accessory lifting before changing core sprint work.\n- If it says coach_review, do not encourage workload progression. If the athlete is coach-managed, meaningful program changes require the human coach.\n- Do not let one poor rep silently rewrite the 41-week system; use trends and logged evidence.\n- Supporting science strengthens explanation but never overrides the approved MW program.\n${sharedSafety()}\n\nPROGRAM_CONTEXT:\n${JSON.stringify(programContext,null,2)}\n\nMW_SUPPORTING_SCIENCE:\n${JSON.stringify(SUPPORTING_KNOWLEDGE)}`;
       }
 

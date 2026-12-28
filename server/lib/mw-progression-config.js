@@ -282,7 +282,9 @@ function validateProgressionConfig(config = {}) {
   return {valid: errors.length === 0, errors};
 }
 
+const VELOCITY_PHASES=Object.fromEntries(Object.entries(PHASES).map(([key,p],i)=>[key,{...p,startWeek:[1,11,21,33][i],endWeek:[10,20,32,41][i]}]));
 module.exports = {
+  VELOCITY_PHASES,
   PHASES,
   PROGRESSION_MODES,
   STATUS_CODES,
