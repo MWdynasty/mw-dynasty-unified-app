@@ -25,7 +25,6 @@ module.exports=async function handler(req,res){
       const current=await rpc('mw_training_pathway',token);
       if(!current)return res.status(403).json({error:'Active athlete session required.'});
       if(b.trainingPathway==='external_coach'){
-        if(current==='coach_connected')return res.status(409).json({error:'Your connected coach manages your program.'});
         return res.status(200).json({pathway:await rpc('mw_enter_companion',token)});
       }
       if(current==='external_coach')return res.status(409).json({error:'Complete the return-to-Velocity assessment first.'});

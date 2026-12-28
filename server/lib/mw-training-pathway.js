@@ -9,8 +9,11 @@ function resolveTrainingPathway({access,coachConnected,requestedPathway,persiste
     if(value!=null&&!allowed.includes(value))throw new Error('Invalid training pathway');
   }
   if(coachConnected){
-    if(requestedPathway&&requestedPathway!=='coach_connected')throw new Error('Resolve coach assignment before switching');
-    return {pathway:'coach_connected',dashboard:'existing',trainingAuthority:'connected_coach',externalLogging:false};
+    if(requestedPathway&&requestedPathway!=='external_coach'&&requestedPathway!=='coach_connected')throw new Error('Resolve coach assignment before switching');
+    // Every connected athlete uses the MW Evolve athlete experience. The
+    // connected coach's product (Core, Intelligence, or Velocity) controls
+    // what data is delivered; it does not create a fourth athlete pathway.
+    return {pathway:'external_coach',dashboard:'performance_companion',trainingAuthority:'connected_coach',externalLogging:false,mwProgramming:false};
   }
   const pathway=requestedPathway??persistedPathway??'independent';
   if(pathway==='coach_connected')throw new Error('Active coach connection required');
