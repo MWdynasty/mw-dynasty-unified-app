@@ -28,3 +28,15 @@ begin
 end $f$;
 revoke all on function public.mw_reconcile_practice_rep_counts(uuid,text) from public,anon,authenticated;
 revoke all on function public.mw_repair_practice_rep_counts() from public,anon; grant execute on function public.mw_repair_practice_rep_counts() to authenticated;
+
+create or replace function public.mw_repair_practice_rep_counts_for_athlete(p_athlete_id uuid) returns jsonb language plpgsql security definer set search_path to '' as $f$
+declare v_role text; v_repaired integer:=0; v_row record;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ v_role:=private.mw_current_role()::text;
+ if v_role not in ('coach','admin','founder_owner') then raise exception 'Coach access required' using errcode='42501'; end if;
+ if v_role='coach' and not private.mw_coach_is_assigned(p_athlete_id) then raise exception 'This athlete is not assigned to your coach account' using errcode='42501'; end if;
+ for v_row in select distinct workout_key from public.athlete_practice_rep_results where athlete_id=p_athlete_id and workout_key is not null loop perform public.mw_reconcile_practice_rep_counts(p_athlete_id,v_row.workout_key); v_repaired:=v_repaired+1; end loop;
+ return jsonb_build_object('ok',true,'repaired',v_repaired);
+end $f$;
+revoke all on function public.mw_repair_practice_rep_counts_for_athlete(uuid) from public,anon; grant execute on function public.mw_repair_practice_rep_counts_for_athlete(uuid) to authenticated;
