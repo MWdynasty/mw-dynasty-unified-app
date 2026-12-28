@@ -18,8 +18,9 @@ async function coachLinkedHistory(token,month){
     return data;
   };
   const encoded=encodeURIComponent(athleteId);
+  await fetch(SUPABASE_URL+'/rest/v1/rpc/mw_repair_practice_rep_counts',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'}).catch(()=>null);
   const [completions,reps]=await Promise.all([
-    read('workout_completions?athlete_id=eq.'+encoded+'&completion_status=eq.completed&scheduled_date=gte.'+start+'&scheduled_date=lt.'+end+'&select=workout_key,program_week,program_day,scheduled_date,completed_at,pace_reps_total,pace_reps_hit&order=scheduled_date.desc').catch(()=>[]),
+    read('workout_completions?athlete_id=eq.'+encoded+'&completion_status=eq.completed&scheduled_date=gte.'+start+'&scheduled_date=lt.'+end+'&select=workout_key,program_week,program_day,scheduled_date,completed_at,rep_total,reps_on_target,pace_reps_total,pace_reps_hit&order=scheduled_date.desc').catch(()=>[]),
     read('athlete_practice_rep_results?athlete_id=eq.'+encoded+'&recorded_at=gte.'+start+'T00:00:00Z&recorded_at=lt.'+end+'T00:00:00Z&select=workout_key,distance_m,time_seconds,timing_source,mw_intent,recorded_at&order=recorded_at.asc').catch(()=>[])
   ]);
   const repsByWorkout=new Map();
@@ -30,7 +31,8 @@ async function coachLinkedHistory(token,month){
     repsByWorkout.set(rep.workout_key,rows);
   }
   return completions.map(row=>{
-    const completed=Number(row.pace_reps_total)>0?' · '+Number(row.pace_reps_hit||0)+'/'+Number(row.pace_reps_total)+' pace reps saved':'';
+    const total=Number((row.rep_total ?? row.pace_reps_total)||0),hit=Number((row.reps_on_target ?? row.pace_reps_hit)||0);
+    const completed=total>0?' · '+hit+'/'+total+' pace reps saved':'';
     return {id:row.workout_key,date:row.scheduled_date||String(row.completed_at||'').slice(0,10),source:'Coach practice',evidenceLabel:'Coach saved',summary:'Coach-saved practice · Week '+row.program_week+' · Session '+row.program_day+completed,details:{category:'track',sets:[],reps:repsByWorkout.get(row.workout_key)||[]}};
   });
 }
