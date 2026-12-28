@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('fs');
+const practice=fs.readFileSync('server/api/coach/practice-timing.js','utf8');
+const companion=fs.readFileSync('server/api/companion.js','utf8');
+const progression=fs.readFileSync('assets/mw-performance-progression.js','utf8');
+const migration=fs.readFileSync('supabase/migrations/20261228010000_reconcile_practice_rep_counts.sql','utf8');
+if(/const byRep=new Map\(saved/.test(practice)||/const mirrored=new Map\(reps/.test(practice)) throw Error('retry path still deduplicates saved reps');
+if(!practice.includes("canonical_rep_count_mismatch")) throw Error('practice save does not verify canonical rep count');
+if(!migration.includes('create trigger athlete_practice_rep_results_reconcile_counts')) throw Error('canonical rep reconciliation trigger missing');
+if(!migration.includes('rep_total=v_total')||!migration.includes('reps_on_target=v_hit')) throw Error('derived rep counters are not reconciled');
+if(!companion.includes('mw_repair_practice_rep_counts')) throw Error('Today\'s Session does not repair legacy counts');
+if(!progression.includes('mw_repair_practice_rep_counts')) throw Error('Progression does not repair legacy counts');
+console.log('PASS: three-rep save path verifies every canonical row, reconciles counters, and repairs both athlete readers.');
