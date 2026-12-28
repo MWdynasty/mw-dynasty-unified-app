@@ -53,10 +53,10 @@ module.exports = async (req,res) => {
       return res.json({available:true,pathway,canEnroll,velocityChosen});
     }
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({error:'Choose a calendar month.'});
-    const pathway=await rpc('mw_training_pathway',token);
-    const history=pathway==='coach_connected'
-      ? await coachLinkedHistory(token,month)
-      : await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
+      const context=await getAthleteContext({headers:{authorization:'Bearer '+token}});
+      const history=context.coachRelationship?.connected
+        ? await coachLinkedHistory(token,month)
+        : await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
     return res.json({history,evidence:require('../lib/mw-companion-evidence').companionEvidence(history)});
   }
   if (req.method!=='POST') return res.status(405).json({error:'GET or POST required'});
@@ -76,6 +76,10 @@ module.exports = async (req,res) => {
     const phase=calendar.phaseCode||['foundation','strength_speed','pre_competition','competition','peak'][Number(calendar.phase)-1];
     const placement=await rpc('mw_return_to_velocity',token,{p_external_ended:input.externalEnded===true,p_week:calendar.week,p_phase:phase,p_event:input.event,p_years:input.years,p_continuity:input.continuity,p_speed:input.speed,p_race:input.race,p_lifting:input.lifting,p_health:input.health});
     return res.json({pathway:'independent',placement});
+  }
+  const connectedContext=await getAthleteContext({headers:{authorization:'Bearer '+token}});
+  if(connectedContext.coachRelationship?.connected){
+    return res.status(409).json({error:'Connected athletes receive coach-saved practices through MW Evolve; athlete-created external workouts are unavailable.'});
   }
   let workout;
   try {
