@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node scripts/elite41-preview.cjs",
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
