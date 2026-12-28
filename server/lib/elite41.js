@@ -48,6 +48,18 @@ function target(work,marks=[]){
   return {distance:+m[1],fast:pace(mark.seconds,+(m[3]||m[2])),slow:pace(mark.seconds,+m[2])};
 }
 const cues=['Project from the blocks','Rise progressively','Stay relaxed at speed','Run through the bend','Maintain posture under fatigue'];
+function strengthEntries(lift,guide){
+  const [main,...other]=lift.split(/\.\s+(?=Between sets:|Superset:|Core:|Rest:)/i);
+  const entries=main.split(/;\s*/).map(part=>{
+    const match=part.match(/^(.*?)\s+(\d+x.+)$/);
+    return match?[match[1],match[2]]:['Instructions',part];
+  });
+  for(const note of other){
+    const split=note.indexOf(':');
+    entries.push(split<0?['Instructions',note]:[note.slice(0,split),note.slice(split+1).trim()]);
+  }
+  return [...entries,['Loading',guide]];
+}
 function programWeek(week,trackTier,strengthTier,eventGroup,context={}){
   const w=Number(week);
   if(!Number.isInteger(w)||w<1||w>41)throw new RangeError('Invalid master week');
@@ -111,7 +123,7 @@ function programWeek(week,trackTier,strengthTier,eventGroup,context={}){
       if(st==='foundation')lift='PVC hinge and shrug 2x3; bodyweight squat 2x5. Between sets: glute bridge 2x6. Core: dead bug 2x6/side. Rest: 2 min primary, 60 sec accessory.';
       else if(light)lift='Technique pull 2x2; between sets: easy hip lock 2x10 sec/side. Core: plank 2x20 sec. Rest: 3 min primary, 60 sec accessory.';
       const guide=(percent?'Primary only: '+percent+'% of verified same-lift max if available. Otherwise use RPE. ':'Technique only. ' )+'RPE ceiling '+rpe+'. Fast, supervised reps. Stop on technique loss.';
-      sections.push({day:d,title:name.slice(0,3).toUpperCase()+' - Strength',entries:[['Prescription',lift],['Loading',guide]],percent,rpe});
+      sections.push({day:d,title:name.slice(0,3).toUpperCase()+' - Strength',entries:strengthEntries(lift,guide),percent,rpe});
       core='Core included in strength session.';
     }
     sessions.push({day:d,warmup:d>5||red||d>=first-2||late&&d===3?'Follow recovery or meet protocol':d===3?'Big Warm-Up':'Competition Warm-Up',title:name,role:name,focus:technical+' / '+cues[(w-1)%5],work,prescribedWork:work,

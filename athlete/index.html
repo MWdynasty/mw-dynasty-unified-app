@@ -3031,10 +3031,10 @@ function activeMWWeek(q=''){
 function strengthQuestion(x){return /(lift|lifting|weight room|weights|strength|hang clean|hang snatch|front squat|back squat|hex bar|deadlift|push press|what.*tuesday|what.*thursday|what.*championship primer)/i.test(x)}
 function strengthAnswer(q){
   const w=activeMWWeek(q), d=MW_STRENGTH[w]; if(!d)return "I don’t have a verified MW strength prescription for that week.";
-  let day='';
-  if(/tue(sday)?/i.test(q))day='TUE'; else if(/thu(rsday)?/i.test(q))day='THU'; else if(/early week|championship primer/i.test(q))day='TUE';
-  let secs=d.sections.filter(s=>!day||s.title.startsWith(day));
-  if(!secs.length)secs=d.sections;
+  const match=q.match(/\b(mon|tue|wed|thu|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?\b/i);
+  const day=match?.[1].toUpperCase();
+  const secs=d.sections.filter(s=>!day||s.title.startsWith(day));
+  if(!secs.length)return 'No lift scheduled for '+(day||'this week')+'.';
   let lines=secs.map(s=>`${s.title}: ${s.entries.map(e=>`${e[0]} ${e[1]}`.trim()).join('; ')}`);
   let out=`MW Week ${w} — Phase ${d.phase}: ${d.phaseName}. ${lines.join(' | ')}`;
   if(d.coachNote) out+=` Coach Mus note: ${d.coachNote}`;
@@ -3047,7 +3047,7 @@ function mwTodayStrengthInfo(){
 async function renderStrengthWeek(w){
   w=Math.max(1,Math.min(41,Number(w)||1));
   const box=$('#strengthPlan');if(box)box.innerHTML='<div class="muted">Loading today’s MW lift…</div>';
-  try{if(!MW_STRENGTH[w])await loadMWProgramWeek(w)}catch(e){if(box)box.innerHTML='<div class="lockNote">'+(e.message||'This MW week is locked.')+'</div>';return}
+  try{await loadMWProgramWeek(w)}catch(e){if(box)box.innerHTML='<div class="lockNote">'+(e.message||'This MW week is locked.')+'</div>';return}
   const d=MW_STRENGTH[w]; if(!d)return;
   const today=mwTodayStrengthInfo(),viewDay=Number(window.mwStrengthViewDayOverride||today.day),dayNames=['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],viewLabel=dayNames[viewDay]||today.label,isResume=!!window.mwStrengthViewDayOverride;
   const sections=(d.sections||[]).filter((s,idx)=>strengthDayNumber(s.title,idx)===viewDay);
@@ -3062,7 +3062,7 @@ async function renderStrengthWeek(w){
       sections.map(s=>`<div class="strengthSection"><h4>${s.title}</h4>${s.entries.map(e=>`<div class="strengthRow"><span>${e[0]}</span><span>${e[1]}${workingLoadHTML(e[0],e[1])}</span></div>`).join('')}</div>`).join('')+
       (d.coachNote?`<details class="advancedLog"><summary>COACH MUS NOTE</summary><div class="coachNoteBox">${d.coachNote}</div></details>`:'');
   }
-  const list=$('#strengthExerciseList');if(list){const names=[...new Set(sections.flatMap(sec=>(sec.entries||[]).map(e=>String(e[0]||'').trim())).filter(Boolean))];list.innerHTML=names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}"></option>`).join('')}
+  const list=$('#strengthExerciseList');if(list){const names=[...new Set(sections.flatMap(sec=>(sec.entries||[]).map(e=>String(e[0]||'').trim())).filter(n=>n&&!/^(Instructions|Superset|Between sets|Core|Rest|Loading)$/i.test(n)))];list.innerHTML=names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}"></option>`).join('')}
   try{await renderStrengthQuickCheckins(w)}catch{}
 }
 
@@ -4292,7 +4292,7 @@ const clearBtn=$('#clearChat'); if(clearBtn) clearBtn.onclick=()=>{conversation.
   window.mwOpenStrengthSessionFor=async function(w,d){
     w=Math.max(1,Math.min(41,Number(w)||1));d=Math.max(1,Math.min(7,Number(d)||1));
     mwStrengthLogWeekOverride=w;window.mwStrengthViewDayOverride=d;openView('workouts',true);
-    try{if(!MW_STRENGTH[w])await loadMWProgramWeek(w)}catch{}
+    try{await loadMWProgramWeek(w)}catch{}
     await renderStrengthWeek(w);
     const dayEl=document.getElementById('strengthLogDay');if(dayEl)dayEl.value=String(d);
     const details=document.getElementById('strengthAdvancedLog');if(details)details.open=true;

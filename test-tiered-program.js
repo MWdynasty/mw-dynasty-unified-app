@@ -37,3 +37,8 @@ withMaster(data,()=>{
  }
 });
 console.log('Passed',count,'week/event/track/strength combinations with pain and four meet formats');
+withMaster(fixture,()=>{
+ const {strength}=programWeek(1,'performance','performance','200');
+ assert.deepEqual(strength.sections[0].entries[0],['Clean','4x2']);
+ assert.equal(strength.sections[0].entries.at(-1)[0],'Loading');
+});
