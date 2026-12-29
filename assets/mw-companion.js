@@ -200,6 +200,16 @@
     if(request!==requestNumber)return;
     drawCalendar(entries,el('month').value);
     renderPracticeActivity(entries);
+    const connected=window.mwJournalConnected;
+    const track=entries.flatMap(w=>w.details.reps.map(r=>({...r,recorded_at:w.date,workout_key:w.id,intent_group:r.intent})));
+    const lifts=entries.flatMap(w=>w.details.sets.map(s=>({...s,recorded_at:w.date})));
+    const records=connected?[]:(evidence?.benchmarkProgression||[]).filter(s=>s.intent==='competition').flatMap(s=>s.points.map(p=>({
+      event:s.distance_m+'m',time_seconds:p.value,date_recorded:p.date,timing_method:s.timing_method,record_status:'self_reported'
+    })));
+    window.MWJournalDevelopment={week:entries[0]?.week,phase:entries[0]?.phase,track,lifts,records,count:entries.length,focus:entries[0]?.summary||'Log a practice to begin'};
+    window.mwPaintJournal?.();
+    if(!connected)renderProgressCharts(evidence);
+    window.MW_REFRESH_PERFORMANCE_PROGRESSION?.();
     const meters=entries.reduce((sum,w)=>sum+w.details.reps.reduce((total,r)=>total+r.distance_m,0),0);
     el('totals').textContent=entries.length+' logged sessions · '+meters+' m of recorded running';
     if(evidence){
@@ -323,6 +333,7 @@
   el('log').hidden=true;
   api('/api/companion').then(async({pathway,available,canEnroll})=>{
     const coachConnected=pathway==='coach_connected';
+    window.mwJournalConnected=coachConnected;
     const evolveActive=pathway==='external_coach'||coachConnected;
     el('practiceFocus').hidden=!evolveActive;
     el('evolvePathwayBar').hidden=!(available===true && evolveActive);

@@ -87,7 +87,7 @@
     });
     var path=document.createElementNS(ns,'path');path.setAttribute('d',coordinates.map(function(p,i){return (i?'L':'M')+p.x+' '+p.y}).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#f3c768');path.setAttribute('stroke-width','3');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.appendChild(path);
     coordinates.forEach(function(c){
-      var circle=document.createElementNS(ns,'circle');circle.setAttribute('cx',c.x);circle.setAttribute('cy',c.y);circle.setAttribute('r','6');circle.setAttribute('fill','#f3c768');circle.setAttribute('stroke','#101b29');circle.setAttribute('stroke-width','2');
+      var circle=document.createElementNS(ns,'circle');circle.setAttribute('cx',c.x);circle.setAttribute('cy',c.y);circle.setAttribute('r','6');circle.setAttribute('fill',c.point.row.provisional?'#53ccff':'#f3c768');circle.setAttribute('stroke','#101b29');circle.setAttribute('stroke-width','2');
       var tip=document.createElementNS(ns,'title');tip.textContent=kind==='speed'?number(c.point.value,2)+' seconds · '+names[c.point.row.intent_group]+' · '+c.point.date.toLocaleDateString():kind==='execution'?number(c.point.value,0)+'% of reps met target · '+c.point.date.toLocaleDateString():number(c.point.value,1)+' estimated lift · '+c.point.row.weight+' '+c.point.row.unit+' × '+c.point.row.reps+' · '+c.point.date.toLocaleDateString();circle.appendChild(tip);svg.appendChild(circle);
     });
     var first=points[0],last=points.at(-1);
@@ -165,7 +165,7 @@
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
         .then(function(result){
           if(version!==requestVersion)return;
-          var signature=JSON.stringify(result);
+          var signature=JSON.stringify([result,window.MWJournalDevelopment]);
           if(signature!==lastRendered){render(result);lastRendered=signature}
         }).catch(function(error){
           if(version!==requestVersion)return;
@@ -203,7 +203,7 @@
     var visible=(rows||[]).filter(function(row){return row.record_status!=='rejected'});
     var items=visible.filter(function(row){return Number(row.time_seconds)>0}).map(function(row){
       var text=String(row.event||'Sprint')+': '+number(row.time_seconds,2)+'s';
-      if(row.date_recorded){var dateText=String(row.date_recorded),recorded=/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)?new Date(dateText+'T00:00:00'):new Date(dateText);text+=' · '+recorded.toLocaleDateString();}
+      if(row.date_recorded){var dateText=String(row.date_recorded),recorded=/^\d{4}-\d{2}-\d{2}$/.test(dateText)?new Date(dateText+'T00:00:00'):new Date(dateText);text+=' · '+recorded.toLocaleDateString();}
       if(row.timing_method)text+=' · '+String(row.timing_method).replace(/_/g,' ');
       text+=' · '+(row.verified===true?'Verified':row.record_status==='self_reported'?'Self-reported':'Pending review');
       return text;
@@ -212,13 +212,14 @@
     parent.appendChild(section);
   }
   function eventDate(row){
-    var raw=String(row.date_recorded||'');var date=/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?new Date(raw+'T00:00:00'):new Date(raw);
+    var raw=String(row.date_recorded||'');var date=/^\d{4}-\d{2}-\d{2}$/.test(raw)?new Date(raw+'T00:00:00'):new Date(raw);
     return Number.isNaN(date.getTime())?null:date;
   }
   function renderEventProgressions(parent,rows){
     var groups=new Map();
     (rows||[]).forEach(function(row){
       var value=Number(row.time_seconds),event=String(row.event||'').trim(),date=eventDate(row);
+      event=window.MWDevelopment?.eventName(event)||event;
       if(!event||!Number.isFinite(value)||value<=0||!date)return;
       var key=event.toLowerCase(),bucket=groups.get(key)||{event:event,days:new Map()};
       var dateKey=dayKey(date),prior=bucket.days.get(dateKey);
@@ -236,9 +237,9 @@
     }).forEach(function(group){
       var panel=node('div',null,'mwpi-panel');panel.dataset.period='week';
       panel.appendChild(node('strong',group.event+' Sprint Time Progression','mwpi-panel-title'));
-      var points=[...group.days.entries()].sort(function(a,b){return a[0].localeCompare(b[0])}).map(function(pair){return {value:pair[1].value,date:pair[1].date,key:pair[0],row:{intent_group:'competition',timing_method:pair[1].row.timing_method}}});
+      var points=[...group.days.entries()].sort(function(a,b){return a[0].localeCompare(b[0])}).map(function(pair){return {value:pair[1].value,date:pair[1].date,key:pair[0],row:{provisional:pair[1].row.record_status==='self_reported',intent_group:'competition',timing_method:pair[1].row.timing_method}}});
       drawChart(panel,points,'speed',group.event+' sprint time progression');
-      panel.appendChild(node('p',points.length<2?'One dated result is saved. Add another result for this event to see a trend.':'Each dot is one saved result; lower times mean faster.','mwpi-chart-note'));
+      panel.appendChild(node('p',!points.length?'No dated benchmark yet.':points.length===1?'One dated result is saved. Add another result for this event to see a trend.':'Each dot is one saved result; lower times mean faster.','mwpi-chart-note'));
       section.appendChild(panel);
     });
     parent.appendChild(section);
@@ -375,18 +376,20 @@
       workloads.add(key);
       if(!['on_pace','outside_target'].includes(row.pace_status))return;
       var group=sessions.get(key)||{date:d,total:0,hit:0};
+      group.signature=JSON.stringify([row.distance_m,row.intent_group,row.target_seconds,row.rest_target,row.phase,row.surface,row.timing_method]);
       group.total++;if(row.pace_status==='on_pace')group.hit++;
       sessions.set(key,group);
     });
-    var points=[...sessions.values()].sort(function(a,b){return a.date-b.date}).slice(-6).map(function(g){return Math.round(100*g.hit/g.total)});
+    var comparable=[...sessions.values()].sort((a,b)=>a.date-b.date);
+    var points=comparable.filter(g=>g.signature===comparable.at(-1).signature).slice(-6).map(g=>Math.round(100*g.hit/g.total));
     var latest=points.at(-1),previous=points.at(-2),change=points.length>=2?latest-previous:null;
-    var trend=change===null?'Building baseline':change<0?'Declining':change>0?'Improving':'Holding steady';
+    var trend=change===null?'Building baseline':points.length<3?'Early trend':change<0&&previous<points.at(-3)?'Declining':change>0&&previous>points.at(-3)?'Improving':'Holding steady';
     var missed=Number(consistency?.missed_workouts||0),incomplete=Number(consistency?.incomplete_workouts||0),attendanceIssues=missed+incomplete;
     var weeklyMissed=Number(consistency?.weekly_missed_workouts||0),weeklyIncomplete=Number(consistency?.weekly_incomplete_workouts||0);
     var daysSinceActivity=Number(consistency?.days_since_activity||0);
-    var status=change===null?'BUILDING BASELINE':change<=-6?'NEEDS ATTENTION':change<0?'WATCH':'ON TRACK';
-    if(daysSinceActivity>=14||weeklyMissed>=5||weeklyIncomplete>=4)status='NEEDS ATTENTION';
-    else if(daysSinceActivity>=7||weeklyMissed>=2||weeklyIncomplete>=2)status='WATCH';
+    var status=change===null?'BUILDING BASELINE':change<0?'WATCH':'ON TRACK';
+    if(daysSinceActivity>=14||weeklyMissed+weeklyIncomplete>=4)status='NEEDS ATTENTION';
+    else if(daysSinceActivity>=7||weeklyMissed+weeklyIncomplete>=2)status='WATCH';
     var strengthEvidence=Array.isArray(strength)?strength.slice():[];
     (Array.isArray(strengthMax)?strengthMax:[]).forEach(function(row){
       var d=dateOf(row);if(!d)return;
@@ -434,15 +437,34 @@
     content.replaceChildren();
     if(data.status==='no_profile'){content.appendChild(node('p','Finish your athlete profile to start tracking progression.','mwpi-empty'));return}
     var sprint=Array.isArray(data.speed_history)?data.speed_history:[];
+    if(document.getElementById('progressMonth')&&window.MWDevelopment)sprint=window.MWJournalDevelopment?.track||[];
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
+    if(document.getElementById('progressMonth')&&window.MWDevelopment)strength=window.MWJournalDevelopment?.lifts||[];
     var consistency=data.consistency||{};
+    const dev=window.MWDevelopment,evolve=!!document.getElementById('progressMonth');
+    if(dev){
+      const wrapper=node('div');content.appendChild(wrapper);
+      const week=window.activeMWWeek?.()||data.current_week;
+      const paint=program=>{
+        const journal=window.MWJournalDevelopment;
+        const records=(data.personal_records||[]).filter(r=>r.record_status!=='rejected');
+        const session=program?.track?.sessions?.find(s=>+s.day===(new Date().getDay()||7));
+        wrapper.innerHTML=dev.panel(evolve?{...journal,records:records.concat(journal?.records||[])}:{
+          elite:true,week,phase:program?.track?.phaseName,sourceWeek:program?.track?.masterSourceWeek,meet:program?.seasonPlan?.peakDate,records,track:sprint,lifts:strength,focus:session?.focus||program?.track?.objective,
+          alert:(+consistency.weekly_incomplete_workouts + +consistency.weekly_missed_workouts)>=4?'Needs attention':(+consistency.weekly_incomplete_workouts + +consistency.weekly_missed_workouts)>=2?'Watch':null
+        });
+      };
+      paint();
+      if(!evolve&&week&&window.loadMWProgramWeek)Promise.resolve(window.loadMWProgramWeek(week)).then(paint).catch(()=>{});
+      if(evolve)window.mwPaintJournal=()=>paint();
+    }
     renderSessionOverview(content,sprint);
-    renderJourney(content,sprint.concat(strength),consistency);
+    if(!evolve)renderJourney(content,sprint.concat(strength),consistency);
     var stats=node('div',null,'mwProgressStats');
-    [[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']].forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
+    (evolve?[[window.MWJournalDevelopment?.count||0,"PRACTICES"]]:[[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']]).forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
     content.appendChild(stats);
     var programSummary=node('div',null,'mwProgressProgramSummary');
-    programSummary.appendChild(node('p',Number(consistency.completed_workouts||0)+' workouts completed · '+Number(consistency.missed_workouts||0)+' missed · '+Number(consistency.incomplete_workouts||0)+' incomplete · '+Number(consistency.program_weeks||0)+' of 41 program weeks saved.'));
+    if(!evolve)programSummary.appendChild(node('p',Number(consistency.completed_workouts||0)+' workouts completed · '+Number(consistency.missed_workouts||0)+' missed · '+Number(consistency.incomplete_workouts||0)+' incomplete · '+Number(consistency.program_weeks||0)+' of 41 program weeks saved.'));
     var historyButton=node('button','SEE SAVED WORKOUTS');historyButton.type='button';historyButton.addEventListener('click',function(){var archive=document.querySelector('#progress .mwpi-archive');if(archive){archive.open=true;archive.scrollIntoView({behavior:'smooth',block:'start'})}});
     programSummary.appendChild(historyButton);
     renderCompactLifts(content,data.strength_max_history,data.strength_max_history_unavailable===true);
@@ -460,7 +482,7 @@
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
     renderPersonalRecords(content,personalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
-    renderEventProgressions(content,personalRecords.filter(function(row){return row.verified===true||row.record_status==='self_reported'}));
+    renderEventProgressions(content,personalRecords.concat(window.MWJournalDevelopment?.records||[]).filter(function(row){return ['verified','approved'].includes(row.record_status)||row.verified===true||row.record_status==='self_reported'}));
     renderStartsAccelerationProgressions(content,sprint);
     var sessionDetails=node('details',null,'mwpi-help');sessionDetails.appendChild(node('summary','Practice and lift session trends'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);sessionDetails.appendChild(results);content.appendChild(sessionDetails);
