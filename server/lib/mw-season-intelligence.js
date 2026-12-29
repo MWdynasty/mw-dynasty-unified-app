@@ -124,7 +124,7 @@ function phaseAllocation(totalWeeks,{continuation=false}={}){
 function sourceWeeksForPhase(key,count,{continuation=false}={}){
   let {start,end}=MASTER_PHASE_SPANS[key];
   if(continuation&&key==='foundation')start=7;
-  if(continuation&&key==='pre_competition')start=19;
+  if(continuation&&key==='pre_competition')start=Math.max(start,Math.min(19,end-count+1));
   if(count<=1)return [key==='peak'?end:Math.round((start+end)/2)];
   const out=[];
   for(let i=0;i<count;i++)out.push(Math.round(start+(end-start)*(i/(count-1))));

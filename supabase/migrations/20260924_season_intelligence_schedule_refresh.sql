@@ -61,7 +61,7 @@ begin
   update public.athlete_program_state
   set current_week=v_week,current_day=v_day,current_phase=v_phase,program_status=v_status,
       start_date=v_plan.season_start_date,starting_week=1,season_length_weeks=v_plan.season_length_weeks,
-      source_program_week=v_source,season_phase_code=v_phase_code,program_version='mw-season-intelligence-v1',
+      source_program_week=v_source,season_phase_code=v_phase_code,program_version='mw-elite41-191d17ae1986-r1',
       last_completed_workout_at=(select max(wc.completed_at) from public.workout_completions wc where wc.athlete_id=v_athlete and wc.completion_status='completed'),
       updated_at=now()
   where athlete_id=v_athlete

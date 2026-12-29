@@ -70,6 +70,7 @@ assert.equal(completed.week,plan.seasonLengthWeeks);
 const continuationPhases=phaseAllocation(16,{continuation:true});
 const continuationMap=sourceWeekMap(continuationPhases,{continuation:true});
 assert(Number(continuationMap['1'].sourceWeek)>=7);
+for(const n of [14,18]){const m=sourceWeekMap(phaseAllocation(n,{continuation:true}),{continuation:true});assert.equal(new Set(Object.values(m).map(x=>x.sourceWeek)).size,n);}
 
 console.log('MW Season Intelligence tests passed');
 

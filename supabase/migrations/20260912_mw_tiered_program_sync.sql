@@ -2,7 +2,7 @@
 alter table public.athlete_program_state
   add column if not exists track_tier text not null default 'foundation',
   add column if not exists strength_tier text not null default 'foundation',
-  add column if not exists program_version text not null default 'mw-41-tiered-v2.9',
+  add column if not exists program_version text not null default 'mw-elite41-191d17ae1986-r1',
   add column if not exists onboarding_assessment_completed_at timestamptz,
   add column if not exists assignment_updated_at timestamptz not null default now(),
   add column if not exists assignment_updated_by uuid null references public.profiles(user_id) on delete set null;

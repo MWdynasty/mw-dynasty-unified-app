@@ -28,8 +28,8 @@ for all to authenticated using (private.mw_is_founder()) with check (private.mw_
 
 insert into public.founder_program_releases(program_code,display_name,component,program_version,status,notes,source_reference,published_at)
 values
-('mw_sprint_performance','MW Sprint Performance System','Track 41-Week System','mw-41-tiered-v2.9','published','Founder-approved 41-week track system with Foundation, Development, and Performance tiers.','server/lib/mw-program-service.js',now()),
-('mw_sprint_performance','MW Sprint Performance System','Strength & Power','mw-41-tiered-v2.9','published','Synchronized Strength & Power system aligned to the 41-week track year.','server/lib/mw-program-service.js',now()),
+('mw_sprint_performance','MW Sprint Performance System','Track 41-Week System','mw-elite41-191d17ae1986-r1','published','Founder-approved 41-week track system with Foundation, Development, and Performance tiers.','server/lib/mw-program-service.js',now()),
+('mw_sprint_performance','MW Sprint Performance System','Strength & Power','mw-elite41-191d17ae1986-r1','published','Synchronized Strength & Power system aligned to the 41-week track year.','server/lib/mw-program-service.js',now()),
 ('mw_sprint_school','MW Sprint School','Education Library','mw-sprint-school-current','published','Founder-controlled sprint education and teaching library.','athlete/index.html',now()),
 ('coach_mw','Coach MW','Coaching Knowledge','mw-coach-knowledge-current','published','Coach MW behavior and approved knowledge are governed by MW access rules and Founder-approved methodology.','server/api/chat.js',now())
 on conflict (program_code,component,program_version) do update

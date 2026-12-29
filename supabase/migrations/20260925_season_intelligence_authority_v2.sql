@@ -124,7 +124,7 @@ begin
     starting_week=coalesce(starting_week,p_season_week),
     start_date=coalesce(start_date,current_date),
     program_status=case when v_hold or v_review then 'needs_review'::public.mw_program_status else 'active'::public.mw_program_status end,
-    program_version=case when v_plan_id is not null then 'mw-season-intelligence-v2+mw-sprint-v3.0' else 'mw-season-intelligence-v2+mw-sprint-v3.0' end,
+    program_version=case when v_plan_id is not null then 'mw-elite41-191d17ae1986-r1' else 'mw-elite41-191d17ae1986-r1' end,
     updated_at=now()
   where athlete_id=v_athlete;
 

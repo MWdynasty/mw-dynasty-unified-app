@@ -128,7 +128,7 @@ create table if not exists public.athlete_season_plans (
   phase_plan jsonb not null default '{}'::jsonb,
   source_week_map jsonb not null default '{}'::jsonb,
   continuation_from_plan_id uuid references public.athlete_season_plans(id) on delete set null,
-  mapping_version text not null default 'mw-season-map-v1',
+  mapping_version text not null default 'mw-elite41-map-r1',
   notes text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -239,7 +239,7 @@ begin
   ) values (
     v_athlete,p_season_year,p_season_type,p_competition_level,p_level_group,p_competition_state,p_competition_path,
     case when p_activate then 'active' else 'planned' end,p_calendar_source,p_season_start_date,p_first_meet_date,p_primary_peak_date,p_secondary_peak_date,
-    p_season_length_weeks,coalesce(p_phase_plan,'{}'::jsonb),coalesce(p_source_week_map,'{}'::jsonb),p_continuation_from_plan_id,'mw-season-map-v1',now()
+    p_season_length_weeks,coalesce(p_phase_plan,'{}'::jsonb),coalesce(p_source_week_map,'{}'::jsonb),p_continuation_from_plan_id,'mw-elite41-map-r1',now()
   )
   on conflict(athlete_id,season_year,season_type,competition_path) do update set
     competition_level=excluded.competition_level,
@@ -283,7 +283,7 @@ begin
       current_day=1,
       current_phase=1,
       program_status=case when current_date<v_plan.season_start_date then 'not_started'::public.mw_program_status else 'active'::public.mw_program_status end,
-      program_version='mw-season-intelligence-v1',
+      program_version='mw-elite41-191d17ae1986-r1',
       assignment_updated_at=now(),
       assignment_updated_by=v_uid,
       updated_at=now()
@@ -380,7 +380,7 @@ begin
     start_date=v_plan.season_start_date,
     starting_week=1,
     program_status=p_status::public.mw_program_status,
-    program_version='mw-season-intelligence-v1',
+    program_version='mw-elite41-191d17ae1986-r1',
     updated_at=now()
   where athlete_id=v_athlete
   returning * into v_state;
