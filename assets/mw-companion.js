@@ -21,7 +21,7 @@
   el('month').value=date.slice(0,7);
   el('progressMonth').value=date.slice(0,7);
   let draft, dictation, retryID, source='manual', requestNumber=0;
-  const status=message=>{el('status').textContent=message;};
+  const status=message=>{el("journalResponse").textContent="";el('status').textContent=message;};
   async function api(url,options={}) {
     const scope=window.MWAccountScope,token=scope.session()?.access_token;
     if(!token||!scope.check())throw Error('Sign in to your athlete account.');
@@ -201,12 +201,15 @@
     drawCalendar(entries,el('month').value);
     renderPracticeActivity(entries);
     const connected=window.mwJournalConnected;
-    const track=entries.flatMap(w=>w.details.reps.map(r=>({...r,recorded_at:w.date,workout_key:w.id,intent_group:r.intent})));
+    const track=entries.flatMap(w=>w.details.reps.map(r=>({...r,effort:w.details.effort,recorded_at:w.date,workout_key:w.id,intent_group:r.intent})));
     const lifts=entries.flatMap(w=>w.details.sets.map(s=>({...s,recorded_at:w.date})));
     const records=connected?[]:(evidence?.benchmarkProgression||[]).filter(s=>s.intent==='competition').flatMap(s=>s.points.map(p=>({
       event:s.distance_m+'m',time_seconds:p.value,date_recorded:p.date,timing_method:s.timing_method,record_status:'self_reported'
     })));
-    window.MWJournalDevelopment={week:entries[0]?.week,phase:entries[0]?.phase,track,lifts,records,count:entries.length,focus:entries[0]?.summary||'Log a practice to begin'};
+    const [year,month]=el('month').value.split('-').map(Number);
+    const monthEnd=new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
+    const asOf=[monthEnd,new Date().toISOString().slice(0,10)].sort()[0];
+    window.MWJournalDevelopment={asOf,week:entries[0]?.week,phase:entries[0]?.phase,track,lifts,records,count:entries.length,focus:entries[0]?.summary||'Log a practice to begin'};
     window.mwPaintJournal?.();
     if(!connected)renderProgressCharts(evidence);
     window.MW_REFRESH_PERFORMANCE_PROGRESSION?.();
@@ -229,6 +232,7 @@
       if(!summary)throw Error('Describe your workout first.');
       draft={...extractWorkout(summary),id:retryID||crypto.randomUUID(),date:el('date').value,summary,source};
       el('optionalEdits').open=false;reviewEntries(draft);
+      el('effort').disabled=false;el('effort').value=draft.effort||'';
       el('trackContext').hidden=!draft.reps.length;el('timing').disabled=el('intent').disabled=false;el('timing').value=/\bhand[- ]timed\b/i.test(summary)?'hand':/\b(electronically timed|electronic timing|fully automatic timing)\b/i.test(summary)?'electronic':'unknown';
       const intents={'speed endurance':'speed_endurance','top speed':'maximum_velocity','maximum velocity':'maximum_velocity',tempo:'tempo',acceleration:'acceleration',technique:'technical',competition:'competition',recovery:'recovery'};
       el('intent').value=Object.entries(intents).find(([word])=>summary.toLowerCase().includes(word) && (word!=='recovery'||/recovery (day|run|session)/i.test(summary)))?.[1]||'unknown';
@@ -247,16 +251,21 @@
     el('confirm').disabled=el('edit').disabled=true;
     // Freeze the reviewed payload after the first attempt, even if its response was lost.
     retryID=draft.id;
+    if(!el('effort').checkValidity()){el('effort').reportValidity();el('confirm').disabled=el('edit').disabled=false;return;}
     if(!draft.confirmed){
       draft.reps=draft.reps.map(rep=>({...rep,timing_method:el('timing').value,intent:el('intent').value}));
+      draft.effort=el('effort').value?Number(el('effort').value):null;el('effort').disabled=true;
       draft.confirmed=true;
       for(const field of el('entryFields').querySelectorAll('input,select'))field.disabled=true;
     }
     el('timing').disabled=el('intent').disabled=true;
     try{
       await api('/api/companion',{method:'POST',body:JSON.stringify({...draft,confirmed:true})});
+      const saved=draft;
       retryID=null;el('month').value=draft.date.slice(0,7);el('summary').value='';source='manual';el('edit').onclick();
-      status('Workout saved.');await history().catch(()=>status('Workout saved. Reopen Home to refresh your history.'));
+      status('Workout saved.');
+      el('journalResponse').textContent=[saved.reps.length&&window.MWDevelopment?window.MWDevelopment.response(saved.reps):'',saved.sets.length?saved.sets.length+' strength sets logged':'',saved.effort?'Effort '+saved.effort+'/10':''].filter(Boolean).join(' · ');
+      await history().catch(()=>status('Workout saved. Reopen Home to refresh your history.'));
     }catch(error){status('Save was not confirmed. Tap Save practice to retry this same entry. '+error.message);}finally{el('confirm').disabled=false;el('edit').disabled=!!retryID;}
   };
   el('ask').onclick=async()=>{
@@ -373,7 +382,7 @@
         el('setup').hidden=false;
         const eligible=canEnroll===true;
         el('setupMessage').textContent=eligible
-          ? 'Choose this when a coach outside MW Dynasty sets your workouts. You can keep your training history.'
+          ? 'Upload your own workouts or follow an outside coach. No coach connection is required. You can keep your training history.'
           : 'Try Smart Log below. You can review a practice entry here. Saving requires an independent Athlete account with full individual access.';
         if(!eligible){
           el('log').closest('section').hidden=false;

@@ -212,6 +212,7 @@ function renderPaceSummary(state='ready'){
 }
 function renderLoadedSession(w,d){
  currentSession=w?.sessions?.find(x=>+x.day===+d)||null;
+ if(currentSession)currentSession={...currentSession,adaptiveGuidance:w.adaptiveGuidance,performanceStatus:w.performanceStatus};
  savePrefs();
  if(!currentSession){
    currentPlan=null;
@@ -308,6 +309,13 @@ function renderTargets(){
  const note=document.createElement('p');note.className='muted';
  note.textContent=sessionWorkText(currentSession)+' · '+(currentSession.focus||'Match the prescribed effort')+'. Target accuracy measures workout execution. Race trends use separate benchmarks.';
  box.append(note);
+ const cue=currentSession?.adaptiveGuidance?.track;
+ if(cue){
+   const guidance=document.createElement('p');
+   guidance.textContent=({ready:'Ready',monitor:'Monitor recovery',coach_review:'Coach review'})[currentSession.performanceStatus]||'Training guidance';
+   guidance.append(' · '+cue);
+   box.append(guidance);
+ }
 }
 function repLogKey(){return `${$('#week').value}-${$('#day').value}`}
 function getLogs(){const all=JSON.parse(window.MWAccountStorage.local.getItem(REPKEY)||'{}');return all[repLogKey()]||{}}
@@ -511,6 +519,7 @@ document.addEventListener('mw-athlete-ready',e=>{
  async function loadHistory(){
    const ticket=++revision;
    cache={};locked=true;renderRecorder();
+   $('#repRecorder').querySelectorAll('input').forEach(i=>i.disabled=true);
    if(!window.MW_ATHLETE?.repTracking||!currentPlan)return;
    const wk=workoutKey(),a=window.MW_ATHLETE.athlete;
    async function read(table,fields){

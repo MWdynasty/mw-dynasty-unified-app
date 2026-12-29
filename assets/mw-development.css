@@ -12,3 +12,9 @@
 .mwdev [data-state=Improving]{color:#69e2b4}
 .mwdev [data-state=Declining]{color:#ff988f}
 .mwdev progress{display:block;width:100%;accent-color:#ffcf62;margin:10px 0}
+.mwdev .runway{display:flex;gap:2px;align-items:center;margin:12px 0}
+.mwdev .runway i{flex:1;height:13px;background:#465568;border-radius:3px}
+.mwdev .runway .past{background:#66d8c1}
+.mwdev .runway .here{height:25px;background:#ffda78}
+.mwdev .runway .boundary{margin-right:5px}
+.mwdev summary small{display:block;color:#fcda81}

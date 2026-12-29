@@ -178,7 +178,7 @@
         })
         .then(function(result){
           if(version!==requestVersion)return;
-          var signature=JSON.stringify([result,window.MWJournalDevelopment]);
+          var signature=JSON.stringify([result,window.MWJournalDevelopment,window.mwJournalConnected]);
           if(signature!==lastRendered){render(result);lastRendered=signature}
         }).catch(function(error){
           if(version!==requestVersion)return;
@@ -218,7 +218,7 @@
       var text=String(row.event||'Sprint')+': '+number(row.time_seconds,2)+'s';
       if(row.date_recorded){var dateText=String(row.date_recorded),recorded=/^\d{4}-\d{2}-\d{2}$/.test(dateText)?new Date(dateText+'T00:00:00'):new Date(dateText);text+=' · '+recorded.toLocaleDateString();}
       if(row.timing_method)text+=' · '+String(row.timing_method).replace(/_/g,' ');
-      text+=' · '+(row.verified===true?'Verified':row.record_status==='self_reported'?'Self-reported':'Pending review');
+      text+=' · '+(row.verified===true?'Verified':row.record_status==='self_reported'?'Self-reported · Provisional':row.record_status==='verified'?'Coach approved':'Pending review');
       return text;
     });
     section.appendChild(node('p',items.length?items.join('  |  '):'No performance benchmark has been saved yet. Workouts stay in training history until they are recorded as a meet, test, or benchmark.','mwpi-result'));
@@ -453,14 +453,14 @@
     if(document.getElementById('progressMonth')&&window.MWDevelopment)sprint=window.MWJournalDevelopment?.track||[];
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
     if(document.getElementById('progressMonth')&&window.MWDevelopment)strength=window.MWJournalDevelopment?.lifts||[];
-    var consistency=data.consistency||{};
+    var consistency=document.getElementById('progressMonth')?{}:data.consistency||{};
     const dev=window.MWDevelopment,evolve=!!document.getElementById('progressMonth');
     if(dev){
       const wrapper=node('div');content.appendChild(wrapper);
       const week=window.activeMWWeek?.()||data.current_week;
       const paint=program=>{
         const journal=window.MWJournalDevelopment;
-        const records=(data.personal_records||[]).filter(r=>r.record_status!=='rejected');
+        const records=(data.personal_records||[]).filter(r=>r.record_status!=='rejected'&&(!window.mwJournalConnected||r.verified||r.record_status==='verified'));
         const session=program?.track?.sessions?.find(s=>+s.day===(new Date().getDay()||7));
         wrapper.innerHTML=dev.panel(evolve?{...journal,records:records.concat(journal?.records||[])}:{
           elite:true,week,assessment:program?.performanceIntelligence,phase:program?.track?.phaseName,sourceWeek:program?.track?.masterSourceWeek,meet:program?.seasonPlan?.peakDate,records,track:sprint,lifts:strength,focus:session?.focus||program?.track?.objective,
@@ -478,7 +478,7 @@
         target.appendChild(info);
       };
     }
-    renderSessionOverview(content,sprint);
+    if(!evolve||!dev)renderSessionOverview(content,sprint);
     if(!evolve)renderJourney(content,sprint.concat(strength),consistency);
     var stats=node('div',null,'mwProgressStats');
     (evolve?[[window.MWJournalDevelopment?.count||0,"PRACTICES"]]:[[Number(consistency.completed_workouts||0),'WORKOUTS'],[Number(consistency.program_weeks||0)+' / 41','PROGRAM WEEKS']]).forEach(function(item){var cell=node('div');cell.appendChild(node('strong',String(item[0])));cell.appendChild(node('span',item[1]));stats.appendChild(cell)});
@@ -500,6 +500,7 @@
     var guide=node('p','Read the chart from left to right: each dot shows one week or month. For sprint times, a lower number means you ran faster. Compare the same event or lift to see change.','mwpi-selector-help');
     content.appendChild(guide);content.appendChild(programSummary);
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
+    if(evolve&&window.mwJournalConnected)personalRecords=personalRecords.map(r=>r.record_status==='self_reported'&&!r.verified?{...r,record_status:'pending_coach_review'}:r);
     renderPersonalRecords(content,personalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
     renderEventProgressions(content,personalRecords.concat(window.MWJournalDevelopment?.records||[]).filter(function(row){return !/pending|rejected/.test(row.record_status)&&(['verified','approved'].includes(row.record_status)||row.verified===true||row.record_status==='self_reported')}));

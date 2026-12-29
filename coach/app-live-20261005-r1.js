@@ -3311,7 +3311,7 @@ async function velocityOverview(){
  const [roster,data,season]=await Promise.all([fetchCoachRoster(),fetchCoachPerformance(),fetchCoachSeasonIntelligence().catch(()=>null)]);
  if(!root.isConnected||experience!=='performance')return;
  const view=mwCoachInsightSummary(roster.athletes,data.athletes,data.rep_tracking_enabled!==false);
- const list=view.athletes.map(({profile:a,performance:p})=>({id:a.id,name:a.name||'Assigned athlete',group:a.primary_event||a.event||'Unassigned',week:a.current_week,...(p?.velocityReview||{status:'Unknown',speed:'Unknown',strength:'Unknown',response:'Unknown',bench:'Unavailable',reason:'Performance records unavailable'})}));
+ const list=view.athletes.map(({profile:a,performance:p})=>({id:a.id,checks:p?.development?window.MWDevelopment?.readinessReport(p.development).percent:null,name:a.name||'Assigned athlete',group:a.primary_event||a.event||'Unassigned',week:a.current_week,...(p?.velocityReview||{status:'Unknown',speed:'Unknown',strength:'Unknown',response:'Unknown',bench:'Unavailable',reason:'Performance records unavailable'})}));
  if(!list.length){root.textContent='No assigned athletes. Connect athletes to begin team review.';return}
  const alerts=xs=>xs.filter(x=>['Watch','Needs Attention'].includes(x.status)).sort((a,b)=>a.status.localeCompare(b.status));
  const count=(xs,key,v)=>xs.filter(x=>x[key]===v).length;
@@ -3331,7 +3331,11 @@ async function velocityOverview(){
  const first=watch[0]||list.find(x=>x.status!=='On Track');
  const action=first?'Review '+first.name+' ('+first.group+') before the next session. '+first.reason:'Check the next planned benchmark against your season goals.';
  const groups=[...new Set(list.map(x=>x.group))];
- const card=x=>'<button class="vrow" data-person="'+e(x.id)+'"><b>'+e(x.name)+' ›</b> '+tag(x.status)+'<span>'+e(x.group)+' · Speed '+e(x.speed)+' · Response '+e(x.response)+'</span><span>'+e(x.sessions??'Unknown')+' workouts in 7 days · '+e(x.bench)+'</span>'+e(x.reason)+'</button>';
+ const readinessSummary=xs=>{
+   const scored=xs.filter(x=>Number.isFinite(x.checks));
+   return scored.length?Math.round(scored.reduce((s,x)=>s+x.checks,0)/scored.length)+'% average checks met · '+scored.length+'/'+xs.length+' assessed':'Building readiness baselines';
+ };
+ const card=x=>'<button class="vrow" data-person="'+e(x.id)+'"><b>'+e(x.name)+' ›</b> '+tag(x.status)+'<span>'+e(x.group)+' · Speed '+e(x.speed)+' · '+(Number.isFinite(x.checks)?x.checks+'% checks met':'Building baseline')+' · Response '+e(x.response)+'</span><span>'+e(x.sessions??'Unknown')+' workouts in 7 days · '+e(x.bench)+'</span>'+e(x.reason)+'</button>';
  const facts=[
  ['Speed',speed(list)+' · Last two approved marks per event and timing method'],
  ['Strength',dist(list,'strength',['Up','Stable','Down','Mixed','Unknown'])+' · Recorded max changes'],
@@ -3348,11 +3352,11 @@ async function velocityOverview(){
  <div class="three">${[['Development',speed(list)],['Training response',response(list)],['Meet readiness',readiness]].map(([a,b])=>'<section><h2>'+a+'</h2>'+e(b)+'</section>').join('')}</div>
  <section><h2>Season trajectory · ${e(phase)}</h2><div class="phases">${phases.map(v=>'<span class="'+(phase===v?'here':'')+'">'+v+'</span>').join('')}</div></section>
  <section><h2>Next meet · ${days>=0?e(meet.title||'Competition')+' · '+date.toLocaleDateString()+' · '+days+' days':season?'No upcoming meet':'Calendar unavailable'}</h2>
- ${tag(readiness)}<p>${days>=0?dist(list,'ready',['On Track','Building','Watch','Needs Attention'])+' · '+unknown+' unassessed':'Add a meet to assess the competition outlook.'}</p>
+ ${tag(readiness)}<p>${days>=0?dist(list,'ready',['On Track','Building','Watch','Needs Attention'])+' · '+unknown+' unassessed':'Add a meet to assess the competition outlook.'}</p><p>${e(readinessSummary(list))}</p>
  ${season?.activeContext?.primaryPeakDate?'<p>Peak target · '+e(season.activeContext.primaryPeakDate)+'</p>':''}
  <details><summary>How MW assesses the team</summary>Highest review flag sets team priority. On Track requires recorded completion in 7 days, on-target pace in 14 days, stable strength feedback, a completed required test and stable or faster comparable sprint results within 42 days. For athletes meeting those conditions, faster marks indicate an On Track trajectory and stable marks indicate Building. This is a training signal, not a race prediction. These signals support your judgment. Phase follows the standard 41-week calendar.</details></section>
  <div class="pair"><section id="facts"><h2>Why MW sees this</h2>${facts.map(([a,b])=>'<p><b>'+a+'</b> · '+e(b)+'</p>').join('')}</section>
- <section id="groups"><h2>Event groups</h2>${groups.map(g=>{const xs=list.filter(x=>x.group===g);return '<details><summary>'+e(g)+' · '+xs.length+' '+tag(state(xs))+'</summary>'+speed(xs)+' · '+xs.filter(x=>x.missing).length+' missing benchmarks · Response '+response(xs)+xs.map(card).join('')+'</details>'}).join('')}</section></div>
+ <section id="groups"><h2>Event groups</h2>${groups.map(g=>{const xs=list.filter(x=>x.group===g);return '<details><summary>'+e(g)+' · '+xs.length+' '+tag(state(xs))+'</summary>'+readinessSummary(xs)+' · '+speed(xs)+' · '+xs.filter(x=>x.missing).length+' missing benchmarks · Response '+response(xs)+xs.map(card).join('')+'</details>'}).join('')}</section></div>
  <section><h2>Coach Mus · Performance Brief</h2><p>${watch.length} flagged for review. ${unknown} need more evidence. ${e(action)}</p><button data-jump="review">View athletes requiring attention →</button></section>
  <section id="review"><h2>Athletes requiring attention (${watch.length})</h2>${watch.map(card).join('')||'No recorded alerts.'}<details><summary>View full roster (${n})</summary>${list.map(card).join('')}</details></section>`;
  bindTeamReview(root);

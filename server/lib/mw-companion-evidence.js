@@ -31,7 +31,7 @@ function timeForRecord(workout,rep){
   const reverse=new RegExp('\\\\b(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*(?:s|sec|secs|seconds?)\\\\s*(?:for|in)\\\\s*'+distance+'\\\\s*(?:m|meters?)?\\\\b','i').exec(text);
   const value=Number(direct?.[1]||reverse?.[1]);return Number.isFinite(value)&&value>0?value:null;
 }
-function companionEvidence(history){
+function companionEvidence(history,connected=false){
   const days=new Set(),timed=new Map(),trackDays=new Map(),liftDays=new Map();
   const sprintSeries=new Map(),benchmarkSeries=new Map(),strengthSeries=new Map();
   let distance=0,sets=0;
@@ -52,7 +52,7 @@ function companionEvidence(history){
       const key=[rep.distance_m,rep.timing_method,rep.intent].join('|');
       const series=sprintSeries.get(key)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'workload',benchmark_eligible:false};
       series.attempts++;
-      const benchmark=graphEligible({...rep,time_seconds:timeForRecord(workout,rep),source:'athlete_recorded',coach_connected:false,approval_required:false});
+      const benchmark=graphEligible({...rep,time_seconds:timeForRecord(workout,rep),source:connected?'coach_practice':'athlete_recorded',coach_connected:connected,approval_required:connected});
       if(benchmark){
         const benchmarkKey=graphKey({...rep,time_seconds:timeForRecord(workout,rep)});
         const approved=benchmarkSeries.get(benchmarkKey)||{distance_m:rep.distance_m,timing_method:rep.timing_method,intent:rep.intent,attempts:0,days:new Map(),record_type:'benchmark',benchmark_eligible:true};
