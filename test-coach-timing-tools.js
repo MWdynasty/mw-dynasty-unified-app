@@ -22,7 +22,9 @@ assert.match(stopwatchView,/data-page="tools"/,'Stopwatch can navigate back');
 assert.doesNotMatch(paceView,/paceToolsTab|paceToolsPanel|id="coachStopwatch"/,'Pace AI must contain only group and individual pacing');
 assert.match(paceView,/paceTabIds=\['paceGroupTab','paceIndividualTab'\]/,'Pace AI retains two functional tabs');
 assert.match(paceView,/data-page="tools"/,'Pace AI has a visible Performance Tools back action');
-assert.match(liveCoach.slice(liveCoach.indexOf('async function insightsPage(){'),liveCoach.indexOf('function mwCoachPaceTarget')),/data-page="tools"/,'Performance Intelligence has a visible Performance Tools back action');
+const base=liveCoach.split('function pageBase(')[1].split('\n')[0];
+assert.match(base,/Performance Intelligence.*?includes\(title\)\?'← Performance Tools'/);
+assert.match(base,/getElementById\('back'\).onclick=.*?openPage.*?Performance Intelligence.*?includes\(title\)\?'tools'/);
 
 assert.equal(prescribedRestSeconds('8 x 300m. Rest 75–90 sec between reps and 5 min between sets.'),90);
 assert.equal(prescribedRestSeconds('5 x 200m @ 80%. Rest 3-4 min.'),240);
@@ -111,7 +113,7 @@ async function runUi(){
   now=1000;const elements=new Map(),storage=new Map(),intervals=new Map(),timeouts=new Map(),spoken=[],requests=[];
   let id=0,alerts=0,shots=0;
   const document={visibilityState:'visible',getElementById:key=>elements.get(key),addEventListener(){},removeEventListener(){}};
-  const context={console,document,Date:class extends Date{static now(){return now;}},crypto:{randomUUID:()=> 'session-'+(++id)},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},setInterval:fn=>{const key=++id;intervals.set(key,fn);return key;},clearInterval:key=>intervals.delete(key),setTimeout:(fn,delay)=>{const key=++id;timeouts.set(key,{fn,delay});return key;},clearTimeout:key=>timeouts.delete(key),addEventListener(){},removeEventListener(){},confirm:()=>true,SpeechSynthesisUtterance:Utterance,speechSynthesis:{speak:u=>spoken.push(u),cancel(){},getVoices:()=>[]},fetch:async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,count:JSON.parse(options.body).results.length})};}};
+  const context={AbortSignal,console,document,Date:class extends Date{static now(){return now;}},crypto:{randomUUID:()=> 'session-'+(++id)},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},setInterval:fn=>{const key=++id;intervals.set(key,fn);return key;},clearInterval:key=>intervals.delete(key),setTimeout:(fn,delay)=>{const key=++id;timeouts.set(key,{fn,delay});return key;},clearTimeout:key=>timeouts.delete(key),addEventListener(){},removeEventListener(){},confirm:()=>true,SpeechSynthesisUtterance:Utterance,speechSynthesis:{speak:u=>spoken.push(u),cancel(){},getVoices:()=>[]},fetch:async(url,options)=>{requests.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,count:JSON.parse(options.body).results.length})};}};
   context.window=context;vm.createContext(context);
   for(const file of ['lib/mw-practice-heats.js','coach/timing-tools.js','coach/practice-heats.js'])vm.runInContext(fs.readFileSync(file,'utf8'),context);
   context.MWCoachTimingTools.audio.unlock=async()=>true;context.MWCoachTimingTools.audio.alert=async()=>{alerts++;return true;};context.MWCoachTimingTools.audio.gun=({canFire,onFire})=>{if(!canFire())return false;shots++;onFire();return true;};
@@ -143,7 +145,7 @@ async function runUi(){
   find('heatNext').onclick();assert.equal(model.heats[model.active].rep,2);
   find('heatGroup').value='group-1';find('heatGroup').onchange();assert.equal(find('heatRestClock').textContent,'01:30','each group keeps its own countdown');assert.equal(find('heatRestAlert').hidden,false,'alert for completed group stays visible in another group');assert.match(find('heatRestAlertGroups').textContent,/Group 0/);
   find('heatGroup').value='group-0';find('heatGroup').onchange();assert.equal(find('heatRestClock').textContent,'00:00');
-  await find('heatSave').onclick();assert.equal(requests.length,1);assert.equal(requests[0].results.length,4);assert.deepEqual(requests[0].results.map(x=>x.athleteId).sort(),roster.slice(0,4).map(a=>a.id));assert.ok(requests[0].results.every(x=>x.timeSeconds===2));
+  await find('heatSave').onclick();assert.equal(requests.length,1,find('heatSaveStatus').textContent);assert.equal(requests[0].results.length,4);assert.deepEqual(requests[0].results.map(x=>x.athleteId).sort(),roster.slice(0,4).map(a=>a.id));assert.ok(requests[0].results.every(x=>x.timeSeconds===2));
   assert.equal(find('heatWhistle'),undefined);assert.equal(find('heatModeWhistle'),undefined);
   const draft=JSON.parse([...storage.entries()].find(([key])=>key.includes('heats'))[1]);assert.equal(draft.heats['group-0:0'].saved,true);
   find('heatGroup').value='group-1';find('heatGroup').onchange();find('heatNarratorMode').value='workout';find('heatNarratorMode').onchange();assert.match(spoken.at(-1).text,/Workout guidance on/);

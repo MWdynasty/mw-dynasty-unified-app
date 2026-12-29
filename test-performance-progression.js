@@ -36,7 +36,7 @@ async function database(){
         target_seconds numeric,target_min_seconds numeric,target_max_seconds numeric,pace_status text,
         recorded_at timestamptz,mw_intent text,mw_interpretation text,result_status text,workout_cycle_id uuid
       );
-      create table public.workout_completions(athlete_id uuid,program_week integer,completion_status text);
+      create table public.workout_completions(athlete_id uuid,program_week integer,completion_status text,scheduled_date date);
       create table public.athlete_strength_session_logs(
         athlete_id uuid,program_week integer,program_day integer,exercise_name text,set_number integer,
         reps_completed integer,actual_load numeric,weight_unit text,recorded_at timestamptz,training_cycle_key text
@@ -126,7 +126,7 @@ async function client(){
   };
   const calls=[];
   const context={window:page.window,document:page.document,location:page.location,localStorage:page.localStorage,sessionStorage:page.sessionStorage,
-    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('mw_get_athlete_progression_records')?{strength_max_history:[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}],personal_records:[{event:'100m',time_seconds:11.8,date_recorded:'2026-02-02',verified:true,timing_method:'electronic'},{event:'400m',time_seconds:52.4,date_recorded:'2026-02-04',verified:false,timing_method:'hand'}]}:sessionResults}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
+    navigator:page.navigator,MutationObserver:page.MutationObserver,fetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>({...sessionResults,strength_max_history:[{recorded_at:'2026-01-01T12:00:00Z',front_squat_max:225,weight_unit:'lb'},{recorded_at:'2026-02-01T12:00:00Z',front_squat_max:230,weight_unit:'lb'}],personal_records:[{event:'100m',time_seconds:11.8,date_recorded:'2026-02-02',verified:true,timing_method:'electronic'},{event:'400m',time_seconds:52.4,date_recorded:'2026-02-04',verified:false,timing_method:'hand'}]})}},console,Intl,Date,Set,Map,Number,Math,JSON,Promise,setTimeout,clearTimeout};
   vm.runInNewContext(asset,context);
   await new Promise(resolve=>setTimeout(resolve,0));
   const section=page.document.getElementById('mw-performance-progression');
@@ -154,7 +154,7 @@ async function client(){
   assert(summary.closest('.mwpi-more'),'program summary is available in detailed history');
   assert.equal(page.document.querySelector('[data-v="progress"] span').textContent,'Progression','bottom navigation explains the tab purpose');
   assert.match(section.textContent,/WEIGHTLIFTING PROGRESSION/);
-  assert.match(section.textContent,/Front squat: 230\.0 lb latest · \+5\.0 lb since first record/);
+  assert.match(section.textContent,/Front squat230\.0 lb · \+5\.0 lb/);
   assert.match(section.textContent,/SPRINT PERFORMANCE RECORDS/);
   assert.match(section.textContent,/100m: 11\.80s/);
   assert.match(section.textContent,/400m: 52\.40s/,'all saved sprint events, including 400m, are shown');
@@ -167,7 +167,7 @@ async function client(){
   const progressTab=page.document.querySelector('[data-v="progress"]');
   progressTab.click();progressTab.click();
   await new Promise(resolve=>setTimeout(resolve,0));
-  assert.equal(calls.length,2,'reselecting Progression does not reload results');
+  assert.equal(calls.length,1,'reselecting Progression does not reload results');
   assert.equal(firstContent.firstChild,firstChild,'reselecting the tab preserves the visible content');
   page.window.MW_REFRESH_PERFORMANCE_PROGRESSION();
   assert.equal(firstContent.firstChild,firstChild,'a refresh keeps existing content while loading');
