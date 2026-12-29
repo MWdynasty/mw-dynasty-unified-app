@@ -63,7 +63,8 @@ begin
       'program_day', q.program_day,
       'rep_number', q.rep_number,
       'workout_key', q.workout_key,
-      'finalized', q.finalized, 'timing_method',q.timing_source, 'actual_rest_seconds',q.actual_rest_seconds, 'source_program_week',q.source_program_week,
+      'finalized', q.finalized, 'rep_total', q.rep_total, 'reps_on_target', q.reps_on_target,
+      'timing_method',q.timing_source, 'actual_rest_seconds',q.actual_rest_seconds, 'source_program_week',q.source_program_week,
       'workout_cycle_id', q.workout_cycle_id
     ) order by q.recorded_at
   ), '[]'::jsonb)
@@ -73,7 +74,8 @@ begin
       r.target_min_seconds, r.target_max_seconds, r.pace_status,
       r.mw_intent, r.mw_interpretation, r.program_week, r.program_day,
       r.rep_number, r.workout_key, r.workout_cycle_id,r.timing_source,r.actual_rest_seconds,r.source_program_week,
-      exists(select 1 from public.workout_completions c where c.athlete_id=r.athlete_id and c.workout_key=r.workout_key and c.completion_status='completed') as finalized,
+      coalesce(c.completion_status='completed',false) as finalized,
+      c.rep_total, c.reps_on_target,
       case
         when lower(coalesce(r.mw_intent, '') || ' ' || coalesce(r.mw_interpretation, ''))
           ~ '(technical|wicket|mechanic|drill|rhythm)' then 'technical'
@@ -95,6 +97,8 @@ begin
         !~ '(tempo|recovery|controlled|sub.?max|technical|wicket|mechanic|drill|rhythm)'
         as speed_test_eligible
     from public.athlete_practice_rep_results r
+    left join public.workout_completions c
+      on c.athlete_id=r.athlete_id and c.workout_key=r.workout_key
     where r.athlete_id = v_athlete
       and r.distance_m > 0
       and r.time_seconds > 0

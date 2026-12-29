@@ -145,7 +145,7 @@ function panel({assessment,sourceWeek,elite=false,week,phase,focus,records=[],tr
  const review=speed.includes('Declining')||states.includes('Declining');
  const flag=assessment?.status==='coach_review'?'Needs attention':assessment?.status==='monitor'?'Watch':null;
  const status=([flag,alert].includes("Needs attention")?"Needs attention":flag||alert)||(review||checkpoints.some(c=>c.required&&c.status==='missing')?'Watch':speed.includes('Improving')?'Improving':speed.includes('Stable')?'Stable':'Developing');
- const action=status==='Watch'||status==='Needs attention'?assessment?.status==='coach_review'?assessment.directive?.progression:'Review recent results and recovery with your coach.':assessment?.directive?.progression||(!speed.length||speed.every(s=>s==='Baseline recorded')?'Log a comparable sprint test to assess speed.':'Repeat the same test conditions at your next checkpoint.');
+ const action=status==='Watch'||status==='Needs attention'?assessment?.status==='coach_review'?assessment.directive?.progression:'Review recent results and recovery before your next hard session. Ask Coach Mus for help interpreting your training data.':assessment?.directive?.progression||(!speed.length||speed.every(s=>s==='Baseline recorded')?'Log a comparable sprint test to assess speed.':'Repeat the same test conditions at your next checkpoint.');
  const position=w?'Week '+w+(total?' of '+total:''):'Training history';
  const priority=elite&&w?(w<=10?'Build consistent starts and controlled strength.':w<=20?'Compare speed endurance at matching rest.':w<=32?'Check meet dates before the next heavy lift.':'Protect taper recovery and keep sprint quality high.'):'';
  const demands=latest?response(session):'';

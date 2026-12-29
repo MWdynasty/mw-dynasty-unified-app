@@ -10,6 +10,7 @@ const migration=fs.readFileSync('supabase/migrations/20261101_performance_progre
 const asset=fs.readFileSync('assets/mw-performance-progression.js','utf8');
 const athletePage=fs.readFileSync('athlete/index.html','utf8');
 const companionPage=fs.readFileSync('athlete/companion.html','utf8');
+const evidenceMigration=fs.readFileSync('supabase/migrations/20261229091000_progression_evidence.sql','utf8');
 const ids={userA:'11111111-1111-4111-8111-111111111111',userB:'22222222-2222-4222-8222-222222222222',athleteA:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',athleteB:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'};
 
 function assertSingleAthleteProgressionComponent(){
@@ -18,6 +19,10 @@ function assertSingleAthleteProgressionComponent(){
   assert.doesNotMatch(companionPage,/mwEvolveProgressionPanel|Training progression/,'legacy Evolve progression markup is not present');
   assert.equal((companionPage.match(/id="progress"/g)||[]).length,1,'MW Evolve has exactly one progression mount target');
   assert.match(athletePage,/mw-performance-progression\.js\?v=/,'MW Velocity references the same canonical athlete progression renderer');
+  assert.match(evidenceMigration,/left join public\.workout_completions/,'progression reads the finalized workout receipt');
+  assert.match(evidenceMigration,/\'rep_total\', q\.rep_total/,'progression exposes the canonical rep total');
+  assert.match(asset,/reps logged · /,'progression separates logged reps from target hits');
+  assert.match(asset,/Math\.max\.apply\(null,reps\.map/,'progression reconciles rep rows with the finalized receipt');
 }
 
 async function database(){
