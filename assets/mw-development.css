@@ -1,0 +1,20 @@
+.mwdev{color:#c5d4e1;font:500 15px/1.5 system-ui;overflow-wrap:anywhere;margin:16px 0;background:#091622;border-radius:22px;padding:clamp(10px,3vw,22px);border:1px solid #876b35}
+.mwdev header{display:block;position:static;background:radial-gradient(ellipse at top right,#193747,transparent 70%);padding:12px}
+.mwdev small,.mwdev strong,.mwdev summary{color:#ffda80;font-weight:800}
+.mwdev h2,.mwdev h3,.mwdev b{display:block;color:white;letter-spacing:-.035em;font-weight:900;margin:6px 0}
+.mwdev h3{margin-top:18px}
+.mwdev details{margin:8px 0;padding:10px;background:#0d1e2e;border:1px solid #344d60;border-radius:15px;min-width:0}
+.mwdev summary{cursor:pointer;list-style:none}
+.mwdev summary small{display:block;font-size:12px}
+.mwdev .events{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mwdev .events details{padding:8px 4px;text-align:center;font-size:13px}
+.mwdev .events b{font-size:clamp(15px,4.4vw,23px)}
+.mwdev [data-state=Improving]{color:#69e2b4}
+.mwdev [data-state=Declining]{color:#ff988f}
+.mwdev progress{display:block;width:100%;accent-color:#ffcf62;margin:10px 0}
+.mwdev .runway{display:flex;gap:2px;align-items:center;margin:12px 0}
+.mwdev .runway i{flex:1;height:13px;background:#465568;border-radius:3px}
+.mwdev .runway .past{background:#66d8c1}
+.mwdev .runway .here{height:25px;background:#ffda78}
+.mwdev .runway .boundary{margin-right:5px}
+.mwdev summary small{display:block;color:#fcda81}

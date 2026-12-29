@@ -21,6 +21,7 @@ assert.equal(isSprintBenchmark({distance_m:100,time_seconds:12,intent:'competiti
 assert.equal(graphEligible({distance_m:100,time_seconds:12,intent:'competition',source:'athlete_recorded',coach_connected:false}),true);
 assert.equal(graphEligible({distance_m:100,time_seconds:12,intent:'competition',source:'athlete_recorded',coach_connected:true}),false);
 assert.equal(graphEligible({distance_m:100,time_seconds:12,intent:'competition',verification_status:'coach_approved',coach_connected:true}),true);
+for(const approval_status of ['pending_coach_review','rejected'])assert.equal(graphEligible({distance_m:100,time_seconds:12,intent:'competition',verified:true,approval_status,source:'athlete_recorded'}),false);
 assert.equal(isSprintBenchmark({distance_m:200,time_seconds:24,intent:'time_trial'}),true);
 assert.equal(isSprintBenchmark({distance_m:30,time_seconds:4.2,intent:'acceleration'}),true);
 assert.equal(isSprintBenchmark({distance_m:350,time_seconds:42,intent:'unknown'}),false);

@@ -95,13 +95,20 @@ function independentAthleteRecord(record) {
   return source === 'athlete' || source === 'athlete_recorded' || source === 'athlete_reported' || source === 'coach_mus';
 }
 
+function blockedReview(record) {
+  return [record?.approval_status,record?.verification_status,record?.benchmark_status,record?.record_status]
+    .map(normalizedSource).find(s=>/pending|reject|disapproved/.test(s));
+}
+
 function approvedOrVerified(record) {
+  if (blockedReview(record)) return false;
   const status = normalizedSource(record?.verification_status || record?.benchmark_status || record?.approval_status);
   const source = normalizedSource(record?.source || record?.record_source || record?.entry_source);
   return APPROVED_STATUSES.has(status) || Boolean(record?.verified === true) || (MEET_SOURCES.has(source) && record?.verified === true);
 }
 
 function selfReported(record) {
+  if (blockedReview(record) || !independentAthleteRecord(record)) return false;
   const status = normalizedSource(record?.verification_status || record?.benchmark_status || record?.approval_status);
   return SELF_REPORTED_STATUSES.has(status) || (independentAthleteRecord(record) && record?.verified !== true);
 }
@@ -119,10 +126,10 @@ function classifyRecord(record = {}) {
   const kind = record.kind || record.type || (record.exercise || record.exercise_name ? 'strength' : 'sprint');
   const candidate = kind === 'strength' ? isStrengthCandidate(record) : isSprintCandidate(record);
   const eligible = graphEligible({ ...record, kind });
-  const status = approvedOrVerified(record) ? 'approved_or_verified'
+  const status = blockedReview(record) || (approvedOrVerified(record) ? 'approved_or_verified'
     : selfReported(record) ? 'self_reported'
     : record?.coach_connected ? 'pending_coach_review'
-    : 'unclassified';
+    : 'unclassified');
   return {
     ...record,
     kind,
@@ -177,7 +184,7 @@ function defaultProgressionConfig({mode = PROGRESSION_MODES.observation} = {}) {
   return {
     mode,
     version: 1,
-    phases: Object.values(PHASES).map(phase => ({
+    phases: Object.values(mode===PROGRESSION_MODES.mw_program?VELOCITY_PHASES:PHASES).map(phase => ({
       code: phase.code,
       label: phase.label,
       start_week: phase.startWeek,
@@ -192,7 +199,15 @@ function defaultProgressionConfig({mode = PROGRESSION_MODES.observation} = {}) {
     status_policy: mode === PROGRESSION_MODES.observation
       ? 'observe_only'
       : 'configured_targets_required',
-    benchmark_windows: [
+    benchmark_windows: mode===PROGRESSION_MODES.mw_program ? [
+      {phase:'foundation',checkpoint:'baseline',start_week:1,end_week:2,required:true},
+      {phase:'foundation',checkpoint:'foundation_exit',start_week:10,end_week:10,required:true},
+      {phase:'pre_competition',checkpoint:'phase_entry',start_week:11,end_week:11,required:true},
+      {phase:'pre_competition',checkpoint:'phase_exit',start_week:20,end_week:20,required:true},
+      {phase:'competition',checkpoint:'meet_or_controlled_test',cadence_weeks:3,required:false},
+      {phase:'peak',checkpoint:'readiness',start_week:33,end_week:37,required:true},
+      {phase:'peak',checkpoint:'championship',start_week:38,end_week:41,required:false}
+    ] : [
       {phase: 'foundation', checkpoint: 'baseline', start_week: 1, end_week: 2, required: true},
       {phase: 'foundation', checkpoint: 'foundation_exit', start_week: 11, end_week: 12, required: true},
       {phase: 'pre_competition', checkpoint: 'phase_entry', start_week: 13, end_week: 14, required: true},

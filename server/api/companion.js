@@ -4,8 +4,8 @@ const {companionEnabled} = require('../lib/mw-companion-runtime');
 const {validateExternalWorkout} = require('../lib/mw-external-workout-validation');
 // Coach-linked athletes can see the same saved practice facts in MW Evolve.
 // The athlete JWT and row-level permissions remain the authority; this never exposes team data.
-async function coachLinkedHistory(token,month){
-  const context=await getAthleteContext({headers:{authorization:'Bearer '+token}});
+async function coachLinkedHistory(token,month,context){
+  const owners=new Set(context.coachRelationship.coaches.map(x=>x.coach_user_id).filter(Boolean));
   const athleteId=context.athlete?.id;
   if(!athleteId) throw Error('Athlete profile not found.');
   const start=month+'-01';
@@ -18,21 +18,22 @@ async function coachLinkedHistory(token,month){
     return data;
   };
   const encoded=encodeURIComponent(athleteId);
-  const [completions,reps]=await Promise.all([
-    read('workout_completions?athlete_id=eq.'+encoded+'&completion_status=eq.completed&scheduled_date=gte.'+start+'&scheduled_date=lt.'+end+'&select=workout_key,program_week,program_day,scheduled_date,completed_at,pace_reps_total,pace_reps_hit&order=scheduled_date.desc').catch(()=>[]),
-    read('athlete_practice_rep_results?athlete_id=eq.'+encoded+'&recorded_at=gte.'+start+'T00:00:00Z&recorded_at=lt.'+end+'T00:00:00Z&select=workout_key,distance_m,time_seconds,timing_source,mw_intent,recorded_at&order=recorded_at.asc').catch(()=>[])
+  const [completions,reps,custom]=await Promise.all([
+    read('workout_completions?athlete_id=eq.'+encoded+'&completion_status=eq.completed&scheduled_date=gte.'+start+'&scheduled_date=lt.'+end+'&select=workout_key,program_week,program_day,scheduled_date,completed_at,pace_reps_total,pace_reps_hit&order=scheduled_date.desc'),
+    read('athlete_practice_rep_results?athlete_id=eq.'+encoded+'&recorded_at=gte.'+start+'T00:00:00Z&recorded_at=lt.'+end+'T00:00:00Z&coach_session_id=not.is.null&select=coach_user_id,coach_session_id,rep_number,target_seconds,target_min_seconds,target_max_seconds,pace_status,result_status,workout_key,distance_m,time_seconds,timing_source,mw_intent,recorded_at&order=recorded_at.asc'),
+    read('coach_custom_practice_results?athlete_id=eq.'+encoded+'&session_date=gte.'+start+'&session_date=lt.'+end+'&select=id,coach_user_id,session_date,revision,assignment_id,block_index,prescription,results')
   ]);
   const repsByWorkout=new Map();
   for(const rep of reps){
-    if(!rep.workout_key) continue;
+    if(!rep.workout_key||!owners.has(rep.coach_user_id)) continue;
     const rows=repsByWorkout.get(rep.workout_key)||[];
-    rows.push({distance_m:Number(rep.distance_m)||0,time_seconds:rep.time_seconds==null?null:Number(rep.time_seconds),recovery_seconds:null,timing_method:rep.timing_source||'unknown',intent:rep.mw_intent||'unknown'});
+    rows.push({rep_number:rep.rep_number,target_seconds:rep.target_seconds,target_min_seconds:rep.target_min_seconds,target_max_seconds:rep.target_max_seconds,pace_status:rep.pace_status,result_status:rep.result_status,distance_m:Number(rep.distance_m)||0,time_seconds:rep.time_seconds==null?null:Number(rep.time_seconds),recovery_seconds:null,timing_method:rep.timing_source||'unknown',intent:rep.mw_intent||'unknown'});
     repsByWorkout.set(rep.workout_key,rows);
   }
-  return completions.map(row=>{
+  return completions.filter(row=>repsByWorkout.has(row.workout_key)).map(row=>{
     const completed=Number(row.pace_reps_total)>0?' · '+Number(row.pace_reps_hit||0)+'/'+Number(row.pace_reps_total)+' pace reps saved':'';
     return {id:row.workout_key,date:row.scheduled_date||String(row.completed_at||'').slice(0,10),source:'Coach practice',evidenceLabel:'Coach saved',summary:'Coach-saved practice · Week '+row.program_week+' · Session '+row.program_day+completed,details:{category:'track',sets:[],reps:repsByWorkout.get(row.workout_key)||[]}};
-  });
+  }).concat(custom.filter(x=>owners.has(x.coach_user_id)).map(require('../lib/mw-custom-development').session)).sort((a,b)=>b.date.localeCompare(a.date));
 }
 
 module.exports = async (req,res) => {
@@ -55,9 +56,9 @@ module.exports = async (req,res) => {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({error:'Choose a calendar month.'});
       const context=await getAthleteContext({headers:{authorization:'Bearer '+token}});
       const history=context.coachRelationship?.connected
-        ? await coachLinkedHistory(token,month)
+        ? await coachLinkedHistory(token,month,context)
         : await rpc('mw_external_workout_history',token,{p_month:month+'-01'});
-    return res.json({history,evidence:require('../lib/mw-companion-evidence').companionEvidence(history)});
+    return res.json({history,evidence:require('../lib/mw-companion-evidence').companionEvidence(history,Boolean(context.coachRelationship?.connected))});
   }
   if (req.method!=='POST') return res.status(405).json({error:'GET or POST required'});
   const input=req.body;
