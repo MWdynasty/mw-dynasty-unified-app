@@ -164,6 +164,7 @@
       fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
         .then(async function(result){
+          if(result.speed_history?.length&&result.speed_history.every(r=>typeof r.finalized==='boolean'))return {...result,speed_history:result.speed_history.filter(r=>r.finalized)};
           const athlete=window.completionAthleteId?.();
           if(!athlete||document.getElementById('progressMonth')||!result.speed_history?.length)return result;
           const ids=new Set();
@@ -450,6 +451,7 @@
     content.replaceChildren();
     if(data.status==='no_profile'){content.appendChild(node('p','Finish your athlete profile to start tracking progression.','mwpi-empty'));return}
     var sprint=Array.isArray(data.speed_history)?data.speed_history:[];
+    if(window.MWDevelopment)sprint=sprint.filter(r=>r.finalized!==false);
     if(document.getElementById('progressMonth')&&window.MWDevelopment)sprint=window.MWJournalDevelopment?.track||[];
     var strength=Array.isArray(data.strength_history)?data.strength_history:[];
     if(document.getElementById('progressMonth')&&window.MWDevelopment)strength=window.MWJournalDevelopment?.lifts||[];
@@ -460,7 +462,7 @@
       const week=window.activeMWWeek?.()||data.current_week;
       const paint=program=>{
         const journal=window.MWJournalDevelopment;
-        const records=(data.personal_records||[]).filter(r=>r.record_status!=='rejected'&&(!window.mwJournalConnected||r.verified||r.record_status==='verified'));
+        const records=(data.personal_records||[]).filter(r=>!/pending|rejected/.test(dev.source(r))&&(!window.mwJournalConnected||r.verified||r.record_status==='verified'));
         const session=program?.track?.sessions?.find(s=>+s.day===(new Date().getDay()||7));
         wrapper.innerHTML=dev.panel(evolve?{...journal,records:records.concat(journal?.records||[])}:{
           elite:true,week,assessment:program?.performanceIntelligence,phase:program?.track?.phaseName,sourceWeek:program?.track?.masterSourceWeek,meet:program?.seasonPlan?.peakDate,records,track:sprint,lifts:strength,focus:session?.focus||program?.track?.objective,

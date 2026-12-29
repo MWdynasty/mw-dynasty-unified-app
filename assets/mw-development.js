@@ -17,7 +17,7 @@ function trend(rows,lift=false){
  for(const r of rows){
   const d=date(r),v=Number(lift?r.weight:r.time_seconds);
   if(!valid(d)||!Number.isFinite(v)||v<=0||/pending|rejected/.test(source(r)))continue;
-  const group=JSON.stringify([eventName(r.event),r.revision,r.assignment_id,r.timing_method,r.phase,r.intent_group,r.distance_m,r.intensity_percent,r.rest_target,r.surface,r.wind,r.readiness_band,r.workload_band,r.reps,r.unit,source(r)]);
+  const group=JSON.stringify([eventName(r.event),r.revision,r.assignment_id,r.timing_method,r.phase,r.intent_group,r.distance_m,r.intensity_percent??r.target_seconds,r.rest_target,r.surface,r.wind,r.readiness_band,r.workload_band,r.reps,r.unit,source(r)]);
   const key=d+'|'+group;
   if(!days.has(key)||(lift?v>days.get(key).v:v<days.get(key).v))days.set(key,{d,v,group,r});
  }
@@ -94,6 +94,11 @@ function developmentZone(points,unit){
 }
 function panel({assessment,sourceWeek,elite=false,week,phase,focus,records=[],track=[],lifts=[],checkpoints=[],asOf,alert,meet,taper,total}){
  const w=Number(week)||0;
+ if(elite){
+   const phaseFor=r=>{const n=Number(r.source_program_week||r.program_week);return n>0?(n<=10?1:n<=20?2:n<=32?3:4):r.phase};
+   track=track.map(r=>({...r,phase:phaseFor(r)}));
+   lifts=lifts.map(r=>({...r,phase:phaseFor(r)}));
+ }
  const stages=['Foundation','Pre-Competition','Competition','Peak / Championship'];
  if(elite){total=41;phase=phase||(w?stages[w<=10?0:w<=20?1:w<=32?2:3]:null);if(!taper&&sourceWeek>=38)taper="Active";}
  const next=checkpoints.filter(x=>['scheduled','pending'].includes(x.status)&&valid(x.scheduled_for)).map(x=>x.scheduled_for).sort()[0];
@@ -142,6 +147,10 @@ function panel({assessment,sourceWeek,elite=false,week,phase,focus,records=[],tr
  const status=([flag,alert].includes("Needs attention")?"Needs attention":flag||alert)||(review||checkpoints.some(c=>c.required&&c.status==='missing')?'Watch':speed.includes('Improving')?'Improving':speed.includes('Stable')?'Stable':'Developing');
  const action=status==='Watch'||status==='Needs attention'?assessment?.status==='coach_review'?assessment.directive?.progression:'Review recent results and recovery with your coach.':assessment?.directive?.progression||(!speed.length||speed.every(s=>s==='Baseline recorded')?'Log a comparable sprint test to assess speed.':'Repeat the same test conditions at your next checkpoint.');
  const position=w?'Week '+w+(total?' of '+total:''):'Training history';
+ const priority=elite&&w?(w<=10?'Build consistent starts and controlled strength.':w<=20?'Compare speed endurance at matching rest.':w<=32?'Check meet dates before the next heavy lift.':'Protect taper recovery and keep sprint quality high.'):'';
+ const demands=latest?response(session):'';
+ const recovery=assessment?.directive?.recovery||((latest?.effort>=8)?'High reported effort. Review recovery before the next hard session.':'');
+
  const qualities=[
   ['Starts & acceleration',/accel|start|block/i],
   ['Maximum velocity',/max(?:imum)?.velocity|fly/i],
@@ -168,12 +177,12 @@ function panel({assessment,sourceWeek,elite=false,week,phase,focus,records=[],tr
   }
  }
  const runway=elite&&w?'<div class="runway" aria-label="Week '+w+' of 41">'+Array.from({length:41},(_,i)=>'<i class="'+(i+1===w?'here':i<w?'past':'future')+([10,20,32].includes(i+1)?' boundary':'')+'"></i>').join('')+'</div>':'';
- return '<article class="mwdev"><header><small>'+esc(elite?'ELITE 41 · '+(phase||'Season'):phase||'Your program')+'</small><h2>'+esc(position)+'</h2><strong>'+esc(status)+'</strong> · Competition readiness · '+esc(score)+explanation+'<p>'+esc(focus||'Review your latest training')+'</p>Next test · '+esc(upcoming)+'<p>'+esc(action)+'</p></header>'+
+ return '<article class="mwdev"><header><small>'+esc(elite?'ELITE 41 · '+(phase||'Season'):phase||'Your program')+'</small><h2>'+esc(position)+'</h2><strong>'+esc(status)+'</strong> · Competition readiness · '+esc(score)+explanation+'<p>'+esc(focus||'Review your latest training')+'</p>Next test · '+esc(upcoming)+'<p>'+esc([action,priority].filter(Boolean).join(" "))+'</p></header>'+
  '<div class="events">'+[100,200,400].map(n=>card(n+'m',records.filter(r=>eventName(r.event)===n+'m'),false,support(n))).join('')+'</div>'+
  (total&&w?'<h3>Season runway</h3>'+(runway||'<progress aria-label="Program week" max="'+Number(total)+'" value="'+w+'"></progress>')+(elite?stages.map(s=>s===phase?'<strong>'+s+'</strong>':s).join(' · '):esc(phase)):'')+
  (meet?'<p>Meet · '+esc(meet)+'</p>':'')+(taper?'<p>Taper · '+esc(taper)+'</p>':'')+
  (assessment?.directive?'<details><summary>Track, strength & recovery</summary>'+[assessment.explanation,assessment.directive.track,assessment.directive.strength,assessment.directive.recovery].map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>':'')+
- '<h3>Training response</h3>'+(latest?esc(date(latest)+' · '+response(session)):'Save a practice to see your response.')+
+ '<h3>Training response</h3>'+(latest?esc(date(latest)+' · '+demands):'Save a practice to see your response.')+(recovery?'<p>'+esc(recovery)+'</p>':'')+
  qualityView+[...new Set(signals)].map(s=>'<p>'+esc(s)+'</p>').join('')+
  [...buckets].filter(([key,rs])=>!rs.every(r=>r.speed_test_eligible===true)||!qualities.some(([,re])=>re.test(key))).map(([name,rs])=>rs.every(r=>r.speed_test_eligible===true)?card(name,rs):'<p>'+esc(name)+' · '+rs.length+' training reps</p>').join('')+
  [...strength].map(([name,rs])=>card(name,rs,true)).join('')+
@@ -181,4 +190,15 @@ function panel({assessment,sourceWeek,elite=false,week,phase,focus,records=[],tr
  '</article>';
 }
 root.MWDevelopment={readinessReport,trend,panel,response,eventName,source};
+
+if(root.document&&!root.mwShowDevelopment)root.mwShowDevelopment=async(target,kind)=>{
+ const week=root.activeMWWeek?.();
+ if(!week||!target||!root.loadMWProgramWeek)return;
+ const data=await root.loadMWProgramWeek(week,true);
+ const a=data?.performanceIntelligence;
+ if(!a||!target.isConnected)return;
+ const note=root.document.createElement('p');
+ note.textContent=[a.directive?.[kind],a.directive?.recovery,a.directive?.progression].filter(Boolean).join(' ');
+ target.appendChild(note);
+};
 })(typeof window==='undefined'?globalThis:window);

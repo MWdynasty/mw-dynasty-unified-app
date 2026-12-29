@@ -333,8 +333,13 @@ module.exports=async(req,res)=>{
       const week=today?.week||custom.find(own)?.prescription?.week;
       const block=ranges.find(x=>week>=x.start_week&&week<=x.end_week);
       const uploaded=custom.filter(own).map(require('../../lib/mw-custom-development').session);
-      const track=elite?athletePractice.filter(r=>own(r)&&finalized.has(r.workout_key)).map(r=>({...r,intent_group:r.mw_intent,timing_method:r.timing_source})):uploaded.flatMap(x=>x.details.reps);
-      const lifts=(elite?strength.filter(own):[]).map(r=>({recorded_at:r.recorded_at,exercise:r.exercise_name,reps:r.reps_completed,weight:r.actual_load,unit:r.weight_unit}));
+      const track=elite?athletePractice.filter(r=>own(r)&&finalized.has(r.workout_key)).map(r=>({...r,speed_test_eligible:/accel|start|velocity|flying|speed.endurance|time.trial|sprint.test/i.test(r.mw_intent)&&!/tempo|recovery|drill|technical/i.test(r.mw_intent),intent_group:r.mw_intent,timing_method:r.timing_source})):uploaded.flatMap(x=>x.details.reps);
+      const lifts=(elite?strength.filter(own):[]).map(r=>({program_week:r.program_week,recorded_at:r.recorded_at,exercise:r.exercise_name,reps:r.reps_completed,weight:r.actual_load,unit:r.weight_unit}));
+      if(!elite)for(const row of strengthMaxHistory.filter(own)){
+        for(const key of ['power_clean','front_squat','back_squat','deadlift']){
+          if(row[key+'_max']>0)lifts.push({recorded_at:row.last_max_test||row.recorded_at,exercise:key.replaceAll('_',' ')+' benchmark',reps:1,unit:row.weight_unit,weight:row[key+'_max']});
+        }
+      }
       athlete.development={elite,week:elite?athlete.sprint.latest?.program_week:week,total:elite?41:Math.max(0,...ranges.map(x=>+x.end_week)),phase:elite?null:today?.phase||block?.label||uploaded[0]?.phase,focus:assigned.map(p=>p.programName+' · '+p.session.title+' · '+p.session.work).join(' / ')||uploaded[0]?.summary,
         checkpoints:checkpointRows.filter(own),records:personalRecords.filter(r=>own(r)&&!['pending_coach_review','rejected'].includes(r.approval_status)&&(r.verified||['approved','verified'].includes(r.approval_status))),
         track,lifts,alert:observationOnly?null:athlete.flags.some(f=>f.level==='attention')?'Needs attention':athlete.flags.length?'Watch':null};

@@ -201,7 +201,7 @@
     drawCalendar(entries,el('month').value);
     renderPracticeActivity(entries);
     const connected=window.mwJournalConnected;
-    const track=entries.flatMap(w=>w.details.reps.map(r=>({...r,effort:w.details.effort,recorded_at:w.date,workout_key:w.id,intent_group:r.intent})));
+    const track=entries.flatMap(w=>w.details.reps.map(r=>({...r,speed_test_eligible:/^(acceleration|maximum_velocity|speed_endurance)$/.test(r.intent),effort:w.details.effort,recorded_at:w.date,workout_key:w.id,intent_group:r.intent})));
     const lifts=entries.flatMap(w=>w.details.sets.map(s=>({...s,recorded_at:w.date})));
     const records=connected?[]:(evidence?.benchmarkProgression||[]).filter(s=>s.intent==='competition').flatMap(s=>s.points.map(p=>({
       event:s.distance_m+'m',time_seconds:p.value,date_recorded:p.date,timing_method:s.timing_method,record_status:'self_reported'
