@@ -349,14 +349,19 @@
     else{
       var first=valid[0],key=function(row){return [dayKey(dateOf(row)),row.workout_cycle_id||'',row.workout_key||'',row.program_week||'',row.program_day||''].join('|')};
       var reps=valid.filter(function(row){return key(row)===key(first)}),targets=reps.filter(function(row){return ['on_pace','outside_target'].includes(row.pace_status)}),hit=targets.filter(function(row){return row.pace_status==='on_pace'}).length;
+      // The finalized workout receipt is authoritative for the completed-rep
+      // total. Rep rows remain the evidence list, but target-hit is a separate
+      // metric and must never be presented as the number of reps logged.
+      var receiptTotal=Math.max.apply(null,reps.map(function(row){return Number(row.rep_total)||0}).concat([0]));
+      var loggedTotal=Math.max(reps.length,receiptTotal);
       measured.appendChild(node('p','Latest measured practice · '+dateOf(first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})));
       measured.appendChild(node('p','Today’s prescribed workout is shown in Train. This visual updates when measured target reps are saved; training-only work does not create pace dots.'));
       if(targets.length){
         var pct=Math.round(hit/targets.length*100);measured.appendChild(node('strong','Target pace hit · '+pct+'%','mwpi-session-title'));
         var bar=node('div',null,'mwpi-week-track'),fill=node('span',null,'mwpi-week-fill');fill.style.width=pct+'%';bar.appendChild(fill);measured.appendChild(bar);
-        measured.appendChild(node('p',hit+' of '+targets.length+' reps on target'));
+        measured.appendChild(node('p',loggedTotal+' reps logged · '+hit+' of '+targets.length+' on target'));
         var dots=node('div',null,'mwpi-rep-dots');targets.forEach(function(row,i){var dot=node('span',row.pace_status==='on_pace'?'✓':'!');dot.dataset.hit=String(row.pace_status==='on_pace');dot.setAttribute('aria-label','Rep '+(i+1)+(row.pace_status==='on_pace'?' on target':' outside target'));dots.appendChild(dot)});measured.appendChild(dots);
-      }else measured.appendChild(node('p','No target-pace comparisons saved for this session.'));
+      }else measured.appendChild(node('p',loggedTotal+' reps logged · No target-pace comparisons saved for this session.'));
     }
     panel.appendChild(measured);
   }
