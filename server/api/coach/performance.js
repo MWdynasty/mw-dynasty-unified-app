@@ -33,7 +33,8 @@ function checkpointCoverage(checkpoints=[]){
 function sprintEventProgression(rows,athleteId){
   const groups=new Map();
   for(const row of (rows||[]).filter(x=>x.athlete_id===athleteId)){
-    const approval=String(row.verification_status||row.benchmark_status||row.mark_type||'').toLowerCase();
+    const approval=String(row.approval_status||row.verification_status||row.benchmark_status||row.mark_type||'').toLowerCase();
+    if(['pending','pending_review','rejected'].includes(approval))continue;
     if(row.verified!==true && !['approved','coach_approved','verified','official','confirmed'].includes(approval))continue;
     const value=Number(row.time_seconds),date=String(row.date_recorded||'').slice(0,10),event=String(row.event||'').trim(),timing=String(row.timing_method||'unspecified').toLowerCase();
     if(!event||!date||!Number.isFinite(value)||value<=0)continue;
@@ -161,7 +162,7 @@ function quickSprintSession(completion){
   };
 }
 
-function summarizeAthlete(athleteId,paceRows,completionRows,strengthRows,strengthCheckins,practiceRows=[],strengthMaxHistory=[],personalRecords=[]){
+function summarizeAthlete(athleteId,paceRows,completionRows,strengthRows,strengthCheckins,practiceRows=[],strengthMaxHistory=[],personalRecords=[],phaseConfig){
   const completionMap=new Map(completionRows.filter(x=>x.athlete_id===athleteId).map(x=>[x.workout_key,x]));
   const groups=new Map();
   for(const r of paceRows.filter(x=>x.athlete_id===athleteId)){
@@ -216,7 +217,7 @@ function summarizeAthlete(athleteId,paceRows,completionRows,strengthRows,strengt
   for(const r of practiceRows.filter(x=>x.athlete_id===athleteId)){const key=r.session_id||`${r.session_date}|${r.group_name||''}`;if(!practiceGroups.has(key))practiceGroups.set(key,[]);practiceGroups.get(key).push(r)}
   const coachPracticeSessions=[...practiceGroups.values()].map(coachPracticeSession).filter(Boolean).sort((a,b)=>String(b.session_date||'').localeCompare(String(a.session_date||'')));
   const latest=sprintSessions[0]||null;
-  const currentPhase=phaseForWeek(latest?.program_week);
+  const currentPhase=phaseForWeek(latest?.program_week,phaseConfig);
   const benchmarkRecords=(personalRecords||[]).filter(row=>row.athlete_id===athleteId&&classifyRecord({distance_m:Number(String(row.event||'').match(/\\d+/)?.[0]),time_seconds:row.time_seconds,intent:'competition'}).benchmark_eligible);
   const latestSprintExecution=latest?.execution_score_pct==null?NaN:Number(latest.execution_score_pct);
   let combinedStrengthSprintSignal='insufficient_shared_data';
@@ -290,7 +291,7 @@ module.exports=async(req,res)=>{
       rows(`athlete_strength_checkins?select=athlete_id,program_week,strength_day,day_label,status,note,session_feel,lifecycle_status,completed_at,recorded_at&${filter}&order=recorded_at.desc&limit=1000`,c.token),
       rows(`coach_practice_timing_results?select=session_id,athlete_id,session_date,division,group_name,lane_number,rep_number,time_seconds,target_min_seconds,target_max_seconds,actual_rest_seconds,timing_source,pace_status,created_at&${filter}&order=created_at.desc&limit=2000`,c.token).catch(()=>[]),
       rows(`athlete_strength_max_history?select=athlete_id,power_clean_max,front_squat_max,back_squat_max,deadlift_max,deadlift_type,weight_unit,last_max_test,recorded_at,change_source&${filter}&order=recorded_at.asc&limit=1500`,c.token).catch(()=>[]),
-      rows(`athlete_prs?select=athlete_id,event,time_seconds,date_recorded,verified,timing_method,mark_type&${filter}&order=date_recorded.asc&limit=2000`,c.token).catch(()=>[])
+      rows(`athlete_prs?select=athlete_id,event,time_seconds,date_recorded,verified,approval_status,timing_method,mark_type&${filter}&order=date_recorded.asc&limit=2000`,c.token).catch(()=>[])
     ]);
     const observationOnly=progressionConfig.mode==='observation';
     const paceMap=new Map();
@@ -305,7 +306,7 @@ module.exports=async(req,res)=>{
       });
     }
     const combinedPace=[...paceMap.values()];
-    const rawAthletes=athleteIds.map(id=>summarizeAthlete(id,combinedPace,completions,strength,strengthCheckins,practiceTiming,strengthMaxHistory,personalRecords));
+    const rawAthletes=athleteIds.map(id=>summarizeAthlete(id,combinedPace,completions,strength,strengthCheckins,practiceTiming,strengthMaxHistory,personalRecords,coachTier==='mw_sprint_performance'?require('../../lib/mw-progression-config').VELOCITY_PHASES:undefined));
     const athletes=observationOnly?rawAthletes.map(athlete=>({
       ...athlete,
       flags:[],

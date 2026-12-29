@@ -70,6 +70,7 @@ assert.equal(completed.week,plan.seasonLengthWeeks);
 const continuationPhases=phaseAllocation(16,{continuation:true});
 const continuationMap=sourceWeekMap(continuationPhases,{continuation:true});
 assert(Number(continuationMap['1'].sourceWeek)>=7);
+for(const n of [14,18]){const m=sourceWeekMap(phaseAllocation(n,{continuation:true}),{continuation:true});assert.equal(new Set(Object.values(m).map(x=>x.sourceWeek)).size,n);}
 
 console.log('MW Season Intelligence tests passed');
 
@@ -78,7 +79,7 @@ const young=recommendedTiers({athlete:{date_of_birth:'2013-10-01'}},{dateOfBirth
 assert.equal(young.trackTier,'foundation');
 assert.equal(young.strengthTier,'foundation');
 const youngLoad=developmentalLoadProfile({dateOfBirth:'2013-10-01',trainingYears:0,trackTier:young.trackTier,strengthTier:young.strengthTier});
-assert.equal(youngLoad.track.volumeFactor,0.75);
+assert.equal(youngLoad.track.volumeFactor,0.60);
 assert.equal(youngLoad.track.recoveryFactor,1.20);
 assert.equal(youngLoad.strength.rpeCap,6);
 
@@ -140,9 +141,9 @@ assert.equal(personal.seasonEndDate,'2027-08-01');
 assert.equal(Object.keys(personal.sourceWeekMap).length,41);
 assert.equal(personal.trackAndStrengthSynchronized,true);
 for(let week=1;week<=41;week++)assert.equal(personal.sourceWeekMap[String(week)].sourceWeek,week);
-assert.equal(personal.phasePlan.foundation.count,12);
-assert.equal(personal.phasePlan.pre_competition.count,12);
-assert.equal(personal.phasePlan.competition.count,13);
-assert.equal(personal.phasePlan.peak.count,4);
+assert.equal(personal.phasePlan.foundation.count,10);
+assert.equal(personal.phasePlan.pre_competition.count,10);
+assert.equal(personal.phasePlan.competition.count,12);
+assert.equal(personal.phasePlan.peak.count,9);
 assert.throws(()=>buildPersonalPerformancePlan({startDate:'invalid'}));
 console.log('MW Personal Performance 41-week continuity tests passed');

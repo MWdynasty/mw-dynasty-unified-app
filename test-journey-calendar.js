@@ -14,6 +14,7 @@ let seasonStart='2026-09-07';
 const context=()=>({token:'fixture',user:{id:userId},profile:{role:audience},athlete:{id:athleteId},features:{access:{smart_entry:true}}});
 function handler(file){
   const scope={module:{exports:{}},console,process,fetch:global.fetch,require(name){
+    if(name.endsWith('/elite41-context'))return require('./test-elite41-fixture');
     if(name.endsWith('/mw-auth')||name.endsWith('/mw-coach-auth'))return {
       SUPABASE_URL:'https://fixture.invalid',SUPABASE_KEY:'fixture',
       authenticate:async()=>({token:'fixture',user:{id:userId}}),

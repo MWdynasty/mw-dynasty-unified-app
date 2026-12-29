@@ -58,10 +58,7 @@ module.exports=async function handler(req,res){
     const rawTrainingAge=Math.max(0,Number(b.trainingAge)||0);
     const phaseCode=calendar.mode==='season_plan'
       ? String(calendar.phaseCode||'foundation')
-      : Number(calendar.phase||1)===1?'foundation'
-        : Number(calendar.phase||1)===2?'strength_speed'
-          : Number(calendar.phase||1)===3?'pre_competition'
-            : Number(calendar.phase||1)===4?'competition':'peak';
+      : ['foundation','pre_competition','competition','peak'][Number(calendar.phase||1)-1]||'foundation';
     const payload={
       p_season_week:Number(calendar.week||1),
       p_season_phase:phaseCode,
@@ -83,7 +80,7 @@ module.exports=async function handler(req,res){
       strengthTier:tiers.strengthTier
     });
     const assignedWeek=Math.max(1,Math.min(41,Math.trunc(Number(result.assignedWeek||result.assigned_week||calendar.week||1))));
-    const programVersion=`mw-season-intelligence-v2+${PROGRAM_VERSION}`;
+    const programVersion=PROGRAM_VERSION;
     if(result.hold){
       await sj(`athlete_program_state?athlete_id=eq.${encodeURIComponent(c.athlete.id)}`,token,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({program_status:'needs_review',track_tier:'foundation',strength_tier:'foundation',program_version:programVersion,assignment_updated_at:new Date().toISOString(),assignment_updated_by:c.user.id})});
       if(calendar.mode==='season_plan'&&calendar.planId){

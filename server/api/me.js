@@ -67,7 +67,7 @@ async function refresh(req){
         };
       }
     }catch{}
-    const schedule=buildStrengthSchedule(scheduleState,plan);
+    const schedule=await require('../lib/elite41-context').run({token},()=>buildStrengthSchedule(scheduleState,plan));
     if(schedule.length){
       await fetch(`${SUPABASE_URL}/rest/v1/rpc/mw_refresh_own_strength_schedule`,{
         method:'POST',headers,body:JSON.stringify({p_schedule:schedule})

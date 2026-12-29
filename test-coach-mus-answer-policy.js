@@ -37,6 +37,7 @@ function fixture(audience,{env={},fullMW=false,intelligence=false}={}){
         getAthleteContext:async()=>({token:'fixture-session',user:{id:'fixture-athlete'},profile:{first_name:'Athlete'},athlete:{selected_events:['200m']},prs:[],programState:{onboarding_assessment_completed_at:'2026-11-01',track_tier:'performance',strength_tier:'performance'},features:{access:{has_access:true,mw_training_system:fullMW,ai_intelligence:intelligence}}}),
         rpc:async name=>name==='mw_athlete_schedule_snapshot'?{mode:'coach_managed'}:[]
       };
+    if(name.endsWith('/elite41-context'))return require('./test-elite41-fixture');
       if(name.includes('mw-authoritative-state'))return {resolveAuthoritativeState:async()=>({week:1,day:1,sourceWeek:1,authority:'fixture'})};
       if(name.includes('mw-performance-intelligence'))return {loadPerformanceContext:async()=>({}),evaluatePerformance:()=>({status:'ready'})};
       return requireFromHandler(name);

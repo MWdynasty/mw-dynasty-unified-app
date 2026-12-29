@@ -32,7 +32,7 @@ function planSummary(p){
     seasonStartDate:p.season_start_date||p.seasonStartDate,firstMeetDate:p.first_meet_date||p.firstMeetDate||null,
     primaryPeakDate:p.primary_peak_date||p.primaryPeakDate,secondaryPeakDate:p.secondary_peak_date||p.secondaryPeakDate||null,
     seasonLengthWeeks:Number(p.season_length_weeks||p.seasonLengthWeeks||0),
-    phasePlan:p.phase_plan||p.phasePlan||{},mappingVersion:p.mapping_version||p.mappingVersion||'mw-season-map-v1',
+    phasePlan:p.phase_plan||p.phasePlan||{},mappingVersion:p.mapping_version||p.mappingVersion||'mw-elite41-map-r1',
     continuationFromPlanId:p.continuation_from_plan_id||p.continuationFromPlanId||null
   };
 }

@@ -10,11 +10,7 @@ function clampDay(v){
 }
 function phaseFromWeek(w){
   const n=clampWeek(w);
-  if(n<=8)return 1;
-  if(n<=16)return 2;
-  if(n<=24)return 3;
-  if(n<=33)return 4;
-  return 5;
+  return n<=10?1:n<=20?2:n<=32?3:4;
 }
 function validTimeZone(value){
   const tz=String(value||'').trim();
@@ -45,8 +41,8 @@ function resolveFromCalendar(stored={},calendar=null,{now=new Date(),timeZone=nu
   const hasCalendar=calendar&&Number.isFinite(Number(calendar.week));
   const week=hasCalendar?clampWeek(calendar.week):clampWeek(stored.current_week||1);
   const phase=hasCalendar
-    ? Math.max(1,Math.min(5,Number(calendar.phase||phaseFromWeek(week))))
-    : Math.max(1,Math.min(5,Number(stored.current_phase||phaseFromWeek(week))));
+    ? Math.max(1,Math.min(4,Number(calendar.phase||phaseFromWeek(week))))
+    : Math.max(1,Math.min(4,Number(stored.current_phase||phaseFromWeek(week))));
   const sourceWeek=hasCalendar
     ? clampWeek(calendar.sourceWeek||week)
     : clampWeek(stored.source_program_week||week);

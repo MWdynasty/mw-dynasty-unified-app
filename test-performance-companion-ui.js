@@ -27,12 +27,17 @@ async function run(){
   w.eval(fs.readFileSync('assets/mw-shared-progression.js','utf8'));
   w.eval(fs.readFileSync('assets/mw-companion.js','utf8'));
   await new Promise(resolve=>setImmediate(resolve));
-  const progressionText=el('progressCharts').textContent;
-  assert.match(progressionText,/Starts & Acceleration/,'MW Evolve always shows the short-sprint progression panel');
+  w.MWAccountStorage={local:{getItem:key=>key==='mwSupabaseSession'?JSON.stringify({access_token:'synthetic',user:{id:'fixture'}}):null},session:{getItem:()=>null}};
+  const appFetch=w.fetch;
+  w.fetch=async(url,options)=>url.includes('mw_get_performance_progression_history')?{ok:true,json:async()=>({status:'ok',speed_history:[],strength_history:[],consistency:{}})}:appFetch(url,options);
+  w.eval(fs.readFileSync('assets/mw-performance-progression.js','utf8'));
+  await new Promise(resolve=>setTimeout(resolve,20));
+  const progressionText=el('mw-performance-progression').textContent;
+  assert.match(progressionText,/Starts & Acceleration/i,'MW Evolve always shows the short-sprint progression panel');
   assert.match(progressionText,/100m Sprint Time Progression/);
   assert.match(progressionText,/200m Sprint Time Progression/);
   assert.match(progressionText,/400m Sprint Time Progression/);
-  assert.match(progressionText,/Weightlifting Progression/,'MW Evolve keeps weightlifting visible while the athlete builds a baseline');
+  assert.match(progressionText,/Weightlifting Progression/i,'MW Evolve keeps weightlifting visible while the athlete builds a baseline');
   el('voice').onclick();
   const cancelled=recognition;
   w.dispatchEvent(new w.Event('pagehide'));
@@ -74,7 +79,7 @@ async function run(){
     ['independent',true],['independent',false],['coach_connected',false]
   ]){
     const home=new Window({url:'https://preview.example/athlete/companion?home=1',settings:{navigation:{disableMainFrameNavigation:true},disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});
-    home.document.write(w.document.documentElement.outerHTML.replace(/<script[^>]*>[\s\S]*?<\/script>|<link[^>]*>/g,''));
+    home.document.write(fs.readFileSync('athlete/companion.html','utf8').replace(/<script[^>]*>[\s\S]*?<\/script>|<link[^>]*>/g,''));
     home.MW_COMPANION_PREVIEW=true;
     home.MWAccountScope=w.MWAccountScope;
     home.extractWorkout=extractWorkout;
@@ -95,7 +100,8 @@ async function run(){
       await button.onclick();
       assert.deepEqual(posts,[['/api/companion',{action:'choose_mode',mode:'external_coach'}]]);
     }
-    if(!eligible){
+    if(pathway==="coach_connected"){assert.equal(home.document.getElementById("log").closest("section").hidden,true);assert.deepEqual(posts,[]);}
+    if(!eligible&&pathway!=='coach_connected'){
       assert.equal(home.document.getElementById('log').hidden,false);
       home.document.getElementById('summary').value='4 x 100m';
       home.document.getElementById('log').onsubmit({preventDefault(){}});

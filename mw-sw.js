@@ -1,4 +1,4 @@
-const CACHE='mw-dynasty-shell-v30-progression-unified';
+const CACHE='mw-dynasty-shell-v31-elite41';
 const CORE=[
   '/',
   '/athlete/',

@@ -107,7 +107,7 @@ async function directory(){
  const {Window}=await import('happy-dom');const window=new Window(),content=window.document.createElement('div');
  content.id='content';window.document.body.append(content);
  const html=fs.readFileSync('founder/index.html','utf8');
- const source=html.slice(html.indexOf('function activityTime('),html.indexOf('function appLabel('));
+ const source=html.split('\n').find(line=>line.startsWith('const badge='))+'\n'+html.slice(html.indexOf('function activityTime('),html.indexOf('function appLabel('));
  const items=[{user_id:ids.coach,name:'Coach Fixture',last_sign_in_at:'2026-10-01T12:00:00Z',last_active_at:'2026-10-15T12:00:00Z',last_active_platform:'ios'}, {user_id:ids.unused,name:'Unused Fixture'}];
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const context={Date,Number,Math,esc,date:x=>x,api:async()=>({items,generated_at:'2026-10-15T12:01:00Z'}),$:id=>window.document.getElementById(id),stat:()=>'',sectionHead:(title,note)=>'<h2>'+esc(title)+'</h2><p>'+esc(note)+'</p>'};

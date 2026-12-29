@@ -30,10 +30,11 @@ module.exports=async function handler(req,res){
   if(req.method!=='GET')return res.status(405).json({error:'GET only'});
   try{
     const c=await getAccountContext(req);
+    if(c.profile?.role==='coach')return require('./coach/program')(req,res);
     const authority=await resolveAuthoritativeState(c,{timeZone:String(req.headers['x-mw-time-zone']||'').slice(0,80)||null});
     const week=req.query?.week==null?authority.week:clampWeek(req.query?.week);
     const role=String(c.profile?.role||'athlete');
-    const privileged=['founder_owner','admin','coach'].includes(role);
+    const privileged=['founder_owner','admin'].includes(role);
     const access=c.features?.access||{};
     if(!privileged && access.mw_training_system!==true){
       return res.status(403).json({
@@ -62,21 +63,27 @@ module.exports=async function handler(req,res){
 
     const trackTier=normalizeTier(c.programState?.track_tier||c.athlete?.experience_level);
     const strengthTier=normalizeTier(c.programState?.strength_tier||c.athlete?.experience_level);
-    const athleteEvents=[...(Array.isArray(c.athlete?.selected_events)?c.athlete.selected_events:[]),c.athlete?.primary_event,c.athlete?.secondary_event].filter(Boolean);
+    const athleteEvents=[c.athlete?.primary_event,...(Array.isArray(c.athlete?.selected_events)?c.athlete.selected_events:[]),c.athlete?.primary_event,c.athlete?.secondary_event].filter(Boolean);
     const eventGroup=normalizeEventGroup(athleteEvents);
-    let {track,strength}=programWeek(sourceWeek,trackTier,strengthTier,eventGroup);
-    let adaptiveAdjustment=null,adaptiveAdjustmentStatus='none';
+    const perfContext=await loadPerformanceContext(c);
+    const performanceIntelligence=evaluatePerformance(perfContext,{
+      coachManaged:/^coach_/i.test(String(access.access_mode||'')),officialWeek:authority.week,officialDay:authority.day
+    });
+    const elite=require('../lib/elite41-context');
+    const context=await elite.contextFor(c,authority,week,plan,performanceIntelligence.status,req.headers["x-mw-time-zone"]);
+    let {track,strength}=await elite.run(c,()=>programWeek(sourceWeek,trackTier,strengthTier,eventGroup,context));
+    let adaptiveAdjustmentError=null,adaptiveAdjustment=null,adaptiveAdjustmentStatus='none';
     if(c.athlete&&c.token&&Number.isInteger(Number(authority.day))){
       try{
         const query=new URLSearchParams({select:'id,program_week,program_day,session_kind,approved_prescription,review_status,reviewed_at',athlete_id:`eq.${c.user.id}`,program_week:`eq.${week}`,program_day:`eq.${Number(authority.day)}`,review_status:'in.(approved,modified)',order:'reviewed_at.desc',limit:'5'});
         const response=await fetch(`${SUPABASE_URL}/rest/v1/mw_adaptive_workout_reviews?${query}`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${c.token}`,'Content-Type':'application/json'}});
         if(!response.ok)throw new Error(`Adaptive review lookup failed (${response.status})`);
         const reviews=await response.json();
-        for(const review of Array.isArray(reviews)?reviews:[]){
+        for(const review of (Array.isArray(reviews)?reviews:[]).filter(r=>r.approved_prescription?.programVersion===PROGRAM_VERSION&&!context.meetDays.length&&!context.postMeet&&!context.nextMeet&&context.readiness==="ready")){
           const result=applyAdaptivePrescription(track,strength,review);
           if(result.applied){track=result.track;strength=result.strength;adaptiveAdjustment=result.applied;adaptiveAdjustmentStatus='applied';break}
         }
-      }catch(e){adaptiveAdjustmentStatus='unavailable';adaptiveAdjustmentError=e.message}
+      }catch(e){adaptiveAdjustmentStatus='unavailable';adaptiveAdjustmentError='Review unavailable'}
     }
     const developmentalLoad=developmentalLoadProfile({
       dateOfBirth:c.athlete?.date_of_birth,
@@ -92,19 +99,12 @@ module.exports=async function handler(req,res){
       strength=presentMappedProgram(strength,{seasonWeek:week,sourceWeek,phaseCode});
     }
 
-    const perfContext=await loadPerformanceContext(c);
-    const coachManaged=/^coach_/i.test(String(access.access_mode||''));
-    const performanceIntelligence=evaluatePerformance(perfContext,{
-      coachManaged,
-      officialWeek:authority.week,
-      officialDay:authority.day
-    });
     if(track)track={...track,adaptiveGuidance:performanceIntelligence.directive,performanceStatus:performanceIntelligence.status};
     if(strength)strength={...strength,adaptiveGuidance:performanceIntelligence.directive,performanceStatus:performanceIntelligence.status};
 
     return res.status(200).json({
       week,officialWeek:official,officialDay:Number(authority.day||1),
-      trackTier,strengthTier,eventGroup,eventLabel:eventGroup==='400'?'400m':'100m / 200m',programVersion:plan?.id?`mw-season-intelligence-v1+${PROGRAM_VERSION}`:PROGRAM_VERSION,
+      trackTier,strengthTier,eventGroup,eventLabel:track.eventLabel,programVersion:PROGRAM_VERSION,
       developmentalLoad,
       seasonIntelligence:{authority:authority.authority,week:authority.week,day:authority.day,phase:authority.phase,sourceWeek:authority.sourceWeek,diverged:authority.diverged,storedWeek:authority.storedWeek,calendar:authority.calendar},
       performanceIntelligence,adaptiveAdjustment,adaptiveAdjustmentStatus,

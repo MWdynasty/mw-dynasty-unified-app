@@ -184,7 +184,7 @@ module.exports=async function handler(req,res){
       recentPaceLogs:(paceLogs||[]).filter(x=>String(x.athlete_id)===athleteId).slice(0,32),
       recentStrengthLogs:(strengthLogs||[]).filter(x=>String(x.athlete_id)===athleteId).slice(0,24)
     };
-    const phase=phaseForWeek(state.current_week);
+    const phase=phaseForWeek(state.current_week,coachTier==='mw_sprint_performance'?require('../../lib/mw-progression-config').VELOCITY_PHASES:undefined);
     const benchmarkRecords=(prs||[]).filter(x=>String(x.athlete_id)===athleteId).map(x=>classifyRecord({distance_m:Number(String(x.event||'').match(/\\d+/)?.[0]),time_seconds:x.time_seconds,intent:'competition'})).filter(x=>x.benchmark_eligible);
     const base={athleteId,...evaluatePerformance(perfContext,{coachManaged:true,officialWeek:state.current_week,officialDay:state.current_day})};
     return {...base,phase,benchmark_summary:{eligible_sprint_records:benchmarkRecords.length,latest_benchmark:benchmarkRecords.at(-1)||null},coach_mus_evidence:explanation({phase,metric:'Training response',status:base.status||'informational',evidence:base.reasons||base.flags||[],recommendation:base.recommendation||'Review the athlete response with the coach.'})};

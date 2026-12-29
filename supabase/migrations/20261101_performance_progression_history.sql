@@ -153,7 +153,7 @@ begin
         count(distinct program_week) filter (where program_week between 1 and 41 and completion_status = 'completed')::integer
       from public.workout_completions
       where athlete_id = $1
-    $sql$ into v_completed, v_missed, v_incomplete, v_scheduled, v_week_missed, v_week_incomplete, v_weeks;
+    $sql$ into v_completed, v_missed, v_incomplete, v_scheduled, v_week_missed, v_week_incomplete, v_weeks using v_athlete;
   end if;
 
   if pg_catalog.to_regclass('public.workout_completions') is not null then

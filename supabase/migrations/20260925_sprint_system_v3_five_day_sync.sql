@@ -60,7 +60,7 @@ begin
           current_day=1,
           current_phase=case when v_start_week<=8 then 1 when v_start_week<=16 then 2 when v_start_week<=24 then 3 when v_start_week<=33 then 4 else 5 end,
           program_status='not_started',
-          program_version='mw-sprint-v3.0',
+          program_version='mw-elite41-191d17ae1986-r1',
           updated_at=now()
       where athlete_id=v_athlete
       returning * into v_state;
@@ -80,7 +80,7 @@ begin
           current_day=v_iso_day,
           current_phase=v_phase,
           program_status=case when v_sched_week>41 then 'completed'::public.mw_program_status else 'active'::public.mw_program_status end,
-          program_version='mw-sprint-v3.0',
+          program_version='mw-elite41-191d17ae1986-r1',
           last_completed_workout_at=(select max(wc.completed_at) from public.workout_completions wc where wc.athlete_id=v_athlete and wc.completion_status='completed'),
           updated_at=now()
       where athlete_id=v_athlete
@@ -286,7 +286,7 @@ begin
   update public.athlete_program_state
   set current_week=v_week,current_day=v_day,current_phase=v_phase,program_status=v_status,
       start_date=v_plan.season_start_date,starting_week=1,season_length_weeks=v_plan.season_length_weeks,
-      source_program_week=v_source,season_phase_code=v_phase_code,program_version='mw-season-intelligence-v1+mw-sprint-v3.0',
+      source_program_week=v_source,season_phase_code=v_phase_code,program_version='mw-elite41-191d17ae1986-r1',
       last_completed_workout_at=(select max(wc.completed_at) from public.workout_completions wc where wc.athlete_id=v_athlete and wc.completion_status='completed'),
       updated_at=now()
   where athlete_id=v_athlete
@@ -401,11 +401,11 @@ $function$;
 
 update public.athlete_program_state
 set program_version=case
-  when season_plan_id is not null then 'mw-season-intelligence-v1+mw-sprint-v3.0'
-  else 'mw-sprint-v3.0'
+  when season_plan_id is not null then 'mw-elite41-191d17ae1986-r1'
+  else 'mw-elite41-191d17ae1986-r1'
 end,
 updated_at=now()
 where coalesce(program_version,'') <> case
-  when season_plan_id is not null then 'mw-season-intelligence-v1+mw-sprint-v3.0'
-  else 'mw-sprint-v3.0'
+  when season_plan_id is not null then 'mw-elite41-191d17ae1986-r1'
+  else 'mw-elite41-191d17ae1986-r1'
 end;

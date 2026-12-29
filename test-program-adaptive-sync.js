@@ -8,9 +8,10 @@ stub(root+'/server/lib/mw-program-service.js',{PROGRAM_VERSION:'test',normalizeT
 stub(root+'/server/lib/mw-developmental-load.js',{developmentalLoadProfile:()=>({})});
 stub(root+'/server/lib/mw-authoritative-state.js',{resolveAuthoritativeState:async()=>({week:8,day:2,authority:'test',calendar:{calendarOwner:'coach'}})});
 stub(root+'/server/lib/mw-performance-intelligence.js',{loadPerformanceContext:async()=>({}),evaluatePerformance:()=>({status:'normal',directive:'Continue'})});
+stub(root+'/server/lib/elite41-context.js',{contextFor:async()=>({readiness:'ready',meetDays:[]}),run:async(c,fn)=>fn()});
 const handler=require('./server/api/program');
 const originalFetch=global.fetch;let requested='';
-global.fetch=async url=>{requested=String(url);return{ok:true,json:async()=>[{id:'review-1',program_week:8,program_day:2,session_kind:'sprint',review_status:'modified',approved_prescription:{track:{prescribedWork:'coach-adjusted Tuesday'}}}]}};
+global.fetch=async url=>{requested=String(url);return{ok:true,json:async()=>[{id:'review-1',program_week:8,program_day:2,session_kind:'sprint',review_status:'modified',approved_prescription:{programVersion:'test',track:{prescribedWork:'coach-adjusted Tuesday'}}}]}};
 const headers={};const res={setHeader:(k,v)=>headers[k]=v,status(code){this.code=code;return this},json(body){this.body=body;return this}};
 handler({method:'GET',headers:{authorization:'Bearer athlete-token'},query:{}},res).then(()=>{
   assert.equal(res.code,200);assert.equal(headers['Cache-Control'],'no-store, private');
