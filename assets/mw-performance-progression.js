@@ -163,6 +163,19 @@
       if(lastRendered===null)content.textContent='Loading your saved performances…';
       fetch((window.MW_SUPABASE_URL||base)+'/rest/v1/rpc/mw_get_performance_progression_history',{method:'POST',headers:{apikey:window.MW_SUPABASE_KEY||key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'})
         .then(async function(r){var d=await r.json();if(!r.ok)throw Error(d.message||'Unable to load progression');return d})
+        .then(async function(result){
+          const athlete=window.completionAthleteId?.();
+          if(!athlete||document.getElementById('progressMonth')||!result.speed_history?.length)return result;
+          const ids=new Set();
+          for(let offset=0;;offset+=500){
+            const completed=await fetch(base+'/rest/v1/workout_completions?select=workout_key&athlete_id=eq.'+encodeURIComponent(athlete)+'&completion_status=eq.completed&order=completed_at.desc,workout_key.asc&limit=500&offset='+offset,{headers:{apikey:key,Authorization:'Bearer '+s.access_token},cache:'no-store'});
+            if(!completed.ok)throw Error('Unable to verify completed workouts');
+            const page=await completed.json();
+            page.forEach(c=>ids.add(c.workout_key));
+            if(page.length<500)break;
+          }
+          return {...result,speed_history:result.speed_history.filter(r=>ids.has(r.workout_key))};
+        })
         .then(function(result){
           if(version!==requestVersion)return;
           var signature=JSON.stringify([result,window.MWJournalDevelopment]);
@@ -450,13 +463,20 @@
         const records=(data.personal_records||[]).filter(r=>r.record_status!=='rejected');
         const session=program?.track?.sessions?.find(s=>+s.day===(new Date().getDay()||7));
         wrapper.innerHTML=dev.panel(evolve?{...journal,records:records.concat(journal?.records||[])}:{
-          elite:true,week,phase:program?.track?.phaseName,sourceWeek:program?.track?.masterSourceWeek,meet:program?.seasonPlan?.peakDate,records,track:sprint,lifts:strength,focus:session?.focus||program?.track?.objective,
+          elite:true,week,assessment:program?.performanceIntelligence,phase:program?.track?.phaseName,sourceWeek:program?.track?.masterSourceWeek,meet:program?.seasonPlan?.peakDate,records,track:sprint,lifts:strength,focus:session?.focus||program?.track?.objective,
           alert:(+consistency.weekly_incomplete_workouts + +consistency.weekly_missed_workouts)>=4?'Needs attention':(+consistency.weekly_incomplete_workouts + +consistency.weekly_missed_workouts)>=2?'Watch':null
         });
       };
       paint();
       if(!evolve&&week&&window.loadMWProgramWeek)Promise.resolve(window.loadMWProgramWeek(week)).then(paint).catch(()=>{});
       if(evolve)window.mwPaintJournal=()=>paint();
+      else window.mwShowDevelopment=async (target,kind)=>{
+        const program=await window.loadMWProgramWeek?.(week,true);
+        const assessment=program?.performanceIntelligence;
+        if(!assessment||!target?.isConnected)return;
+        const info=node('p',[assessment.directive?.[kind],assessment.directive?.recovery].filter(Boolean).join(' '));
+        target.appendChild(info);
+      };
     }
     renderSessionOverview(content,sprint);
     if(!evolve)renderJourney(content,sprint.concat(strength),consistency);
@@ -482,7 +502,7 @@
     var personalRecords=(Array.isArray(data.personal_records)?data.personal_records:[]).filter(function(row){return row.record_status!=='rejected'});
     renderPersonalRecords(content,personalRecords);
     renderStrengthMaxCharts(content,data.strength_max_history);
-    renderEventProgressions(content,personalRecords.concat(window.MWJournalDevelopment?.records||[]).filter(function(row){return ['verified','approved'].includes(row.record_status)||row.verified===true||row.record_status==='self_reported'}));
+    renderEventProgressions(content,personalRecords.concat(window.MWJournalDevelopment?.records||[]).filter(function(row){return !/pending|rejected/.test(row.record_status)&&(['verified','approved'].includes(row.record_status)||row.verified===true||row.record_status==='self_reported')}));
     renderStartsAccelerationProgressions(content,sprint);
     var sessionDetails=node('details',null,'mwpi-help');sessionDetails.appendChild(node('summary','Practice and lift session trends'));
     var results=node('div');renderSprint(results,sprint);renderStrength(results,strength);sessionDetails.appendChild(results);content.appendChild(sessionDetails);

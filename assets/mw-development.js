@@ -49,7 +49,7 @@ function plot(points,lift){
  const label=shown.map(p=>p.d+' · '+p.v).join(', ');
  return '<svg viewBox="0 0 120 48" role="img" aria-label="'+esc(label)+'" style="display:block;width:100%;max-width:330px"><polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+coords.map(p=>p.join(',')).join(' ')+'"/>'+coords.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="'+color+'"/>').join('')+'</svg>';
 }
-function panel({sourceWeek,elite=false,week,phase,focus,records=[],track=[],lifts=[],checkpoints=[],readiness,alert,meet,taper,total}){
+function panel({assessment,sourceWeek,elite=false,week,phase,focus,records=[],track=[],lifts=[],checkpoints=[],readiness,alert,meet,taper,total}){
  const w=Number(week)||0;
  const stages=['Foundation','Pre-Competition','Competition','Peak / Championship'];
  if(elite){total=41;phase=phase||(w?stages[w<=10?0:w<=20?1:w<=32?2:3]:null);if(!taper&&sourceWeek>=38)taper="Active";}
@@ -93,13 +93,15 @@ function panel({sourceWeek,elite=false,week,phase,focus,records=[],track=[],lift
  const events=[100,200,400].map(n=>trend(records.filter(r=>eventName(r.event)===n+'m')).status);
  const speed=[...buckets.values()].filter(rs=>rs.every(r=>r.speed_test_eligible===true)).map(rs=>trend(rs).status).concat(events.filter(s=>s!=='Awaiting result'));
  const review=speed.includes('Declining')||states.includes('Declining');
- const status=alert||(review?'Watch':speed.includes('Improving')?'Improving':speed.includes('Stable')?'Stable':'Developing');
- const action=alert||review?'Review recent results and recovery with your coach.':!speed.length||speed.every(s=>s==='Baseline recorded')?'Log a comparable sprint test to assess speed.':'Repeat the same test conditions at your next checkpoint.';
+ const flag=assessment?.status==='coach_review'?'Needs attention':assessment?.status==='monitor'?'Watch':null;
+ const status=flag||alert||(review?'Watch':speed.includes('Improving')?'Improving':speed.includes('Stable')?'Stable':'Developing');
+ const action=assessment?.directive?.progression||(alert||review?'Review recent results and recovery with your coach.':!speed.length||speed.every(s=>s==='Baseline recorded')?'Log a comparable sprint test to assess speed.':'Repeat the same test conditions at your next checkpoint.');
  const position=w?'Week '+w+(total?' of '+total:''):'Training history';
  return '<article class="mwdev"><header><small>'+esc(elite?'ELITE 41 · '+(phase||'Season'):phase||'Your program')+'</small><h2>'+esc(position)+'</h2><strong>'+esc(status)+'</strong> · Competition readiness · '+esc(score)+'<p>'+esc(focus||'Review your latest training')+'</p>Next test · '+esc(upcoming)+'<p>'+esc(action)+'</p></header>'+
  '<div class="events">'+[100,200,400].map(n=>card(n+'m',records.filter(r=>eventName(r.event)===n+'m'),false,support(n))).join('')+'</div>'+
  (total&&w?'<h3>Season runway</h3><progress aria-label="Program week" max="'+Number(total)+'" value="'+w+'"></progress>'+(elite?stages.map(s=>s===phase?'<strong>'+s+'</strong>':s).join(' · '):esc(phase)):'')+
  (meet?'<p>Meet · '+esc(meet)+'</p>':'')+(taper?'<p>Taper · '+esc(taper)+'</p>':'')+
+ (assessment?.directive?'<details><summary>Track, strength & recovery</summary>'+[assessment.explanation,assessment.directive.track,assessment.directive.strength,assessment.directive.recovery].map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>':'')+
  '<h3>Training response</h3>'+(latest?esc(date(latest)+' · '+response(session)):'Save a practice to see your response.')+
  [...buckets].map(([name,rs])=>rs.every(r=>r.speed_test_eligible===true)?card(name,rs):'<p>'+esc(name)+' · '+rs.length+' training reps</p>').join('')+
  [...strength].map(([name,rs])=>card(name,rs,true)).join('')+
