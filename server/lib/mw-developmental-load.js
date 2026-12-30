@@ -16,8 +16,15 @@ function recommendedTiers(context={},answers={}){
   const continuity=Math.max(0,Number(answers.continuity)||0);
   const speed=Math.max(0,Number(answers.speedExposure)||0);
   const raced=Number(answers.recentRace)===1;
-
-  const performanceReady=years>=5&&continuity>=3&&speed>=3&&raced;
+  // PRs are performance evidence, but never override developmental safeguards.
+  // A result with a recognized event and timing method is enough to inform the
+  // tier decision; age, training years, continuity, speed exposure, and race
+  // readiness still control whether that evidence can unlock performance tier.
+  const prs=Array.isArray(answers.prs)?answers.prs:[];
+  const sprintPRs=prs.filter(row=>['100m','200m','400m'].includes(String(row?.event||''))&&Number(row?.time_seconds)>0);
+  const hasPREvidence=sprintPRs.length>0;
+  const performanceReady=(years>=5&&continuity>=3&&speed>=3&&raced&&hasPREvidence)
+    ||(years>=3&&continuity>=2&&speed>=2&&raced&&hasPREvidence);
   const trackTier=(age!=null&&age<14)||years<2||continuity<=1||speed===0
     ?'foundation'
     :performanceReady?'performance':'development';
