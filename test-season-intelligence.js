@@ -83,9 +83,13 @@ assert.equal(youngLoad.track.volumeFactor,0.60);
 assert.equal(youngLoad.track.recoveryFactor,1.20);
 assert.equal(youngLoad.strength.rpeCap,6);
 
-const experienced=recommendedTiers({athlete:{date_of_birth:'2004-01-01'}},{dateOfBirth:'2004-01-01',trainingAge:5,lifting:2,continuity:3,speedExposure:3,recentRace:1});
+const experienced=recommendedTiers({athlete:{date_of_birth:'2004-01-01'}},{dateOfBirth:'2004-01-01',trainingAge:5,lifting:2,continuity:3,speedExposure:3,recentRace:1,prs:[{event:'100m',time_seconds:10.4,timing_method:'fat',mark_type:'race_pr'}]});
 assert.equal(experienced.trackTier,'performance');
 assert.equal(experienced.strengthTier,'performance');
+
+const eliteYouth=recommendedTiers({athlete:{date_of_birth:'2010-10-01'}},{dateOfBirth:'2010-10-01',trainingAge:3,lifting:1,continuity:2,speedExposure:2,recentRace:1,prs:[{event:'100m',time_seconds:10.1,timing_method:'fat',mark_type:'race_pr'}]});
+assert.equal(eliteYouth.trackTier,'performance');
+assert.equal(eliteYouth.strengthTier,'development');
 const experiencedLoad=developmentalLoadProfile({dateOfBirth:'2004-01-01',trainingYears:5,trackTier:experienced.trackTier,strengthTier:experienced.strengthTier});
 assert.equal(experiencedLoad.track.volumeFactor,1);
 assert.equal(experiencedLoad.strength.rpeCap,8);
