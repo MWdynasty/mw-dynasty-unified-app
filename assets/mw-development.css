@@ -18,3 +18,9 @@
 .mwdev .runway .here{height:25px;background:#ffda78}
 .mwdev .runway .boundary{margin-right:5px}
 .mwdev summary small{display:block;color:#fcda81}
+.mwdev{background:linear-gradient(145deg,#0d2232,#07131f 72%);border:1px solid #c9a64b;box-shadow:0 14px 34px #0007;padding:clamp(14px,4vw,24px)}
+.mwdev header{background:radial-gradient(ellipse at 85% 0,#1d4a58 0,transparent 58%),linear-gradient(180deg,#102b3a,#0a1825);border:1px solid #3e6978;border-radius:18px;padding:18px}
+.mwdev header:before{content:'MW DYNASTY  |  MW EVOLVE';display:block;color:#f0c768;font-weight:900;letter-spacing:.1em;font-size:11px;margin-bottom:22px}
+.mwdev header h2{font-size:clamp(30px,8vw,48px);margin:0;color:#fff}.mwdev header strong{display:inline-block;font-size:clamp(24px,7vw,36px);color:#50d5ab;margin-top:10px}
+.mwdev header p{color:#b8c8d3}.mwdev .events{gap:10px;margin-top:14px}.mwdev .events details{background:#0a1825;border-color:#3d5364;padding:12px}.mwdev .runway i{height:15px}.mwdev .runway .here{height:28px}
+
