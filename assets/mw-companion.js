@@ -106,6 +106,11 @@
   }
   function renderProgressCharts(evidence){
     const container=el('progressCharts');if(!container)return;
+    if(!el('mwEvolvePremiumHero')){
+      const hero=document.createElement('section');hero.id='mwEvolvePremiumHero';hero.className='mw-evolve-premium-hero';
+      hero.innerHTML='<div class="mw-evolve-brand">MW DYNASTY <span>|</span> <b>MW EVOLVE</b></div><h1>MW EVOLVE</h1><h2>Your Progress</h2><p>Your training, made simple.</p><div class="mw-evolve-rule"></div><div class="mw-evolve-response"><div class="mw-evolve-eyebrow">HOW YOU ARE RESPONDING</div><strong>BUILDING BASELINE</strong><p>Save matching target-pace sessions to see your response over time.</p><div class="mw-evolve-response-facts"><span>Target / Workload <b>Building</b></span><span>Recovery <b>Building</b></span><span>Confidence <b>Building</b></span></div><div class="mw-evolve-next">Next: Keep logging your planned training.</div></div></section>';
+      container.parentElement.insertBefore(hero,container);
+    }
     container.replaceChildren();
     const sprint=evidence?.benchmarkProgression||[],strength=evidence?.strengthProgression||[];
     const cards=[];
@@ -405,4 +410,5 @@
     el('log').hidden=false;return history().catch(()=>status('History could not load. You can still record practice.'));
   }).catch(error=>{status(error.message);const note=document.querySelector('[data-panel=log] .locked');note.textContent='Smart Log could not load. Reopen MW Evolve and try again. '+error.message;note.hidden=false;});
 })();
+
 
