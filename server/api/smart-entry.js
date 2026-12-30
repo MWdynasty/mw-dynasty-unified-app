@@ -72,7 +72,7 @@ module.exports=async function handler(req,res){
     };
     const d=await sj('rpc/mw_submit_smart_entry_v3',token,{method:'POST',body:JSON.stringify(payload)});
     const result=(d&&typeof d==='object')?d:{};
-    const tiers=recommendedTiers(c,b);
+    const tiers=recommendedTiers(c,{...b,prs:prRows});
     const developmentalLoad=developmentalLoadProfile({
       dateOfBirth:b.dateOfBirth||c.athlete?.date_of_birth,
       trainingYears:Number(b.trainingAge)||0,
