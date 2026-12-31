@@ -5052,7 +5052,9 @@ function mwPracticeCalculatedTarget(distance,intensity){return window.MWPace?.ca
 function parsePrescription(source=session){
  const tier=String(getProfile().trainingTier||getProfile().entryAssessment?.tier||'performance').toLowerCase();
  const raw=String(source?.prescribedWork||source?.tierWork?.[tier]||source?.work||source?.structure||'');
- const m=raw.match(/(\d+)\s*[x×]\s*(\d+)\s*m\b/i), reps=m?Number(m[1]):1, dist=m?Number(m[2]):null;
+ const clauses=[...raw.matchAll(/(\d+)\s*[x×]\s*(\d+)\s*m\b/gi)];
+ const repDistances=clauses.flatMap(m=>Array.from({length:Math.max(1,Number(m[1])||1)},()=>Number(m[2]))).filter(Number.isFinite);
+ const m=clauses[0], reps=repDistances.length||1, dist=repDistances[0]||null;
  const explicit=[source?.targetSeconds,source?.target_seconds,source?.paceTargetSeconds,source?.pace_target_seconds].map(Number).find(x=>x>2&&x<300);
  const paceText=raw+' '+String(source?.intensity||'');
  const paceMatch=paceText.match(/(?:@|at)?\s*(\d{2,3})(?:\s*[–-]\s*(\d{2,3}))?\s*%/i);
@@ -5060,8 +5062,10 @@ function parsePrescription(source=session){
  const calculated=!explicit&&dist&&intensity?mwPracticeCalculatedTarget(dist,intensity):null;
  const target=explicit||calculated||null;
  const paceBasis=!explicit&&dist&&intensity?window.MWPace?.calculate(getProfile().prs||getProfile(),dist,intensity):null;
- return {raw,reps,dist,target,intensity,paceBasis,timed:Boolean(m)}
+ return {raw,reps,dist,repDistances,target,intensity,paceBasis,timed:Boolean(m),mixed:new Set(repDistances).size>1}
 }
+function mwPracticeRepDistance(rep,p){return Number(p?.repDistances?.[Number(rep)-1]||p?.dist||0)||null}
+function mwPracticeRepTarget(rep,p){const distance=mwPracticeRepDistance(rep,p);return p?.target&&distance===p.dist?Number(p.target):(distance&&p?.intensity?mwPracticeCalculatedTarget(distance,p.intensity):null)}
 function schedulePace(p){
  if(!p.target||!p.dist)return;
  const mark=p.dist>=200?50:(p.dist>=100?25:null); if(!mark)return;
@@ -5112,7 +5116,8 @@ function retryLastRep(){
 function renderLog(){
  const box=$p('mwPracticeRepLog'); if(!box)return;
  box.hidden=!results.length;
- box.innerHTML=results.map(r=>'<div class="mwPracticeRepRow"><b>REP '+r.rep_number+'</b><span>'+Number(r.time_seconds).toFixed(2)+'s'+(r.target_seconds?' / '+Number(r.target_seconds).toFixed(2)+'s target':'')+'</span><span class="'+(r.pace_status==='on_pace'?'on':r.pace_status==='outside_target'?'off':'')+'">'+(r.mw_interpretation==='above_target'?'✓ ABOVE TARGET · QUALITY SPEED':r.mw_intent==='technical'&&r.mw_interpretation==='below_target'?'BELOW TARGET · TECHNICAL SPEED':r.pace_status==='on_pace'?'✓ ON PACE':r.pace_status==='outside_target'?'OUTSIDE TARGET':'✓ SAVED')+'</span></div>').join('');
+ const p=parsePrescription();
+ box.innerHTML=results.map(r=>'<div class="mwPracticeRepRow"><b>REP '+r.rep_number+(p.mixed?' · '+mwPracticeRepDistance(r.rep_number,p)+'m':'')+'</b><span>'+Number(r.time_seconds).toFixed(2)+'s'+(r.target_seconds?' / '+Number(r.target_seconds).toFixed(2)+'s target':'')+'</span><span class="'+(r.pace_status==='on_pace'?'on':r.pace_status==='outside_target'?'off':'')+'">'+(r.mw_interpretation==='above_target'?'✓ ABOVE TARGET · QUALITY SPEED':r.mw_intent==='technical'&&r.mw_interpretation==='below_target'?'BELOW TARGET · TECHNICAL SPEED':r.pace_status==='on_pace'?'✓ ON PACE':r.pace_status==='outside_target'?'OUTSIDE TARGET':'✓ SAVED')+'</span></div>').join('');
 }
 async function loadExistingReps(w,d){
  const aid=completionAthleteId();if(!aid)return[];
@@ -5131,7 +5136,7 @@ async function loadExistingReps(w,d){
 }
 async function persistOneRep(row){
  const p=parsePrescription(),aid=completionAthleteId();if(!aid)throw new Error('Athlete profile not found.');
- const payload={athlete_id:aid,workout_key:workoutKey(practiceWeek,practiceDay),program_week:Number(practiceWeek),program_day:Number(practiceDay),rep_number:Number(row.rep_number),distance_m:p.dist,time_seconds:Number(row.time_seconds),target_seconds:row.target_seconds==null?null:Number(row.target_seconds),pace_status:row.pace_status,recorded_at:row.recorded_at||new Date().toISOString(),season_plan_id:activeSeasonPlanId(),workout_cycle_id:activeWorkoutCycleId(),source_program_week:sourceWeekForSeasonWeek(practiceWeek),mw_intent:row.mw_intent||null,mw_interpretation:row.mw_interpretation||null};
+ const payload={athlete_id:aid,workout_key:workoutKey(practiceWeek,practiceDay),program_week:Number(practiceWeek),program_day:Number(practiceDay),rep_number:Number(row.rep_number),distance_m:row.distance_m==null?mwPracticeRepDistance(row.rep_number,p):Number(row.distance_m),time_seconds:Number(row.time_seconds),target_seconds:row.target_seconds==null?null:Number(row.target_seconds),pace_status:row.pace_status,recorded_at:row.recorded_at||new Date().toISOString(),season_plan_id:activeSeasonPlanId(),workout_cycle_id:activeWorkoutCycleId(),source_program_week:sourceWeekForSeasonWeek(practiceWeek),mw_intent:row.mw_intent||null,mw_interpretation:row.mw_interpretation||null};
  const r=await fetch(MW_SB_URL+'/rest/v1/athlete_practice_rep_results?on_conflict=athlete_id,workout_key,rep_number',{method:'POST',headers:completionHeaders({'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(payload)});
  if(!r.ok){const out=await r.json().catch(()=>({}));throw new Error(out?.message||'Rep time could not be saved.')}
 }
@@ -5143,6 +5148,7 @@ async function ensureStarted(){
 async function beginRep(){
  releasePracticeTextFocus();hideVoiceAdjustment();
  const p=parsePrescription(); if(!p.timed||running||starting||savingRep||workoutSaved||(!retryRep&&results.length>=p.reps))return;
+ const rep=currentRep(), repTarget=mwPracticeRepTarget(rep,p);
  const generation=practiceGeneration;starting=true;$p('mwPracticeStart').disabled=true;
  updateRepResetButtons();
  try{await ensureStarted()}catch(e){if(generation!==practiceGeneration)return;starting=false;updateRepResetButtons();$p('mwPracticeStart').disabled=false;$p('mwPracticeCue').textContent='COULD NOT START LOGGING · CHECK CONNECTION';return}
@@ -5151,7 +5157,7 @@ async function beginRep(){
  clearTimers();speechSynthesis.cancel();$p('mwPracticeCue').textContent='GET READY';say('On your marks');
  $p('mwPracticeStart').disabled=true;$p('mwPracticeNext').disabled=true;
  timers.push(setTimeout(()=>say('Set'),1800));
- timers.push(setTimeout(()=>{say('Go!');startedAt=performance.now();running=true;paused=false;starting=false;$p('mwPracticeCue').textContent=p.target?'COACH MUS IS CALLING YOUR TARGET MARKS':'REP TIMER IS LIVE';$p('mwPracticePause').disabled=false;$p('mwPracticeNext').disabled=false;clock();schedulePace(p);startPracticeVoice()},3000));
+ timers.push(setTimeout(()=>{say('Go!');startedAt=performance.now();running=true;paused=false;starting=false;$p('mwPracticeCue').textContent=repTarget?'COACH MUS IS CALLING YOUR TARGET MARKS':'REP TIMER IS LIVE';$p('mwPracticePause').disabled=false;$p('mwPracticeNext').disabled=false;clock();schedulePace({...p,dist:mwPracticeRepDistance(rep,p),target:repTarget});startPracticeVoice()},3000));
 }
 function hideVoiceAdjustment(){
  practiceVoiceAdjustRep=null;
@@ -5191,9 +5197,9 @@ async function finishRep(source='button'){
  if(rep<p.reps)restTimer.restart();
  const intentText=[session?.title,session?.focus,session?.prescribedWork,session?.work,session?.structure,session?.intensity,...(Array.isArray(session?.cues)?session.cues:[])].filter(Boolean).join(' ').toLowerCase();
  const intent=/tempo|extensive|recovery|regeneration|easy/.test(intentText)?(/recovery|regeneration|easy/.test(intentText)?'recovery':'pace'):/technical|technique|progressive|fly|flying|wicket|max.?v|max velocity|acceleration|speed/.test(intentText)?(/technical|technique|progressive|fly|flying|wicket/.test(intentText)?'technical':'speed'):'pace';
- const aboveTarget=Boolean(p.target&&actual<p.target*.99&&['technical','speed'].includes(intent));
- const status=p.target?(aboveTarget||actual>=p.target*.99&&actual<=p.target*1.01?'on_pace':'outside_target'):'timed';
- const row={rep_number:rep,time_seconds:Number(actual.toFixed(2)),target_seconds:p.target?Number(p.target):null,pace_status:status,mw_interpretation:aboveTarget?'above_target':status==='on_pace'?'on_target':actual<p.target?'too_fast':'too_slow',mw_intent:intent,time_source:source==='voice'?'voice_estimate':'button'};
+ const repTarget=mwPracticeRepTarget(rep,p), aboveTarget=Boolean(repTarget&&actual<repTarget*.99&&['technical','speed'].includes(intent));
+ const status=repTarget?(aboveTarget||actual>=repTarget*.99&&actual<=repTarget*1.01?'on_pace':'outside_target'):'timed';
+ const row={rep_number:rep,distance_m:mwPracticeRepDistance(rep,p),time_seconds:Number(actual.toFixed(2)),target_seconds:repTarget?Number(repTarget):null,pace_status:status,mw_interpretation:aboveTarget?'above_target':status==='on_pace'?'on_target':repTarget&&actual<repTarget?'too_fast':'too_slow',mw_intent:intent,time_source:source==='voice'?'voice_estimate':'button'};
  const previous=results.findIndex(r=>r.rep_number===rep);
  if(previous>=0)results[previous]=row;else results.push(row);
  retryRep=null;renderLog();updateRepResetButtons();
@@ -5223,7 +5229,7 @@ async function persistRepResults(){
 }
 async function finalizeSharedPracticeSession(finalize=true){
  const aid=completionAthleteId(),p=parsePrescription();if(!aid||!p.timed)return null;
- const payload={p_athlete_id:aid,p_workout_key:workoutKey(practiceWeek,practiceDay),p_program_week:Number(practiceWeek),p_program_day:Number(practiceDay),p_season_plan_id:activeSeasonPlanId(),p_workout_cycle_id:activeWorkoutCycleId(),p_source_program_week:sourceWeekForSeasonWeek(practiceWeek),p_expected_total:Number(p.reps)||null,p_finalize:Boolean(finalize),p_reps:results.map(row=>({rep_number:Number(row.rep_number),distance_m:p.dist==null?null:Number(p.dist),time_seconds:Number(row.time_seconds),target_seconds:row.target_seconds==null?null:Number(row.target_seconds),pace_status:row.pace_status,mw_intent:row.mw_intent||null,mw_interpretation:row.mw_interpretation||null,recorded_at:row.recorded_at||new Date().toISOString(),result_status:row.result_status||'finished'}))};
+ const payload={p_athlete_id:aid,p_workout_key:workoutKey(practiceWeek,practiceDay),p_program_week:Number(practiceWeek),p_program_day:Number(practiceDay),p_season_plan_id:activeSeasonPlanId(),p_workout_cycle_id:activeWorkoutCycleId(),p_source_program_week:sourceWeekForSeasonWeek(practiceWeek),p_expected_total:Number(p.reps)||null,p_finalize:Boolean(finalize),p_reps:results.map(row=>({rep_number:Number(row.rep_number),distance_m:row.distance_m==null?mwPracticeRepDistance(row.rep_number,p):Number(row.distance_m),time_seconds:Number(row.time_seconds),target_seconds:row.target_seconds==null?null:Number(row.target_seconds),pace_status:row.pace_status,mw_intent:row.mw_intent||null,mw_interpretation:row.mw_interpretation||null,recorded_at:row.recorded_at||new Date().toISOString(),result_status:row.result_status||'finished'}))};
  const r=await fetch(MW_SB_URL+'/rest/v1/rpc/mw_finalize_athlete_practice_session',{method:'POST',headers:completionHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload),cache:'no-store'});
  const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out?.message||out?.hint||'Practice session could not be finalized.');
  return Array.isArray(out)?out[0]:out;
@@ -5269,15 +5275,15 @@ async function openPracticeFor(w,d){
  // before the UI decides whether the workout is complete.
  if(results.length){try{const repaired=await finalizeSharedPracticeSession(workoutSaved||results.length>=p.reps);if(repaired){const status=workoutStatus(practiceWeek,practiceDay)||{};mwWorkoutStatusCache[String(practiceWeek)]=mwWorkoutStatusCache[String(practiceWeek)]||{};mwWorkoutStatusCache[String(practiceWeek)]['s'+practiceDay]={...status,...repaired,completion_status:repaired.status||status.completion_status};workoutSaved=repaired.status==='completed'}}catch{}}
  if(p.target&&results.length){
-   let repaired=false;const target=Number(p.target);
+   let repaired=false;
    const intentText=[session?.title,session?.focus,session?.prescribedWork,session?.work,session?.structure,session?.intensity,...(Array.isArray(session?.cues)?session.cues:[])].filter(Boolean).join(' ').toLowerCase();
    const intent=/tempo|extensive|recovery|regeneration|easy/.test(intentText)?(/recovery|regeneration|easy/.test(intentText)?'recovery':'pace'):/technical|technique|progressive|fly|flying|wicket|max.?v|max velocity|acceleration|speed/.test(intentText)?(/technical|technique|progressive|fly|flying|wicket/.test(intentText)?'technical':'speed'):'pace';
    results=results.map(row=>{
-     const actual=Number(row.time_seconds),aboveTarget=Number.isFinite(actual)&&actual<target*.99&&['technical','speed'].includes(intent);
-     const status=Number.isFinite(actual)&&(aboveTarget||actual>=target*.99&&actual<=target*1.01)?'on_pace':'outside_target';
-     const interpretation=aboveTarget?'above_target':status==='on_pace'?'on_target':actual<target?'pace_violation':'below_target';
-     if(Math.abs(Number(row.target_seconds||0)-target)>.01||row.pace_status!==status||row.mw_interpretation!==interpretation||row.mw_intent!==intent)repaired=true;
-     return {...row,target_seconds:target,pace_status:status,mw_interpretation:interpretation,mw_intent:intent};
+     const target=mwPracticeRepTarget(row.rep_number,p),actual=Number(row.time_seconds),aboveTarget=Number.isFinite(actual)&&target&&actual<target*.99&&['technical','speed'].includes(intent);
+     const status=target&&Number.isFinite(actual)&&(aboveTarget||actual>=target*.99&&actual<=target*1.01)?'on_pace':target?'outside_target':'timed';
+     const interpretation=aboveTarget?'above_target':status==='on_pace'?'on_target':target&&actual<target?'pace_violation':target?'below_target':'timed';
+     if(Math.abs(Number(row.target_seconds||0)-Number(target||0))>.01||Number(row.distance_m||0)!==Number(mwPracticeRepDistance(row.rep_number,p)||0)||row.pace_status!==status||row.mw_interpretation!==interpretation||row.mw_intent!==intent)repaired=true;
+     return {...row,distance_m:mwPracticeRepDistance(row.rep_number,p),target_seconds:target,pace_status:status,mw_interpretation:interpretation,mw_intent:intent};
    });
    if(repaired)Promise.all(results.map(row=>persistOneRep(row))).catch(()=>{});
  }
@@ -5299,7 +5305,7 @@ async function openPracticeFor(w,d){
  const paceInfo=parsePrescription(),basis=paceInfo.paceBasis,paceText=$p('mwPracticePaceText');
  if(paceText){
    const workoutText=(paceInfo.raw+' '+String(session?.title||'')).toLowerCase();
-   if(paceInfo.target)paceText.textContent=(basis?.estimated?'About ':'')+paceInfo.target.toFixed(2)+' seconds for each '+paceInfo.dist+'m rep.'+(basis?.estimated?' Based on your saved times.':' Set by your coach.');
+   if(paceInfo.target)paceText.textContent=(basis?.estimated?'About ':'')+(paceInfo.mixed?paceInfo.repDistances.map((distance,i)=>mwPracticeRepTarget(i+1,paceInfo)?.toFixed(2)+'s for '+distance+'m').join(' · '):paceInfo.target.toFixed(2)+' seconds for each '+paceInfo.dist+'m rep.')+(basis?.estimated?' Based on your saved times.':' Set by your coach.');
    else if(workoutText.includes('hill'))paceText.textContent='No exact time for hill runs. Run fast and smooth. Try to keep the same effort each rep.';
    else if(paceInfo.intensity)paceText.textContent='Add a saved race or time trial to get your time goal.';
    else paceText.textContent='Follow the effort written in today’s workout.';
