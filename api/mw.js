@@ -42,6 +42,8 @@ const handlers = {
   'coach/progression': require('../server/api/coach/progression'),
   'coach/season-intelligence': require('../server/api/coach/season-intelligence'),
   'coach/roster': require('../server/api/coach/roster')
+  ,'coach/club-staff-invite': require('../server/api/coach/club-staff-invite')
+  ,'coach/club-staff-accept': require('../server/api/coach/club-staff-accept')
 };
 
 module.exports = async function mwGateway(req, res) {

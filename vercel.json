@@ -240,6 +240,8 @@
       "source": "/api/coach/invite",
       "destination": "/api/mw?route=coach/invite"
     },
+    {"source":"/api/coach/club-staff-invite","destination":"/api/mw?route=coach/club-staff-invite"},
+    {"source":"/api/coach/club-staff-accept","destination":"/api/mw?route=coach/club-staff-accept"},
     {
       "source": "/api/coach/notifications",
       "destination": "/api/mw?route=coach/notifications"
