@@ -85,6 +85,7 @@
     }
   ],
   "rewrites": [
+    {"source":"/coach/club-invite/:token","destination":"/coach/club-invite.html?token=:token"},
     {"source":"/api/companion","destination":"/api/mw?route=companion"},
     {"source":"/api/companion-bootstrap","destination":"/api/mw?route=companion-bootstrap"},
     {"source":"/mw-site/:path*","destination":"/api/public-site?path=mw-site/:path*"},

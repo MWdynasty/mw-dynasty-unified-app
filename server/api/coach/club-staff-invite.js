@@ -13,7 +13,7 @@ module.exports=async(req,res)=>{
     if(!authorized)return res.status(403).json({error:'Only an active club owner or head coach can invite staff.'});
     const token=crypto.randomBytes(32).toString('base64url'),expires=new Date(Date.now()+7*86400000).toISOString(),hash=crypto.createHash('sha256').update(token).digest('hex');
     const created=await rest('mw_club_staff_invitations',c.token,{method:'POST',body:{club_id:clubId,email,role,token_hash:hash,expires_at:expires,invited_by:c.user.id,status:'pending'}}),row=created[0];
-    const origin=`${req.headers['x-forwarded-proto']||'https'}://${req.headers.host||'app.mwdynasty.com'}`,link=`${origin}/coach/club-invite.html?token=${encodeURIComponent(token)}`;
+    const origin=`${req.headers['x-forwarded-proto']||'https'}://${req.headers.host||'app.mwdynasty.com'}`,link=`${origin}/coach/club-invite/${encodeURIComponent(token)}`;
     const mail=await fetch(`${SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(link)}`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,create_user:true,data:{mw_club_invitation_id:row.id,mw_club_role:role,mw_account_type:'coach',account_type:'coach'}})}),md=await mail.json().catch(()=>({}));
     if(!mail.ok){await rest(`mw_club_staff_invitations?id=eq.${row.id}`,c.token,{method:'PATCH',body:{status:'failed',failure_reason:md.msg||md.message||`Email failed (${mail.status})`}});return res.status(502).json({error:'Invitation email failed.',details:md.msg||md.message||mail.status});}
     const sent=(await rest(`mw_club_staff_invitations?id=eq.${row.id}`,c.token,{method:'PATCH',body:{status:'sent',sent_at:new Date().toISOString()}}))[0];
