@@ -2717,10 +2717,6 @@ async function calendarPage(){
       <div class="section-head"><div><span class="status-kicker">TEAM SCHEDULE</span><h2>Practices, Meets & Testing</h2></div><button class="link-btn" id="addCalendar">+ Add Event</button></div>
       <div class="list" id="calLive" style="padding:14px"><div class="tile">Loading team events…</div></div>
     </section>`);
-  const clubPanel=document.createElement('section');clubPanel.className='section';clubPanel.style.marginTop='14px';
-  clubPanel.innerHTML='<div class="section-head"><div><span class="status-kicker">CLUB OPERATIONS</span><h2>Club workspace</h2><p class="status-subcopy">Connect this existing calendar to your club and staff without creating a second schedule.</p></div><button class="link-btn" id="createClub">+ Create Club</button></div><div class="list" id="clubWorkspace" style="padding:14px"><div class="tile">Loading club workspace…</div></div>';
-  document.querySelector('.main')?.appendChild(clubPanel);
-  document.getElementById('createClub').onclick=()=>clubSetupModal();
   if(smart){
     const openConstraint=()=>schoolConstraintModal();
     document.getElementById('addSchoolConstraint').onclick=openConstraint;
@@ -2730,8 +2726,11 @@ async function calendarPage(){
   bindPageNavigation(app);
   hydrateCoachAthleteAvailability();
   try{
-    const rows=await Promise.race([sbRest('coach_calendar_events?select=id,title,event_type,starts_at,ends_at,location,notes,registration_status,training_impact&order=starts_at.asc'),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Calendar request timed out')),7000))])||[];
-    hydrateClubWorkspace();
+    // Never let a stalled calendar request block the page or leave controls unusable.
+    const rows=await Promise.race([
+      sbRest('coach_calendar_events?select=id,title,event_type,starts_at,ends_at,location,notes,registration_status,training_impact&order=starts_at.asc'),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Calendar data is temporarily unavailable. You can still add events and constraints.')),7000))
+    ])||[];
     const constraints=rows.filter(e=>MW_SCHOOL_CONSTRAINT_TYPES.has(e.event_type)),events=rows.filter(e=>!MW_SCHOOL_CONSTRAINT_TYPES.has(e.event_type));
     if(smart){
       document.getElementById('noPracticeCount').textContent=constraints.filter(e=>e.training_impact==='no_practice').length;
@@ -2743,12 +2742,13 @@ async function calendarPage(){
     calLive.innerHTML=events.map(e=>`<div class="row"><span><b>${escapeHtml(e.title)}</b><br><small>${escapeHtml(e.event_type||'event')} · ${new Date(e.starts_at).toLocaleString()}${e.location?' · '+escapeHtml(e.location):''}</small></span><button class="action cal-live" data-id="${e.id}">Open</button></div>`).join('')||'<div class="tile">No practices, meets, or testing events scheduled yet.</div>';
     calLive.querySelectorAll('.cal-live').forEach(b=>b.onclick=()=>calendarEventModal(b.dataset.id));
   }catch(e){
-    const list=document.getElementById('schoolConstraintList');if(list)list.innerHTML=`<div class="tile">${escapeHtml(e.message)}</div>`;
-    calLive.innerHTML=`<div class="tile">${escapeHtml(e.message)}</div>`;
+    const message=e.message||'Calendar data is temporarily unavailable.';
+    const list=document.getElementById('schoolConstraintList');if(list)list.innerHTML=`<div class="tile"><h3>Calendar data unavailable</h3><p>${escapeHtml(message)}</p><button class="action" id="retryCalendar">Retry</button></div>`;
+    if(calLive)calLive.innerHTML=`<div class="tile"><h3>Team events unavailable</h3><p>${escapeHtml(message)}</p><button class="action" id="retryCalendarEvents">Retry</button></div>`;
+    document.getElementById('retryCalendar')?.addEventListener('click',calendarPage);
+    document.getElementById('retryCalendarEvents')?.addEventListener('click',calendarPage);
   }
 }
-async function hydrateClubWorkspace(){const el=document.getElementById('clubWorkspace');if(!el)return;try{const clubs=await sbRest('mw_clubs?select=id,name,slug,timezone,status&order=created_at.asc&limit=10')||[];if(!clubs.length){el.innerHTML='<div class="tile"><h3>No club workspace yet</h3><p>Create a club to organize staff, groups, and the existing team calendar in one place.</p></div>';return;}const club=clubs[0],staff=await sbRest(`mw_club_staff?select=id,role,status,user_id&club_id=${encodeURIComponent(club.id)}&order=invited_at.asc&limit=20`)||[];el.innerHTML=`<div class="tile"><div class="status-kicker">ACTIVE CLUB</div><h3>${escapeHtml(club.name)}</h3><p>${escapeHtml(club.slug)} · ${escapeHtml(club.timezone)} · ${staff.length} staff members</p></div>`}catch(e){el.innerHTML=`<div class="tile"><h3>Club workspace unavailable</h3><p>${escapeHtml(e.message)}</p></div>`}}
-async function clubSetupModal(){const modal=mwModal('Create Club Workspace',`<div class="form"><p class="status-subcopy">This uses the existing coach calendar. It does not create a separate calendar.</p><label>Club name<input id="clubName" maxlength="120"></label><label>Club slug<input id="clubSlug" maxlength="80"></label><label>Time zone<input id="clubTimezone" value="America/Chicago"></label><button class="action" id="saveClub">Create Club</button></div>`);modal.querySelector('#saveClub').onclick=async()=>{const name=modal.querySelector('#clubName').value.trim(),slug=modal.querySelector('#clubSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-');if(!name||!slug)return toast('Club name and slug are required');try{const u=await mwCurrentUser();await sbRest('mw_clubs',{method:'POST',body:{name,slug,timezone:modal.querySelector('#clubTimezone').value.trim()||'America/Chicago',created_by:u.id}});modal.remove();calendarPage();toast('Club workspace created')}catch(e){toast(e.message)}}}
 async function schoolConstraintModal(id=null){
   if(!smartScheduleUnlocked()){
     toast('Smart Schedule Constraints require Coach Intelligence or Coach Velocity.');
@@ -3369,3 +3369,4 @@ async function velocityOverview(){
  bindTeamReview(root);
  }catch(err){root.textContent='Team records unavailable. Return to Performance Tools and retry.'}
 }
+
