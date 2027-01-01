@@ -6,11 +6,12 @@ module.exports = async (req, res) => {
   try {
     const token = String(req.body?.token || '');
     const password = String(req.body?.password || '');
-    if (!token) return res.status(400).json({ error: 'Invitation token is required.' });
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!token && !email) return res.status(400).json({ error: 'Invitation link or invited email is required.' });
     if (password && password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-    const hash = crypto.createHash('sha256').update(token).digest('hex');
-    const lookup = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?token_hash=eq.${hash}&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-    const rows = await lookup.json();
+    const hash = token ? crypto.createHash('sha256').update(token).digest('hex') : '';
+    const lookup = token ? await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?token_hash=eq.${hash}&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }) : null;
+    const rows = lookup ? await lookup.json() : [];
     let inv = rows?.[0];
     if (!inv) {
       const auth = bearer(req);
@@ -21,6 +22,10 @@ module.exports = async (req, res) => {
           inv = (await fallback.json())?.[0];
         }
       }
+    }
+    if (!inv && email) {
+      const fallback = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?email_normalized=eq.${encodeURIComponent(email)}&status=in.(pending,sent)&order=created_at.desc&limit=1&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+      inv = (await fallback.json())?.[0];
     }
     if (!inv) return res.status(404).json({ error: 'Invitation not found.' });
     if (new Date(inv.expires_at) < new Date() && inv.status !== 'accepted') return res.status(410).json({ error: 'Invitation expired.' });
