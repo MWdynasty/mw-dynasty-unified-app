@@ -10,6 +10,7 @@
       "headers": [{"key": "Cache-Control", "value": "no-store, no-cache, must-revalidate"}]
     }
   ],
+  "rewrites": [{"source":"/coach/club-invite.html/:token","destination":"/coach/club-invite.html"}],
   "functions": {
     "api/mw.js": {
       "maxDuration": 60
