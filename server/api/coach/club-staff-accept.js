@@ -24,8 +24,13 @@ module.exports = async (req, res) => {
       }
     }
     if (!inv && email) {
-      const fallback = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?email_normalized=eq.${encodeURIComponent(email)}&status=in.(pending,sent)&order=created_at.desc&limit=1&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-      inv = (await fallback.json())?.[0];
+      const usersResponse = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?per_page=1000`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+      const usersData = await usersResponse.json();
+      const confirmed = (usersData.users || []).some(u => String(u.email || '').toLowerCase() === email && u.email_confirmed_at);
+      if (confirmed) {
+        const fallback = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?email_normalized=eq.${encodeURIComponent(email)}&status=in.(pending,sent)&order=created_at.desc&limit=1&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+        inv = (await fallback.json())?.[0];
+      }
     }
     if (!inv) return res.status(404).json({ error: 'Invitation not found.' });
     if (new Date(inv.expires_at) < new Date() && inv.status !== 'accepted') return res.status(410).json({ error: 'Invitation expired.' });
