@@ -4,7 +4,7 @@ const { SUPABASE_URL, SUPABASE_KEY, bearer } = require('../../lib/mw-coach-auth'
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
-    const token = String(req.body?.token || '');
+    const token = String(req.body?.invitation_token || req.body?.token || '');
     const password = String(req.body?.password || '');
     const email = String(req.body?.email || '').trim().toLowerCase();
     if (!token && !email) return res.status(400).json({ error: 'Invitation link or invited email is required.' });
