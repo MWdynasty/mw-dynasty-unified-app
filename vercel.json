@@ -19,7 +19,7 @@
     }
   },
   "rewrites": [
-    {"source":"/coach/club-invite/:token","destination":"/coach/club-invite.html"}
+    {"source":"/coach/club-invite.html/:token","destination":"/coach/club-invite.html"}
   ],
   "redirects": [
     {
