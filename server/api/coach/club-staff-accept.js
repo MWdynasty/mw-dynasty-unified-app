@@ -11,14 +11,24 @@ module.exports = async (req, res) => {
     const hash = crypto.createHash('sha256').update(token).digest('hex');
     const lookup = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?token_hash=eq.${hash}&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
     const rows = await lookup.json();
-    const inv = rows?.[0];
+    let inv = rows?.[0];
+    if (!inv) {
+      const auth = bearer(req);
+      if (auth) {
+        const current = await (await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${auth}` } })).json();
+        if (current?.email) {
+          const fallback = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?email_normalized=eq.${encodeURIComponent(String(current.email).toLowerCase())}&status=in.(pending,sent)&order=created_at.desc&limit=1&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+          inv = (await fallback.json())?.[0];
+        }
+      }
+    }
     if (!inv) return res.status(404).json({ error: 'Invitation not found.' });
     if (new Date(inv.expires_at) < new Date() && inv.status !== 'accepted') return res.status(410).json({ error: 'Invitation expired.' });
     if (inv.status === 'accepted') return res.json({ ok: true, status: 'accepted', role: inv.role });
     let userId;
-    const auth = bearer(req);
-    if (auth) {
-      const current = await (await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${auth}` } })).json();
+    const authToken = bearer(req);
+    if (authToken) {
+      const current = await (await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` } })).json();
       if (current?.id && String(current.email || '').toLowerCase() === inv.email_normalized) userId = current.id;
     }
     const adminHeaders = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' };
