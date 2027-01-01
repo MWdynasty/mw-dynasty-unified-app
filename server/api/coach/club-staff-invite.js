@@ -13,7 +13,7 @@ module.exports=async(req,res)=>{
     if(!authorized)return res.status(403).json({error:'Only an active club owner or head coach can invite staff.'});
     const token=crypto.randomBytes(32).toString('base64url'),expires=new Date(Date.now()+7*86400000).toISOString(),hash=crypto.createHash('sha256').update(token).digest('hex');
     const created=await rest('mw_club_staff_invitations',c.token,{method:'POST',body:{club_id:clubId,email,role,token_hash:hash,expires_at:expires,invited_by:c.user.id,status:'pending'}}),row=created[0];
-    const origin='https://app.mwdynasty.com',link=`${origin}/coach/club-invite.html?invitation_token=${encodeURIComponent(token)}`;
+    const origin='https://app.mwdynasty.com',link=`${origin}/coach/club-invite/${encodeURIComponent(token)}`;
     const resendKey=process.env.RESEND_API_KEY;
     if(!resendKey){await rest(`mw_club_staff_invitations?id=eq.${row.id}`,c.token,{method:'PATCH',body:{status:'failed',failure_reason:'RESEND_API_KEY is not configured'}});return res.status(500).json({error:'Invitation email is not configured yet.'});}
     const roleLabel={head_coach:'Head Coach',assistant_coach:'Assistant Coach',staff:'Staff'}[role];
