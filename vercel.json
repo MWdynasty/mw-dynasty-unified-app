@@ -18,6 +18,9 @@
       "includeFiles": "marketing/**"
     }
   },
+  "rewrites": [
+    {"source":"/coach/club-invite/:token","destination":"/coach/club-invite.html"}
+  ],
   "redirects": [
     {
       "source": "/founder",
