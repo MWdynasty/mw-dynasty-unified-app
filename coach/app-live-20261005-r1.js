@@ -1308,6 +1308,7 @@ openPage=function(id,pushHistory=true){if(id==='clubworkspace'){if(pushHistory)h
 window.mwCoachOpenPage=openPage;
 if(!window.__mwCoachHistoryBound){window.__mwCoachHistoryBound=true;window.addEventListener('popstate',e=>{if(mwSessionToken())openPage(e.state?.mwCoachPage||'dashboard',false)})}
 function bindPageNavigation(root=document){
+  root.querySelectorAll('[data-page="clubworkspace"]').forEach(b=>{if(b.dataset.mwClubBound==='1')return;b.dataset.mwClubBound='1';b.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();clubWorkspacePage()})});
   root.querySelectorAll('[data-page]').forEach(b=>{if(b.dataset.mwBound==='1')return;b.dataset.mwBound='1';b.addEventListener('click',()=>openPage(b.dataset.page))});
   root.querySelectorAll('[data-stat]').forEach(b=>{if(b.dataset.mwStatBound==='1')return;b.dataset.mwStatBound='1';b.addEventListener('click',()=>{const m={'Athletes':'athletes','Teams':'teams','Upcoming Meets':'meets','Attendance':'attendance','Active Workouts':'programs','Week Program':'mwtrack','Pace Execution':'insights'};openPage(m[b.dataset.stat]||'dashboard')})});
 }
