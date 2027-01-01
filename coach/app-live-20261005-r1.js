@@ -2730,7 +2730,7 @@ async function calendarPage(){
   bindPageNavigation(app);
   hydrateCoachAthleteAvailability();
   try{
-    const rows=await sbRest('coach_calendar_events?select=id,title,event_type,starts_at,ends_at,location,notes,registration_status,training_impact&order=starts_at.asc')||[];
+    const rows=await Promise.race([sbRest('coach_calendar_events?select=id,title,event_type,starts_at,ends_at,location,notes,registration_status,training_impact&order=starts_at.asc'),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Calendar request timed out')),7000))])||[];
     hydrateClubWorkspace();
     const constraints=rows.filter(e=>MW_SCHOOL_CONSTRAINT_TYPES.has(e.event_type)),events=rows.filter(e=>!MW_SCHOOL_CONSTRAINT_TYPES.has(e.event_type));
     if(smart){
