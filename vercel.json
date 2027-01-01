@@ -4,6 +4,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/coach/club-invite.html",
+      "headers": [{"key": "Cache-Control", "value": "no-store, no-cache, must-revalidate"}]
+    }
+  ],
   "functions": {
     "api/mw.js": {
       "maxDuration": 60
