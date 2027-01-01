@@ -37,7 +37,7 @@ async function loadPricingCatalog(){
 }
 let experience='core';
 const nav={
- core:[['dashboard','⌂','Dashboard'],['athletes','♟','Athletes'],['practice','🏃','Practice Mode'],['clubworkspace','▦','Club Workspace'],['messages','✉','Messages'],['account','⚙','Settings']],
+ core:[['dashboard','⌂','Dashboard'],['athletes','♟','Athletes'],['practice','🏃','Practice Mode'],['clubworkspace','▦','Club Administration'],['messages','✉','Messages'],['account','⚙','Settings']],
  intelligence:[['dashboard','⌂','Dashboard'],['athletes','♟','Athletes'],['practice','🏃','Practice Mode'],['clubworkspace','▦','Club Workspace'],['tools','📊','Performance Tools'],['insights','↗','Progression'],['coachmw','MW','Coach Mus'],['messages','✉','Messages'],['account','Billing','Billing'],['account','⚙','Settings']],
  performance:[['dashboard','⌂','Dashboard'],['athletes','♟','Athletes'],['practice','🏃','Practice Mode'],['clubworkspace','▦','Club Workspace'],['tools','📊','Performance Tools'],['insights','↗','Progression'],['coachmw','MW','Coach Mus'],['messages','✉','Messages'],['account','Billing','Billing'],['account','⚙','Settings']]
 };
@@ -49,7 +49,8 @@ function sideNav(){
     const icon=id==='calendar'
       ?'<span class="nav-icon mwCalendarNav" aria-hidden="true">📅</span>'
       :`<span class="nav-icon mwNavArt ${artById[id]||''}" aria-hidden="true"></span>`;
-    return `${divider?'<span class="side-nav-divider" aria-hidden="true"></span>':''}<button class="nav-btn ${id==='dashboard'?'active':''}" data-page="${id}">${icon}<span>${label}</span></button>`;
+    const displayLabel=label==='Club Workspace'?'Club Administration':label;
+    return `${divider?'<span class="side-nav-divider" aria-hidden="true"></span>':''}<button class="nav-btn ${id==='dashboard'?'active':''}" data-page="${id}">${icon}<span>${displayLabel}</span></button>`;
   }).join('');
 }
 function mobileCoachNav(activePage){
@@ -548,7 +549,7 @@ function coachStopwatchPage(){
 }
 function morePage(){
   const operations=[
-    ['clubworkspace','▦','Club Workspace','Manage your club, staff, groups, permissions, and shared operations'],
+    ['clubworkspace','▦','Club Administration','Manage staff, roles, permissions, and club settings'],
     ['messages','✉','Messages','Talk with athletes and send team or group announcements'],
     ['calendar','📅','Calendar','Practices, meets, school breaks and schedule conflicts'],
     ['meets','🏁','Meets','Competition schedule and readiness'],
