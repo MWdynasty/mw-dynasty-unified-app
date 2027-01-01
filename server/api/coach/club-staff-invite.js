@@ -7,8 +7,9 @@ module.exports=async(req,res)=>{
   try{
     const c=await getAccountContext(req),b=req.body||{},clubId=String(b.clubId||''),email=String(b.email||'').trim().toLowerCase(),role=['head_coach','assistant_coach','staff'].includes(b.role)?b.role:'staff';
     if(!clubId||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Club and valid email are required.'});
+    try{await rest('rpc/mw_activate_club_owner',c.token,{method:'POST',body:{p_club_id:clubId},prefer:'return=minimal'})}catch{}
     const members=await rest(`mw_club_staff?select=role,status&club_id=eq.${encodeURIComponent(clubId)}&user_id=eq.${encodeURIComponent(c.user.id)}&limit=1`,c.token);
-    const authorized=['active','invited'].includes(members?.[0]?.status)&&['club_owner','head_coach'].includes(members[0].role);
+    const authorized=members?.[0]?.status==='active'&&['club_owner','head_coach'].includes(members[0].role);
     if(!authorized)return res.status(403).json({error:'Only an active club owner or head coach can invite staff.'});
     const token=crypto.randomBytes(32).toString('base64url'),expires=new Date(Date.now()+7*86400000).toISOString(),hash=crypto.createHash('sha256').update(token).digest('hex');
     const created=await rest('mw_club_staff_invitations',c.token,{method:'POST',body:{club_id:clubId,email,role,token_hash:hash,expires_at:expires,invited_by:c.user.id,status:'pending'}}),row=created[0];
