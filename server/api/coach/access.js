@@ -14,11 +14,20 @@ module.exports=async(req,res)=>{
       const result=await request('rpc/mw_update_coach_profile',c.token,{method:'POST',body:{p_first_name:firstName,p_last_name:lastName,p_organization:organization||null,p_coach_title:coachTitle||null}});
       return res.status(200).json({ok:true,firstName:result?.firstName||firstName,lastName:result?.lastName||lastName,organization:result?.organization||'',coachTitle:result?.coachTitle||'',email:c.user.email||''});
     }
-    let tier='mw_sprint_performance',isFounder=role==='founder_owner';
-    if(role==='coach'){const rows=await request(`coach_access_entitlements?select=access_tier,status&coach_user_id=eq.${encodeURIComponent(c.user.id)}&status=eq.active&limit=1`,c.token);const e=Array.isArray(rows)?rows[0]:null;if(!e)return res.status(403).json({error:'This coach account does not have an active MW Coach entitlement.'});tier=e.access_tier}
+    let tier='mw_sprint_performance',isFounder=role==='founder_owner',clubStaff=null;
+    if(role==='coach'){
+      const rows=await request(`coach_access_entitlements?select=access_tier,status&coach_user_id=eq.${encodeURIComponent(c.user.id)}&status=eq.active&limit=1`,c.token);
+      const e=Array.isArray(rows)?rows[0]:null;
+      if(e) tier=e.access_tier;
+      else {
+        const staffRows=await request(`mw_club_staff?select=club_id,role,status&user_id=eq.${encodeURIComponent(c.user.id)}&status=eq.active&limit=1`,c.token);
+        clubStaff=Array.isArray(staffRows)?staffRows[0]:null;
+        if(!clubStaff)return res.status(403).json({error:'This coach account does not have an active MW Coach entitlement or club-staff membership.'});
+      }
+    }
     const pilot=await request('rpc/mw_current_coach_pilot_status',c.token,{method:'POST',body:{}});
     return res.status(200).json({
-      pilot,ok:true,role,tier,isFounder,firstName:c.profile.first_name||'',lastName:c.profile.last_name||'',
+      pilot,ok:true,role:tier==='mw_sprint_performance'&&clubStaff?.role?clubStaff.role:role,tier,isFounder,clubStaff,firstName:c.profile.first_name||'',lastName:c.profile.last_name||'',
       organization:c.profile.coach_organization||'',coachTitle:c.profile.coach_title||'',email:c.user.email||'',
       features:coachSeasonCapabilities(tier,role)
     });
