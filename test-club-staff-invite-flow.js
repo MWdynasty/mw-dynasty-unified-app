@@ -1,0 +1,16 @@
+const assert = require('assert');
+const fs = require('fs');
+const invite = fs.readFileSync('server/api/coach/club-staff-invite.js', 'utf8');
+const accept = fs.readFileSync('server/api/coach/club-staff-accept.js', 'utf8');
+const page = fs.readFileSync('coach/club-invite.html', 'utf8');
+assert.match(invite, /generateInvitationToken/);
+assert.match(invite, /hashInvitationToken/);
+assert.match(invite, /#invitation_token=/);
+assert.match(accept, /body\.invitation_token/);
+assert.match(accept, /hashInvitationToken\(token\)/);
+assert.doesNotMatch(accept, /email_normalized=eq/);
+assert.doesNotMatch(accept, /if \(!inv && email\)/);
+assert.match(accept, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(page, /hash\.get\('invitation_token'\)/);
+assert.match(page, /JSON\.stringify\(\{invitation_token:token,password\}\)/);
+console.log('club staff invitation flow static tests passed');
