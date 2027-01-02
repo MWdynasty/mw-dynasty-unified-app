@@ -22,7 +22,11 @@ module.exports=async(req,res)=>{
       else {
         const staffRows=await request(`mw_club_staff?select=club_id,role,status&user_id=eq.${encodeURIComponent(c.user.id)}&status=eq.active&limit=1`,c.token);
         clubStaff=Array.isArray(staffRows)?staffRows[0]:null;
-        if(!clubStaff)return res.status(403).json({error:'This coach account does not have an active MW Coach entitlement or club-staff membership.'});
+        if(!clubStaff){
+          const connected=await request('rpc/mw_current_evolve_coach_connection',c.token,{method:'POST',body:{}});
+          if(connected?.connected)return res.status(200).json({ok:true,freeConnectedCoach:true,role:'connected_coach',tier:'evolve_connected',clubStaff:null,connection:connected,features:{athlete_progression:true,athlete_workouts:true,athlete_notes:true,athlete_calendar:true}});
+          return res.status(403).json({error:'This coach account does not have an active MW Coach entitlement, club-staff membership, or Evolve connection.'});
+        }
       }
     }
     const pilot=clubStaff?null:await request('rpc/mw_current_coach_pilot_status',c.token,{method:'POST',body:{}});
