@@ -1,4 +1,4 @@
-const crypto=require('crypto');
+const {generateInvitationToken,hashInvitationToken}=require('../../lib/club-invitation-token');
 const {getAccountContext,SUPABASE_URL,SUPABASE_KEY}=require('../../lib/mw-coach-auth');
 async function rest(path,token,opts={}){const r=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{method:opts.method||'GET',headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${token}`,'Content-Type':'application/json',Prefer:opts.prefer||'return=representation'},body:opts.body?JSON.stringify(opts.body):undefined});const d=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error(d?.message||d?.hint||`Request failed (${r.status})`),{status:r.status});return d}
 module.exports=async(req,res)=>{
@@ -11,7 +11,7 @@ module.exports=async(req,res)=>{
     const members=await rest(`mw_club_staff?select=role,status&club_id=eq.${encodeURIComponent(clubId)}&user_id=eq.${encodeURIComponent(c.user.id)}&limit=1`,c.token);
     const authorized=members?.[0]?.status==='active'&&['club_owner','head_coach'].includes(members[0].role);
     if(!authorized)return res.status(403).json({error:'Only an active club owner or head coach can invite staff.'});
-    const token=crypto.randomBytes(32).toString('base64url'),expires=new Date(Date.now()+7*86400000).toISOString(),hash=crypto.createHash('sha256').update(token).digest('hex');
+    const token=generateInvitationToken(),expires=new Date(Date.now()+7*86400000).toISOString(),hash=hashInvitationToken(token);
     const created=await rest('mw_club_staff_invitations',c.token,{method:'POST',body:{club_id:clubId,email,role,token_hash:hash,expires_at:expires,invited_by:c.user.id,status:'pending'}}),row=created[0];
     const origin='https://app.mwdynasty.com',link=`${origin}/coach/club-invite.html#invitation_token=${encodeURIComponent(token)}`;
     const resendKey=process.env.RESEND_API_KEY;

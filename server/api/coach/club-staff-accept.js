@@ -1,66 +1,68 @@
-const crypto = require('crypto');
-const { SUPABASE_URL, SUPABASE_KEY, bearer } = require('../../lib/mw-coach-auth');
+const { SUPABASE_URL } = require('../../lib/mw-coach-auth');
+const { hashInvitationToken } = require('../../lib/club-invitation-token');
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-module.exports = async (req, res) => {
+async function supabase(path, options = {}) {
+  const headers = {
+    apikey: SERVICE_KEY,
+    Authorization: 'Bearer ' + SERVICE_KEY,
+    'Content-Type': 'application/json',
+    ...(options.headers || {})
+  };
+  const response = await fetch(SUPABASE_URL + path, { ...options, headers });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(data?.msg || data?.message || data?.hint || ('Supabase request failed (' + response.status + ')'));
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+module.exports = async function acceptClubStaffInvitation(req, res) {
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
-    const token = String(req.body?.invitation_token || req.body?.token || '');
-    const password = String(req.body?.password || '');
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    if (!token && !email) return res.status(400).json({ error: 'Invitation link or invited email is required.' });
-    if (password && password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-    const hash = token ? crypto.createHash('sha256').update(token).digest('hex') : '';
-    const lookup = token ? await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?token_hash=eq.${hash}&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }) : null;
-    const rows = lookup ? await lookup.json() : [];
-    let inv = rows?.[0];
-    if (!inv) {
-      const auth = bearer(req);
-      if (auth) {
-        const current = await (await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${auth}` } })).json();
-        if (current?.email) {
-          const fallback = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?email_normalized=eq.${encodeURIComponent(String(current.email).toLowerCase())}&status=in.(pending,sent)&order=created_at.desc&limit=1&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-          inv = (await fallback.json())?.[0];
-        }
-      }
+    if (!SERVICE_KEY) return res.status(503).json({ error: 'Invitation acceptance is not configured.' });
+    const body = req.body || {};
+    const token = typeof body.invitation_token === 'string' ? body.invitation_token : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!token) return res.status(400).json({ error: 'Invitation token is required.', diagnostics: { token_present: false, token_length: 0, hash_match: false } });
+    if (token.length > 512) return res.status(400).json({ error: 'Invitation token is invalid.', diagnostics: { token_present: true, token_length: token.length, hash_match: false } });
+    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+
+    const tokenHash = hashInvitationToken(token);
+    const rows = await supabase('/rest/v1/mw_club_staff_invitations?token_hash=eq.' + encodeURIComponent(tokenHash) + '&select=*');
+    const invitation = Array.isArray(rows) ? rows[0] : null;
+    const diagnostics = { token_present: true, token_length: token.length, hash_match: Boolean(invitation) };
+    if (!invitation) return res.status(404).json({ error: 'Invitation not found.', diagnostics });
+    if (invitation.status === 'accepted') return res.status(409).json({ error: 'Invitation has already been accepted.', diagnostics });
+    if (!['pending', 'sent'].includes(invitation.status)) return res.status(410).json({ error: 'Invitation is no longer valid.', diagnostics });
+    if (new Date(invitation.expires_at).getTime() <= Date.now()) {
+      await supabase('/rest/v1/mw_club_staff_invitations?id=eq.' + encodeURIComponent(invitation.id), { method: 'PATCH', body: JSON.stringify({ status: 'expired' }) });
+      return res.status(410).json({ error: 'Invitation expired.', diagnostics });
     }
-    if (!inv && email) {
-      const usersResponse = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?per_page=1000`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-      const usersData = await usersResponse.json();
-      const confirmed = (usersData.users || []).some(u => String(u.email || '').toLowerCase() === email && u.email_confirmed_at);
-      if (confirmed) {
-        const fallback = await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?email_normalized=eq.${encodeURIComponent(email)}&status=in.(pending,sent)&order=created_at.desc&limit=1&select=*`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-        inv = (await fallback.json())?.[0];
-      }
-    }
-    if (!inv) return res.status(404).json({ error: 'Invitation not found.' });
-    if (new Date(inv.expires_at) < new Date() && inv.status !== 'accepted') return res.status(410).json({ error: 'Invitation expired.' });
-    if (inv.status === 'accepted') return res.json({ ok: true, status: 'accepted', role: inv.role });
-    let userId;
-    const authToken = bearer(req);
-    if (authToken) {
-      const current = await (await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${authToken}` } })).json();
-      if (current?.id && String(current.email || '').toLowerCase() === inv.email_normalized) userId = current.id;
-    }
-    const adminHeaders = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' };
-    if (!userId) {
-      const usersResponse = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?per_page=1000`, { headers: adminHeaders });
-      const usersData = await usersResponse.json();
-      const existing = (usersData.users || []).find(u => String(u.email || '').toLowerCase() === inv.email_normalized);
-      if (existing) userId = existing.id;
-      if (!userId) {
-        if (!password) return res.status(400).json({ error: 'Create a password to accept this invitation.' });
-        const created = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, { method: 'POST', headers: adminHeaders, body: JSON.stringify({ email: inv.email_normalized, password, email_confirm: true }) });
-        const createdData = await created.json();
-        if (!created.ok) return res.status(400).json({ error: createdData.msg || createdData.message || 'Coach account could not be created.' });
-        userId = createdData.id;
-      } else if (password) {
-        const updated = await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, { method: 'PUT', headers: adminHeaders, body: JSON.stringify({ password, email_confirm: true }) });
-        if (!updated.ok) return res.status(400).json({ error: 'Coach password could not be saved.' });
-      }
+
+    const users = await supabase('/auth/v1/admin/users?per_page=1000');
+    const existing = (users?.users || []).find((user) => String(user.email || '').toLowerCase() === invitation.email_normalized);
+    let userId = existing?.id;
+    if (userId) {
+      await supabase('/auth/v1/admin/users/' + encodeURIComponent(userId), { method: 'PUT', body: JSON.stringify({ password, email_confirm: true, user_metadata: { role: invitation.role } }) });
+    } else {
+      const created = await supabase('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: invitation.email_normalized, password, email_confirm: true, user_metadata: { role: invitation.role } }) });
+      userId = created.id;
     }
     const now = new Date().toISOString();
-    await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff_invitations?id=eq.${inv.id}`, { method: 'PATCH', headers: { ...adminHeaders, Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'accepted', accepted_at: now, accepted_by: userId }) });
-    await fetch(`${SUPABASE_URL}/rest/v1/mw_club_staff`, { method: 'POST', headers: { ...adminHeaders, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ club_id: inv.club_id, user_id: userId, role: inv.role, status: 'active', invited_by: inv.invited_by, accepted_at: now }) });
-    return res.json({ ok: true, status: 'accepted', role: inv.role });
-  } catch (e) { return res.status(500).json({ error: e.message }); }
+    const membership = await supabase('/rest/v1/mw_club_staff?club_id=eq.' + encodeURIComponent(invitation.club_id) + '&user_id=eq.' + encodeURIComponent(userId) + '&select=id');
+    const membershipBody = { club_id: invitation.club_id, user_id: userId, role: invitation.role, status: 'active', invited_by: invitation.invited_by, accepted_at: now, revoked_at: null };
+    if (Array.isArray(membership) && membership.length) {
+      await supabase('/rest/v1/mw_club_staff?id=eq.' + encodeURIComponent(membership[0].id), { method: 'PATCH', body: JSON.stringify(membershipBody) });
+    } else {
+      await supabase('/rest/v1/mw_club_staff', { method: 'POST', body: JSON.stringify(membershipBody) });
+    }
+    await supabase('/rest/v1/mw_club_staff_invitations?id=eq.' + encodeURIComponent(invitation.id), { method: 'PATCH', body: JSON.stringify({ status: 'accepted', accepted_at: now, accepted_by: userId }) });
+    return res.status(200).json({ ok: true, status: 'accepted', role: invitation.role, redirect: 'https://app.mwdynasty.com/coach/' });
+  } catch (error) {
+    return res.status(error.status || 500).json({ error: error.message || 'Invitation could not be accepted.' });
+  }
 };
