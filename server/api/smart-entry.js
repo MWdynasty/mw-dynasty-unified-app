@@ -33,7 +33,7 @@ module.exports=async function handler(req,res){
       if(!['independent','coach_connected','external_coach'].includes(b.trainingPathway))return res.status(400).json({error:'Invalid training pathway'});
       try{resolveTrainingPathway({access,coachConnected:c.coachRelationship?.connected,requestedPathway:b.trainingPathway});}
       catch(e){return res.status(409).json({error:e.message});}
-      if(b.trainingPathway==='external_coach')return res.status(409).json({error:'MW Evolve onboarding is not enabled yet.'});
+      // MW Evolve is a supported athlete pathway. Selecting it enrolls the\n      // athlete in the Evolve shell; a coach connection is optional and is\n      // resolved separately through coach_assignments.\n      if(b.trainingPathway==='external_coach'){\n        const pathway=await rpc('mw_enter_companion',token);\n        return res.status(200).json({pathway,dashboard:'evolve',connected:Boolean(c.coachRelationship?.connected)});\n      }
     }
     const firstName=String(b.firstName||'').trim().slice(0,80),lastName=String(b.lastName||'').trim().slice(0,80);
     const dob=validDate(String(b.dateOfBirth||''));
