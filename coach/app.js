@@ -8,7 +8,7 @@ const SESSION_KEY='mwCoachSupabaseSession';
 const MW_APP_VERSION='3.0.16';
 const MW_IOS_BUILD='13';
 let authSession=null;
-let accountAccess={role:null,tier:null,isFounder:false,firstName:'',lastName:'',organization:'',coachTitle:'',email:'',features:{}};
+let accountAccess={role:null,tier:null,isFounder:false,clubStaff:null,firstName:'',lastName:'',organization:'',coachTitle:'',email:'',features:{}};
 function coachTransient(error,status=0){return !navigator.onLine||error?.mwTransient===true||window.MWResilience?.isTransientStatus?.(status)===true||window.MWResilience?.isTransientError?.(error)===true}
 function coachAccessError(message,status=0){const e=new Error(message);e.status=status;e.mwTransient=window.MWResilience?.isTransientStatus?.(status)===true;return e}
 
@@ -1497,7 +1497,7 @@ async function verifyCoachAccess(session){
     if(window.MWResilience?.isTransientStatus?.(r.status))throw coachAccessError(d.error||'Coach access is temporarily unavailable.',r.status);
     const err=coachAccessError(d.error||'Coach access could not be verified.',r.status);err.code=d.code||'';throw err
   }
-  accountAccess={role:d.role||null,tier:d.tier||null,isFounder:!!d.isFounder,firstName:d.firstName||'',lastName:d.lastName||'',organization:d.organization||'',coachTitle:d.coachTitle||'',email:d.email||'',features:d.features||{}};
+  accountAccess={role:d.role||null,tier:d.tier||null,isFounder:!!d.isFounder,clubStaff:d.clubStaff||null,firstName:d.firstName||'',lastName:d.lastName||'',organization:d.organization||'',coachTitle:d.coachTitle||'',email:d.email||'',features:d.features||{}};
   window.MWDiag?.snapshot({audience:'coach',role:String(d.role||''),tier:String(d.tier||''),founder:!!d.isFounder,native:document.documentElement.classList.contains('mw-native-app')});
   if(accountAccess.isFounder){const preview=window.MWAccountStorage.local.getItem('mwCoachExperience');experience=PLANS[preview]?preview:'performance';return d;}
   const map={core:'core',intelligence:'intelligence',mw_sprint_performance:'performance'};
@@ -1554,6 +1554,15 @@ async function signOut(){
 }
 
 function renderCoachMembershipSelection(session=authSession){
+  if(session?.mw_link_type==='invite'&&!accountAccess.clubStaff){
+    app.innerHTML='<div class="coach-membership-screen"><section class="coach-membership-shell"><h1>Opening your club dashboard…</h1><p>Verifying your assistant-coach access.</p></section></div>';
+    verifyCoachAccess(session).then(()=>{if(accountAccess.clubStaff)dashboard();else renderPaidCoachMembershipSelection(session)}).catch(()=>renderPaidCoachMembershipSelection(session));
+    return;
+  }
+  if(accountAccess.clubStaff){dashboard();return;}
+  renderPaidCoachMembershipSelection(session);
+}
+function renderPaidCoachMembershipSelection(session=authSession){
   if(session?.access_token)authSession=session;
   const isNative=document.documentElement.classList.contains('mw-native-app');
   let selected='core',sponsorOn=false,sponsorQty=1;
