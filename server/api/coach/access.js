@@ -7,7 +7,7 @@ module.exports=async(req,res)=>{
   if(!['GET','PATCH'].includes(req.method))return res.status(405).json({error:'GET or PATCH only'});
   try{
     const c=await getAccountContext(req),role=String(c.profile.role||'');
-    if(!['coach','founder_owner','admin'].includes(role))return res.status(403).json({error:'This is an Athlete account. Use Athlete sign in, or sign in with your approved Coach account.',code:'COACH_ROLE_REQUIRED'});
+    if(!['coach','assistant_coach','staff','head_coach','club_owner','founder_owner','admin'].includes(role))return res.status(403).json({error:'This is an Athlete account. Use Athlete sign in, or sign in with your approved Coach account.',code:'COACH_ROLE_REQUIRED'});
     if(req.method==='PATCH'){
       const b=req.body||{},firstName=clean(b.firstName,80),lastName=clean(b.lastName,80),organization=clean(b.organization,160),coachTitle=clean(b.coachTitle,120);
       if(!firstName||!lastName)return res.status(400).json({error:'First and last name are required.'});
@@ -15,7 +15,7 @@ module.exports=async(req,res)=>{
       return res.status(200).json({ok:true,firstName:result?.firstName||firstName,lastName:result?.lastName||lastName,organization:result?.organization||'',coachTitle:result?.coachTitle||'',email:c.user.email||''});
     }
     let tier='mw_sprint_performance',isFounder=role==='founder_owner',clubStaff=null;
-    if(role==='coach'){
+    if(['coach','assistant_coach','staff','head_coach','club_owner'].includes(role)){
       const rows=await request(`coach_access_entitlements?select=access_tier,status&coach_user_id=eq.${encodeURIComponent(c.user.id)}&status=eq.active&limit=1`,c.token);
       const e=Array.isArray(rows)?rows[0]:null;
       if(e) tier=e.access_tier;
