@@ -52,6 +52,13 @@ module.exports = async function acceptClubStaffInvitation(req, res) {
       const created = await supabase('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: invitation.email_normalized, password, email_confirm: true, user_metadata: { role: invitation.role } }) });
       userId = created.id;
     }
+    // Profiles use the app's coach enum; club-staff role remains assistant_coach.
+    // Ensure an existing athlete profile is promoted when accepting a staff invite.
+    await supabase('/rest/v1/profiles?user_id=eq.' + encodeURIComponent(userId), {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ role: 'coach', account_status: 'active' })
+    });
     const now = new Date().toISOString();
     const membership = await supabase('/rest/v1/mw_club_staff?club_id=eq.' + encodeURIComponent(invitation.club_id) + '&user_id=eq.' + encodeURIComponent(userId) + '&select=id');
     const membershipBody = { club_id: invitation.club_id, user_id: userId, role: invitation.role, status: 'active', invited_by: invitation.invited_by, accepted_at: now, revoked_at: null };
