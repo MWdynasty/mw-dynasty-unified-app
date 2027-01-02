@@ -25,7 +25,7 @@ module.exports=async(req,res)=>{
         if(!clubStaff)return res.status(403).json({error:'This coach account does not have an active MW Coach entitlement or club-staff membership.'});
       }
     }
-    const pilot=await request('rpc/mw_current_coach_pilot_status',c.token,{method:'POST',body:{}});
+    const pilot=clubStaff?null:await request('rpc/mw_current_coach_pilot_status',c.token,{method:'POST',body:{}});
     return res.status(200).json({
       pilot,ok:true,role:tier==='mw_sprint_performance'&&clubStaff?.role?clubStaff.role:role,tier,isFounder,clubStaff,firstName:c.profile.first_name||'',lastName:c.profile.last_name||'',
       organization:c.profile.coach_organization||'',coachTitle:c.profile.coach_title||'',email:c.user.email||'',
